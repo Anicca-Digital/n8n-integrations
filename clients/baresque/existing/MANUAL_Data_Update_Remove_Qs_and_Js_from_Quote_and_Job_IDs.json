@@ -1,0 +1,183 @@
+{
+  "name": "MANUAL Data Update | Remove Qs and Js from Quote and Job IDs",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e1a079a3-ed26-44f3-a1f8-eb7360a9e0d6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "search",
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "jim2_type_quote_or_job",
+                    "value": "Job"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "properties": [
+            "jim2_job_id",
+            "hs_object_id",
+            "dealname"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "f7ee3733-1b44-45f8-a062-6193b18453a2",
+      "name": "Search for deals",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "cc62625c-7ec5-4834-92f2-1408338bb897",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  // 1. UPDATE THIS KEY: Make sure this matches your incoming data exactly!\n  // If it is coming directly from HubSpot, it might be item.json.properties.dealname\n  let dealName = item.json.properties.dealname; \n\n  // --- DEBUGGING ---\n  // If dealName is undefined, let's explicitly flag it so you can see the issue\n  if (!dealName) {\n    item.json.newDealName = \"ERROR: Could not find the property\";\n    item.json.whatWeRead = dealName;\n    continue; // Skip the rest of the loop for this item\n  }\n  // -----------------\n\n  if (dealName.includes(\" - \")) {\n    let parts = dealName.split(\" - \");\n    let idsPart = parts.pop(); \n    \n    let cleanedIds = idsPart.replace(/[QJ](\\d+)/gi, \"$1\");\n\n    parts.push(cleanedIds);\n    item.json.newDealName = parts.join(\" - \");\n    \n  } else {\n    item.json.newDealName = dealName; \n  }\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        96
+      ],
+      "id": "be0a057f-6a52-4337-9f1a-dee18d70c3e6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "dealName": "={{ $json.newDealName }}"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        832,
+        96
+      ],
+      "id": "72287d00-383d-4957-89b5-e461ee66f3d9",
+      "name": "Update Deal name",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search for deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search for deals": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update Deal name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Deal name": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5c864665-3e66-4c06-a5f9-0392ae550480",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "VntJ1BG5zdQrl4Ug",
+  "tags": []
+}

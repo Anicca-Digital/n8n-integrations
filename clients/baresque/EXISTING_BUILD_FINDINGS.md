@@ -27,8 +27,29 @@ Observations:
 - In the status-table workflow the error branch writes `Sync_Notes` of `ERROR - to be defined` in one path (unfinished), and the success check tests `resultSuccess` exists.
 - Search filters on `jim2_quote_initials` use `NOT_HAS_PROPERTY`, fine, but these utilities have no batching limits or pause, and HubSpot search is capped at 10,000 results.
 
+## Third batch (company, contact and Closed Lost utilities, all `active: false`)
+Saved to `existing/`, pinData stripped (the Closed Lost export carried a sample schedule run, no tokens). **Confirmed (export)** unless marked.
+| File | What it does |
+|---|---|
+| `MANUAL_Data_Sync_Jim2_Company_Data_to_HubSpot_Company` | Finds HubSpot companies with `jim2_id` but no `legal_company_name`, fetches the Jim2 card (`SUB | Get Jim2 Card (Company) details`), writes `abn`, `legal_company_name`, and `city` if empty. |
+| `MANUAL_Data_-_Associate_Contacts_to_Companies` | Walks companies with `jim2_id`, reads Jim2 `Cardfiles/{id}/contacts`, searches HubSpot contacts by `jim2_id`. **Unfinished**: the last `HTTP Request` has no URL and no association is ever created. |
+| `TRIGGER_Manual_Sync_HS_Closed_Lost_Deals_from_Jim2_to_HS` | The most complete tracker design: reads Jim2 quotes for **one account manager** (`filter[accountManager.id][-eq]25028`, `CHEV.JACK`), `isActive`, `lastModified > 2026-05-01`; tracks each quote in table `Jim2 HubSpot Quote Sync Trackng` (STARTED, SYNC_SUCCESS, SYNC_UPDATE, ERROR); sets `jim2_account_manager` and `jim2_quote_status` on deals; calls Sync Quote. Has a schedule trigger and a manual trigger, and a hardcoded quote id test (`278520`, `274999`). Several dead nodes (`If1`, `If2`). |
+| `DRAFT_Midnight_Sync_HubSpot_Companies_to_JIM2` | Draft. Finds HubSpot companies with `synchronise_to_jim2` = true, looks for a Jim2 match by name and ABN, creates a Jim2 card if none. Create branch has an empty condition (always true) and empty input mapping. Not finished. |
+| `MANUAL_Data_Update_Remove_Qs_and_Js_from_Quote_and_Job_IDs` | One-off rename of job deals: strips `Q`/`J` prefixes from the ID at the end of the deal name. Data fix, edits live deal names. |
+
+Observations:
+- **Two Jim2 databases.** Reads in this batch use `/Jim_bg/` (probably live). The write flows (create quote, job, company card) use `/Jim_bg_Training/`. Read from live, write to training would explain why creation flows look like tests. Confirm with Selina which is which.
+- **Account manager is readable.** The Closed Lost workflow filters on `accountManager.id` and reads `Status`, which contradicts the SOW claim that Account Manager is unavailable. This shows the design intent only; whether the live instance returns it needs a real call. The sync depends on one hardcoded person.
+- **Schedule default.** The sample trigger run in the Closed Lost export fired at `00:00:06` Australia/Sydney with an empty interval rule, so an empty rule means midnight on this instance (supports, not proves, the Midnight workflow behaviour).
+- **Read and write tokens are separate** (`Get Jim2 Read Token` vs `Get Jim2 Write Token`). Good practice, keep it.
+- **Further HubSpot to Jim2 creation** (company cards with `terms: PREPAID` hardcoded) reinforces the scope question in section 1.
+- Search calls use `limit: 100` with no paging, so only the first 100 matches are processed (companies, contacts).
+- `mode: each` on Execute Workflow nodes appears in two workflows. This mode is deprecated in recent n8n; check the instance version.
+- More properties in use: `legal_company_name`, `abn`, `synchronise_to_jim2`, `jim2_account_manager`, `jim2_quote_status`.
+- Tracker tables seen so far: `Midnight Tracking Details`, `BAR001:Baresque Tracking Details`, `Quotes - Ebony`, `Jim2 HubSpot Quote Sync Trackng` (sic). Four overlapping ways to track sync state; WF06 needs one.
+
 ## Not yet supplied (referenced but missing)
-`SUB | Sync Jim2 Quote to HubSpot Deal` (`z8mv8uYDF0vtrNcl`), `SUB | Sync Jim2 Job to HubSpot Deal` (where the audit's broken `if` lives), `SUB | Get Jim2 Write Token`, `SUB | Create Jim2 Job`, `SUB | Convert HS Quote to HS Deal`, `SUB | Create HubSpot Company`, `Create HubSpot Contact`, `SUB | Get Quote Owner based on Quote Comments`, `SUB | Prep Companies for Quote / Job`, the current Create Jim2 Company Card, any email workflow, any error workflow.
+`SUB | Sync Jim2 Quote to HubSpot Deal` (`z8mv8uYDF0vtrNcl`), `SUB | Sync Jim2 Job to HubSpot Deal` (where the audit's broken `if` lives), `SUB | Get Jim2 Write Token`, `SUB | Create Jim2 Job`, `SUB | Get Jim2 Read Token`, `SUB | Get Jim2 Card (Company) details`, `SUB | Find JIM2 Company`, `SUB | Convert HS Quote to HS Deal`, `SUB | Create HubSpot Company`, `Create HubSpot Contact`, `SUB | Get Quote Owner based on Quote Comments`, `SUB | Prep Companies for Quote / Job`, the current Create Jim2 Company Card, any email workflow, any error workflow.
 
 ## 1. Scope surprise: HubSpot to Jim2 creation already exists
 **Confirmed (export).** A webhook builds Jim2 quotes, jobs and company cards from HubSpot deals (`quotecreate`, `jobcreate` path, `cardfilecreate`). The SOW and decisions list "creating quotes in Jim2 from HubSpot" as **out of scope**, and the design says quotes are created in Jim2 only. Needs a decision from Yeran and Baresque: leave it off, remove it, or document it. Check whether it is switched on in the live instance.
