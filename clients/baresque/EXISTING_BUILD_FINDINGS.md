@@ -1,22 +1,34 @@
 # Existing build: findings from the first five exports
 
-Source: five exports in `existing/` (pinData stripped). Read from the JSON only; nothing has been run. Facts marked **Confirmed (export)** come from the files, the rest is inference to check.
+Source: 39 exports in `existing/` (pinData stripped, secrets redacted). The sections below follow the order they arrived in; later sections correct earlier ones where noted. Read from the JSON only; nothing has been run. Facts marked **Confirmed (export)** come from the files, the rest is inference to check.
 
-## Exports received
+## Where each export lives
+Paths are under `existing/`. Names are shortened (prefix `BAR001_Baresque_` dropped).
+| Folder | Files |
+|---|---|
+| `1-live-triggers/` | `TRIGGER_Midnight_Sync_Jim2_Quotes_from_Jim_to_HubSpot`, `TRIGGER_Midnight_Sync_Jim2_Jobs_from_Jim_to_HubSpot`, `TRIGGER_New_HubSpot_shared_Inbox_message`, `WEBHOOK_Get_latest_email_from_Contact_and_log_to_Deal` |
+| `2-jim2-to-hubspot-subs/` | `SUB_Sync_Jim2_Quote_to_HubSpot_Deal`, `SUB_Sync_Jim2_Job_to_HubSpot_Deal`, `SUB_Convert_HS_Quote_to_HS_Deal`, `SUB_Get_Jim2_Quote_details`, `SUB_Get_Jim2_Job_details`, `SUB_Get_Jim2_Job_total`, `SUB_Get_Quote_Owner_based_on_Quote_Comments`, `SUB_Prep_Companies_for_Quote_Job`, `SUB_Add_Inbox_attachment_to_HS_Deal` |
+| `3-companies-contacts-subs/` | `SUB_Create_HubSpot_Company`, `SUB_Create_HubSpot_Contact`, `SUB_Get_Jim2_Card_Company_details`, `SUB_Get_Jim2_Card_Contact_details`, `SUB_Find_HubSpot_Company`, `SUB_Find_JIM2_Company`, `SUB_Data_-_Associate_Contacts_to_single_Company` |
+| `4-jim2-auth/` | `SUB_Get_Jim2_Read_Token`, `SUB_Get_Jim2_Write_Token`, `SUB_Get_Jim2_TRAINING_Write_Token` (secrets redacted) |
+| `5-hubspot-to-jim2-creation/` | `TRIGGER_HubSpot_WebHook_Jim2_Integration_create_Quote_Job`, `SUB_Create_Jim2_Quote`, `SUB_Create_Jim2_Company_Card`, `SUB_Create_Jim2_Company_Card_old`, `DRAFT_Midnight_Sync_HubSpot_Companies_to_JIM2` |
+| `6-manual-and-test/` | `MANUAL_TRIGGER_Sync_Jim2_Quote_Initials_to_HubSpot_Deal`, `TRIGGER_Manual_Sync_HS_Closed_Lost_Deals_from_Jim2_to_HS`, `MANUAL_Data_*` (4 data fixes and syncs), `MANUAL_TESTING_*` (4 test harnesses) |
+| `7-superseded/` | `TRIGGER_Midnight_Synchronisation` (older counter-based sync) |
+
+## Exports received (first batch)
 | File | Role | Nodes |
 |---|---|---|
-| `...TRIGGER_Midnight_Synchronisation` | Schedule, walks Jim2 quote numbers into HubSpot | 9 |
-| `...TRIGGER_HubSpot_WebHook_Jim2_Integration_create_Quote_Job` | HubSpot deal-stage webhook, creates Jim2 quote or job | 13 |
-| `...SUB_Create_Jim2_Quote` | Creates the Jim2 quote, writes quote number to the deal | 5 |
-| `...SUB_Create_Jim2_Company_Card_old` | Creates a Jim2 card, writes `jim2_id` to the company | 7 |
-| `MANUAL_TESTING_Create_Company_Card_Customer` | Manual test harness | 3 |
+| `...TRIGGER_Midnight_Synchronisation` (now `7-superseded/`) | Schedule, walks Jim2 quote numbers into HubSpot | 9 |
+| `...TRIGGER_HubSpot_WebHook_Jim2_Integration_create_Quote_Job` (now `5-hubspot-to-jim2-creation/`) | HubSpot deal-stage webhook, creates Jim2 quote or job | 13 |
+| `...SUB_Create_Jim2_Quote` (`5-...`) | Creates the Jim2 quote, writes quote number to the deal | 5 |
+| `...SUB_Create_Jim2_Company_Card_old` (`5-...`) | Creates a Jim2 card, writes `jim2_id` to the company | 7 |
+| `MANUAL_TESTING_Create_Company_Card_Customer` (`6-...`) | Manual test harness | 3 |
 
 ## Second batch (manual utilities, all `active: false`)
-Saved to `existing/`, pinData stripped, no tokens found. All **Confirmed (export)**.
+Saved to `existing/6-manual-and-test/`, pinData stripped, no tokens found. All **Confirmed (export)**.
 | File | What it does |
 |---|---|
 | `MANUAL_Data_Update_Set_Job_Deals_to_include_Quote_and_Job_IDs` | Searches HubSpot deals where `jim2_type_quote_or_job` = Job, loops, calls `SUB | Convert HS Quote to HS Deal`. One-off back-fill of quote and job ids on job deals. |
-| `MANUAL_TESTING_Create_HS_Company` / `_Create_HS_Contact` | Thin test wrappers around `SUB | Create HubSpot Company` and `Create HubSpot Contact` (not supplied). |
+| `MANUAL_TESTING_Create_HS_Company` / `_Create_HS_Contact` | Thin test wrappers around `SUB | Create HubSpot Company` and `Create HubSpot Contact` (now in `3-companies-contacts-subs/`). |
 | `MANUAL_TESTING_Sync_Jim2_Quotes_from_Table_to_HubSpot` | Reads data table `Quotes - Ebony` (up to 200 rows where `Sync_Status` is not COMPLETE), sets STARTED, calls Sync Quote per row, sets COMPLETE or ERROR. This is the **batch and migration pattern** the previous builder used. |
 | `MANUAL_TRIGGER_Sync_Jim2_Quote_Initials_to_HubSpot_Deal` | Finds deals with `deal_owner_not_set` = true and no `jim2_quote_initials`, calls `SUB | Get Quote Owner based on Quote Comments`, writes `jim2_quote_initials`. Owner is derived from quote **comments** (initials), not from an account manager field. |
 
@@ -28,7 +40,7 @@ Observations:
 - Search filters on `jim2_quote_initials` use `NOT_HAS_PROPERTY`, fine, but these utilities have no batching limits or pause, and HubSpot search is capped at 10,000 results.
 
 ## Third batch (company, contact and Closed Lost utilities, all `active: false`)
-Saved to `existing/`, pinData stripped (the Closed Lost export carried a sample schedule run, no tokens). **Confirmed (export)** unless marked.
+Saved to `existing/` (`6-manual-and-test/`, and `5-hubspot-to-jim2-creation/` for the draft), pinData stripped (the Closed Lost export carried a sample schedule run, no tokens). **Confirmed (export)** unless marked.
 | File | What it does |
 |---|---|
 | `MANUAL_Data_Sync_Jim2_Company_Data_to_HubSpot_Company` | Finds HubSpot companies with `jim2_id` but no `legal_company_name`, fetches the Jim2 card (`SUB | Get Jim2 Card (Company) details`), writes `abn`, `legal_company_name`, and `city` if empty. |
@@ -49,7 +61,7 @@ Observations:
 - Tracker tables seen so far: `Midnight Tracking Details`, `BAR001:Baresque Tracking Details`, `Quotes - Ebony`, `Jim2 HubSpot Quote Sync Trackng` (sic). Four overlapping ways to track sync state; WF06 needs one.
 
 ## Batches 4 to 6: the live sync, tokens, email logging, company and contact subs (24 more exports)
-All saved to `existing/` (39 files in total). pinData stripped. **Four Jim2 token workflows had literal OAuth `client_id` and `client_secret` values in HTTP nodes. These are replaced with `REDACTED` in the repo copies** (nothing else was edited). See "Security" below. All **Confirmed (export)** unless marked.
+All saved to `existing/` in the folders listed above (39 files in total). pinData stripped. **Four Jim2 token workflows had literal OAuth `client_id` and `client_secret` values in HTTP nodes. These are replaced with `REDACTED` in the repo copies** (nothing else was edited). See "Security" below. All **Confirmed (export)** unless marked.
 
 ### What is actually live
 Exports show `active: true` for the two TRIGGER workflows that run the sync, so these are the ones to treat as live. This is the export flag only; confirm on the instance.
@@ -82,13 +94,18 @@ This explains the audit: **"limited to one person" is the `accountManager.id` fi
 - Jim2 `client_id` and `client_secret` are literals inside the Read, Write and TRAINING token workflows. The same pair appears in read and write, and in both `/Jim_bg/` and `/Jim_bg_Training/` token calls, so **one OAuth client has read and write on both databases**. These values were also sent to this session in the export files. **Recommend rotating the Jim2 client secret and moving it to an n8n credential**; I have not printed or committed the values.
 - `Get Jim2 TRAINING Write Token` (inactive) calls `/Jim_bg/token`, not `/Jim_bg_Training/`, despite its name. Check what it really issues.
 - `Get Jim2 Write Token` caches tokens in a data table with a 20-minute refresh, and fetches both PROD and TRAINING tokens in one workflow. The tracking table holds live bearer tokens, so treat it as sensitive.
-- Webhook paths for four HubSpot webhooks are in `existing/` and (for the first webhook) in the earlier commits. They act as URL secrets because signatures are not checked. Plan to rotate and validate when hardening.
+- Webhook paths for the HubSpot webhooks are in the exports under `existing/` and (for the first webhook) in the earlier commits. They act as URL secrets because signatures are not checked. Plan to rotate and validate when hardening.
 
 ### Company and contact subs
 `Create HubSpot Company/Contact`, `Create Jim2 Company Card` (current), `Get Jim2 Card (Company/Contact) details`, `Find HubSpot Company`, `Find JIM2 Company`, `Data - Associate Contacts to single Company`, `Prep Companies for Quote / Job`, `Convert HS Quote to HS Deal`, `Get Quote Owner based on Quote Comments`, `Get Jim2 Job total`, `Get Jim2 Quote/Job details`. Not yet reviewed in detail. They support the sync above.
 
-## Not yet supplied (referenced but missing)
-`SUB | Sync Jim2 Quote to HubSpot Deal` (`z8mv8uYDF0vtrNcl`), `SUB | Sync Jim2 Job to HubSpot Deal` (where the audit's broken `if` lives), `SUB | Get Jim2 Write Token`, `SUB | Create Jim2 Job`, `SUB | Get Jim2 Read Token`, `SUB | Get Jim2 Card (Company) details`, `SUB | Find JIM2 Company`, `SUB | Convert HS Quote to HS Deal`, `SUB | Create HubSpot Company`, `Create HubSpot Contact`, `SUB | Get Quote Owner based on Quote Comments`, `SUB | Prep Companies for Quote / Job`, the current Create Jim2 Company Card, any email workflow, any error workflow.
+## Still missing
+Everything referenced by the supplied workflows has arrived except:
+- `SUB | Create Jim2 Job` (called by the HubSpot to Jim2 webhook, `5-hubspot-to-jim2-creation/`).
+- Any Outlook / Microsoft 365 quote-inbox trigger (none seen; the shared-inbox flow reads HubSpot, not Outlook).
+- Any error-handler workflow (no export sets `errorWorkflow`).
+- The `Create Jim2 Company Card` in the Quote webhook chain is the current one (`5-...`); the older copy is `_old`.
+- Workflow IDs in callers still differ from the IDs in some exports (see section 6), so confirm which are live before re-linking.
 
 ## 1. Scope surprise: HubSpot to Jim2 creation already exists
 **Confirmed (export).** A webhook builds Jim2 quotes, jobs and company cards from HubSpot deals (`quotecreate`, `jobcreate` path, `cardfilecreate`). The SOW and decisions list "creating quotes in Jim2 from HubSpot" as **out of scope**, and the design says quotes are created in Jim2 only. Needs a decision from Yeran and Baresque: leave it off, remove it, or document it. Check whether it is switched on in the live instance.
@@ -99,14 +116,15 @@ This explains the audit: **"limited to one person" is the `accountManager.id` fi
 - HubSpot credential is named `BAR001:Baresque Prod HubSpot (App Token)` (id `ewpnzjcPxZc2v2Jb`). Confirm that token belongs to portal 21306972.
 - All exports are `active: false`. Which of these are live on the instance is unknown.
 
-## 3. Midnight Synchronisation does not do what the spec assumes
+## 3. Midnight Synchronisation (older workflow, now in `7-superseded/`) does not do what the spec assumes
+*Superseded by the active Quotes and Jobs triggers in `1-live-triggers/`; see the later sections. Kept because it may still be live on the instance.*
 **Confirmed (export).**
 - It does **not** use a `lastModified` filter. It reads a counter (`Last_Quote_ID_Synchronised` in data table `Midnight Tracking Details`), adds 1, syncs that one quote number, saves it, and loops back while the number is `< 278550` (hardcoded in node `If`).
   - Effects: quotes that already exist are never re-read, so **updates to existing quotes do not sync**; new quotes are picked up only up to 278550, then nothing; a gap or failed number needs a look at how the sub-workflow handles it.
 - Schedule node has an empty interval (`{}`). Whether that is midnight depends on n8n defaults. Verify on the instance, do not assume.
 - `Set current Jim2 Current JobID` is orphaned (not connected). The tracker has a `Last_Job_ID_Synchronised` column but no job sync is in this workflow.
 - No error handling, no run log, no `errorWorkflow` setting.
-- The "one-person" condition and BDM/brand filters are not in this file. Look in the Sync Quote sub-workflow.
+- The "one-person" condition and BDM/brand filters are not in this file. Later batch: it is the `accountManager.id = 25028` filter in the active Quotes trigger.
 
 ## 4. HubSpot webhook trigger issues
 **Confirmed (export).**
