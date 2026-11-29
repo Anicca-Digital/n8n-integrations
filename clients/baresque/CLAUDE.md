@@ -51,7 +51,7 @@ An export in this folder always wins over a recorded value here.
 | Fact | Value |
 |---|---|
 | n8n version | UNKNOWN (ask) |
-| Hosting | Self-hosted, Hostinger |
+| Hosting | Self-hosted, Hostinger. Two hosts seen: `n8n.srv1204236.hstgr.cloud` (receives live email webhooks with 0 errors, likely current) and `n8n.srv849869.hstgr.cloud` (old; its HubSpot webhook fails 100%). Confirm |
 | Error handler workflow ID | UNKNOWN |
 | Credential names | UNKNOWN until exports arrive |
 | Known workflows | `BAR001:Baresque \| SUB \| Sync Jim2 Quote to HubSpot Deal`, `BAR001:Baresque \| SUB \| Sync Jim2 Job to HubSpot Deal` (full list not written down) |

@@ -64,7 +64,7 @@ Observations:
 All saved to `existing/` in the folders listed above (39 files in total). pinData stripped. **Four Jim2 token workflows had literal OAuth `client_id` and `client_secret` values in HTTP nodes. These are replaced with `REDACTED` in the repo copies** (nothing else was edited). See "Security" below. All **Confirmed (export)** unless marked.
 
 ### What is actually live
-Exports show `active: true` for the two TRIGGER workflows that run the sync, so these are the ones to treat as live. This is the export flag only; confirm on the instance.
+Exports show `active: true` for the two TRIGGER workflows that run the sync, so these are the ones to treat as live. This is the export flag only; confirm on the instance. The HubSpot private apps section below confirms the two email webhooks are live and healthy, and that the HubSpot to Jim2 creation webhook is failing.
 | Workflow | What it really does |
 |---|---|
 | `TRIGGER | Midnight Sync Jim2 Quotes from Jim to HubSpot` (active) | Midnight schedule. Reads Jim2 quotes with `accountManager.id = 25028` (one person, "Chevonne"), `isActive`, `lastModified > 2026-05-01`. Per quote: checks tracking table, calls `SUB | Sync Jim2 Quote to HubSpot Deal`, writes status back. This replaces the counter-based `Midnight Synchronisation` seen earlier, which looks like an older version. |
@@ -98,6 +98,32 @@ This explains the audit: **"limited to one person" is the `accountManager.id` fi
 
 ### Company and contact subs
 `Create HubSpot Company/Contact`, `Create Jim2 Company Card` (current), `Get Jim2 Card (Company/Contact) details`, `Find HubSpot Company`, `Find JIM2 Company`, `Data - Associate Contacts to single Company`, `Prep Companies for Quote / Job`, `Convert HS Quote to HS Deal`, `Get Quote Owner based on Quote Comments`, `Get Jim2 Job total`, `Get Jim2 Quote/Job details`. Not yet reviewed in detail. They support the sync above.
+
+## HubSpot private apps (screenshots from the portal, 29 Nov 2026)
+Source: four screenshots of HubSpot Settings, Legacy Apps, and the Webhooks tab of three apps. Webhook paths are shortened here on purpose (they act as URL secrets).
+
+| App | Updated | Event subscriptions (last 30 days) | Target host and path | Matches export |
+|---|---|---|---|---|
+| `Jim2 n8n Integration` | 1 Sep 2026 | `deal.propertyChange` on `dealstage`: **1,663 deliveries, 1,663 errors** | `n8n.srv849869.hstgr.cloud/webhook/8027de3f...` | **No.** The create-quote/job webhook export has path `5865d9b2...`. Same old host as its sample payload. |
+| `Jim2 Inbox (Conversation) > Trigger n8n` | 4 Mar 2026 | `conversation.newMessage`: 506 deliveries, 0 errors | `n8n.srv1204236.hstgr.cloud/webhook/60ae9377...` | Yes: `TRIGGER_New_HubSpot_shared_Inbox_message` |
+| `Sales | Contact logged email` | 1 Sep 2026 | `contact.propertyChange` on `new_email_received` (38), `notes_last_contacted` (264), `hs_sales_email_last_replied` (1,368), `hs_last_sales_email_timestamp` (0); all 0 errors | `n8n.srv1204236.hstgr.cloud/webhook/ba02e07c...` | Yes: `WEBHOOK_Get_latest_email_from_Contact_and_log_to_Deal` |
+| `Baresque Group Sites Data Bridge` | 29 Sep 2022 | Not opened | Not opened | Probably unrelated (2022, website). Confirm. |
+
+All four show "Update available" and are legacy private apps. The `Jim2 n8n Integration` app also shows **"API support ending: in the last 90 days this app called HubSpot API versions that won't be supported after March 2027 or September 2027"**.
+
+What this tells us (facts from the screenshots, then inference):
+1. **Two n8n hosts exist.** `srv849869` (the host in the first webhook export's sample payload) and `srv1204236` (the host receiving the inbox and contact-email events with no errors). The healthy flows point at `srv1204236`, so that looks like the current instance. **Inference, to confirm:** `srv849869` is an old instance, and the exports Anicca received may come from either one. Ask which host the exports came from and whether `srv849869` is still running.
+2. **The HubSpot to Jim2 creation flow is not working in the live portal.** Its webhook subscription (deal stage changes) fails on every delivery, 1,663 of 1,663, and its path does not match the exported workflow. In practice nothing is being created in Jim2 from HubSpot, which fits the SOW (out of scope) and the training-database URLs. Recommend: confirm with JJ it is not wanted, then remove the subscription (it generates roughly 55 failed calls a day).
+3. **Email logging is live and healthy.** The shared-inbox flow and the contact-logged-email flow both receive events with zero errors. Treat `1-live-triggers/` email workflows as the real current behaviour, and WF17 / the email stream as repair work on these, not a new build.
+4. **HubSpot API deprecation risk.** The warning is on the Jim2 integration app. **Inference:** the workflows read deal and contact data in the older v1 response shape (for example `properties.dealname.value`, `associations.associatedVids` in the create-quote webhook), which is probably what triggers it. Check which calls the app made, and plan to move these to the current API shape as part of the repair. Treat it as a deadline to design for (support ends March or September 2027), not an emergency.
+5. **Email subscriptions are noisy.** `hs_sales_email_last_replied` fires 1,368 times in 30 days. The email flow takes the contact's latest email each time, so duplicates and wrong-deal logging (audit problem 6) are plausible. Event throttling on each app is 10 requests.
+6. **Auth.** Each app has its own Auth tab. Not seen. Confirm which app's token the n8n credential `BAR001:Baresque Prod HubSpot (App Token)` uses, and whether the token belongs to portal 21306972 (the first webhook payload showed portal 50565685).
+
+Open questions for Yeran / Baresque:
+- Which n8n host is live (`srv1204236` vs `srv849869`), and where did the exports come from?
+- Is the portal in these screenshots 21306972?
+- Can the `Jim2 n8n Integration` webhook subscription be deleted?
+- What is `Baresque Group Sites Data Bridge` used for?
 
 ## Still missing
 Everything referenced by the supplied workflows has arrived except:
