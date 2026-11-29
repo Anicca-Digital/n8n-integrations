@@ -1,4 +1,4 @@
-# Existing build: findings from the first five exports
+# Existing build: findings from the exports (39 workflows)
 
 Source: 39 exports in `existing/` (pinData stripped, secrets redacted). The sections below follow the order they arrived in; later sections correct earlier ones where noted. Read from the JSON only; nothing has been run. Facts marked **Confirmed (export)** come from the files, the rest is inference to check.
 
