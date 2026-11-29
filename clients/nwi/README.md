@@ -37,3 +37,6 @@ Manual run, once. Creates a HubSpot company for every unblocked BC customer and 
 Run after the BC -> HubSpot syncs, so HubSpot wins when both sides changed the same field. Each finds HubSpot records modified in the 24 hours before the run that already have a BC number, compares them with BC (50 per read) and PATCHes only the differing fields (one call per changed record). A blank HubSpot value never clears BC; a record BC rejects is skipped and the run carries on.
 - `nwi__hubspot-companies-to-bc-customers__v1.json`: companies -> `Customer_Card` (blocked customers skipped; posting groups, payment terms and primary contact never touched).
 - `nwi__hubspot-contacts-to-bc-contacts__v1.json`: contacts -> `Contact_Card` (name = first + last name, email, phone, mobile, segment, sub segment).
+
+## BC items -> HubSpot products (`nwi__bc-items-to-hubspot-products__v1.json`)
+Daily at 02:00 plus a manual *Full Load* trigger for the first run. Non-blocked BC items become HubSpot products, matched on SKU (`hs_sku` = BC item number): missing ones are created, existing ones updated with only the properties that differ. BC wins; blanks never clear HubSpot. Name = item name, price = unit price, cost = unit cost, description = BC Description 2, product type mapped (Inventory / Service / Non-Inventory -> inventory / service / non_inventory). Nothing is deleted or archived.

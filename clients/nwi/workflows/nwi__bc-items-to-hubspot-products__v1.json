@@ -1,0 +1,511 @@
+{
+  "name": "[NWI] BC Items -> HubSpot Products (daily + full load)",
+  "nodes": [
+    {
+      "name": "Setup Checklist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -250,
+        -760
+      ],
+      "parameters": {
+        "content": "## NWI - BC items -> HubSpot products (daily + full load): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** (products read/write) and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file). Settings -> Timezone: Australia/Sydney.\n3. **First time:** run the *Full Load (manual)* trigger once to bring across every non-blocked item. After that, publish the workflow: *Every Day* then picks up items changed in the last 24 hours.\n4. Products are matched on SKU: HubSpot `hs_sku` = BC item number (the same rule the deal line items use). Missing in HubSpot -> created. Already there -> updated, only properties whose value differs. BC wins; a blank in BC never clears HubSpot. Blocked items are skipped. Nothing is deleted or archived.\n5. **Workflow Config** holds the lookback window, the BC-field -> HubSpot-property map and the product type map. Check the HubSpot *Product type* internal values (inventory / service / non_inventory) match `typeMap`; a value HubSpot rejects fails that batch of 100.\n6. Description comes from BC *Description 2* (`displayName2`); the product name is the BC item name.",
+        "width": 900,
+        "height": 540,
+        "color": 5
+      },
+      "id": "b1c2aca2-15e3-53cd-a5ec-2f5f8e4be805"
+    },
+    {
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        408,
+        -140
+      ],
+      "parameters": {
+        "content": "## 1. Read BC items\nNon-blocked items: everything on a full load, otherwise changed in the last 24 hours.",
+        "width": 732,
+        "height": 440,
+        "color": 7
+      },
+      "id": "bac4b884-9a25-5c86-b1eb-b3352ed17a21"
+    },
+    {
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -140
+      ],
+      "parameters": {
+        "content": "## 2. Find HubSpot products\nMatched on SKU, 100 per call.",
+        "width": 508,
+        "height": 440,
+        "color": 4
+      },
+      "id": "c4b56651-62d4-512d-9c38-8d191870810e"
+    },
+    {
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1528,
+        -140
+      ],
+      "parameters": {
+        "content": "## 3. Create new + update changed\nBatches of 100. Only differing properties are updated.",
+        "width": 732,
+        "height": 440,
+        "color": 6
+      },
+      "id": "fd6998f6-caa7-502e-a793-2559fcae0276"
+    },
+    {
+      "name": "Every Day",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        -110
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      },
+      "notesInFlow": true,
+      "notes": "Runs once a day at 02:00 (set the workflow timezone to Australia/Sydney). Production runs only - publish the workflow.",
+      "id": "21fe96ae-f73b-5fb4-8ac9-742f6cbf2bae"
+    },
+    {
+      "name": "Full Load (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        110
+      ],
+      "parameters": {},
+      "notesInFlow": true,
+      "notes": "Click Execute workflow on this trigger for the first-time load of every non-blocked item.",
+      "id": "518cc5c3-20ce-5a18-a65d-2b8c5e9f11d7"
+    },
+    {
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        60,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1ec0d021-c433-5dd9-a1c2-ea79ba104546",
+              "name": "bcBase",
+              "value": "https://api.businesscentral.dynamics.com/v2.0/0dc6b780-5b9e-4809-afb6-6bc499280f23/Production",
+              "type": "string"
+            },
+            {
+              "id": "b7ba62f5-68ae-5098-855b-3327622e3466",
+              "name": "bcCompanyId",
+              "value": "4b4f1461-9f6d-ea11-a813-000d3acaa8ce",
+              "type": "string"
+            },
+            {
+              "id": "5c86d8cd-25be-5cb6-89fb-ad3fb2051464",
+              "name": "lookbackHours",
+              "value": "24",
+              "type": "number"
+            },
+            {
+              "id": "be2ed358-d33e-5c71-b995-968ec6b1f5c5",
+              "name": "batchSize",
+              "value": "100",
+              "type": "number"
+            },
+            {
+              "id": "ae5a119d-51d3-5175-aa9f-419b8c9c658c",
+              "name": "fullLoad",
+              "value": "={{ $('Full Load (manual)').isExecuted }}",
+              "type": "boolean"
+            },
+            {
+              "id": "e782fc9f-0f5b-5389-8b7c-21a1a266a25e",
+              "name": "productFieldMap",
+              "value": "{\n  \"displayName\": \"name\",\n  \"unitPrice\": \"price\",\n  \"unitCost\": \"hs_cost_of_goods_sold\",\n  \"displayName2\": \"description\",\n  \"type\": \"hs_product_type\"\n}",
+              "type": "object"
+            },
+            {
+              "id": "e87563e5-93d0-523b-8100-1e10f881fa3d",
+              "name": "typeMap",
+              "value": "{\n  \"Inventory\": \"inventory\",\n  \"Service\": \"service\",\n  \"Non-Inventory\": \"non_inventory\"\n}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "fullLoad is true when the manual trigger started the run (all items), false for the daily schedule (changed in the last lookbackHours). productFieldMap: BC item field -> HubSpot product property. typeMap: BC item type -> HubSpot product type.",
+      "id": "07b54840-e29c-5a82-9cd5-fa687b93ff7b"
+    },
+    {
+      "name": "List BC Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Workflow Config').first().json.bcBase }}/api/v2.0/companies({{ $('Workflow Config').first().json.bcCompanyId }})/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$filter",
+              "value": "={{ \"blocked eq false\" + ($('Workflow Config').first().json.fullLoad ? \"\" : \" and lastModifiedDateTime ge \" + $now.minus({ hours: Number($('Workflow Config').first().json.lookbackHours) }).toUTC().toISO()) }}"
+            },
+            {
+              "name": "$select",
+              "value": "number,displayName,unitPrice,unitCost,displayName2,type"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body['@odata.nextLink'] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body['@odata.nextLink'] }}",
+              "limitPagesFetched": false
+            }
+          }
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Business Central – NWI Group (client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "notesInFlow": true,
+      "notes": "Every non-blocked item (full load) or those created / changed in the window (daily). All pages are read.",
+      "id": "19110437-fcce-51b0-9a44-93383e2deb62"
+    },
+    {
+      "name": "Build Product Batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// BC items -> HubSpot product properties, in batches of 100 (the HubSpot search / batch limit).\n// Blocked items are already excluded by the BC filter. Blank BC values are never sent.\nconst cfg = $('Workflow Config').first().json;\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst map = asObj(cfg.productFieldMap);    // BC item field -> HubSpot product property\nconst typeMap = asObj(cfg.typeMap);        // BC type -> HubSpot product type\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\n\nconst rows = $input.all().flatMap((i) => i.json.value || []).filter((it) => norm(it.number)).map((it) => {\n  const properties = { hs_sku: norm(it.number) };\n  for (const [bcField, hsProp] of Object.entries(map)) {\n    let v;\n    if (bcField === 'type') v = typeMap[norm(it.type)] || '';\n    else if (hsProp === 'price') v = Number.isFinite(Number(it[bcField])) && it[bcField] !== null ? String(Number(it[bcField])) : '';\n    else if (hsProp === 'hs_cost_of_goods_sold') v = Number(it[bcField]) > 0 ? String(Number(it[bcField])) : '';   // 0 = no cost in BC\n    else v = norm(it[bcField]);\n    if (v !== '') properties[hsProp] = v;\n  }\n  return { sku: properties.hs_sku, properties };\n});\n\nconst out = [];\nfor (let i = 0; i < rows.length; i += 100) {\n  const products = rows.slice(i, i + 100);\n  out.push({ json: { skus: products.map((p) => p.sku), products } });\n}\nreturn out;"
+      },
+      "notesInFlow": true,
+      "notes": "BC item -> HubSpot product properties (SKU = item number, type mapped, blanks dropped), in batches of 100. No items = the run ends here.",
+      "id": "20e764c4-e17e-5f68-974b-bca88c0ab036"
+    },
+    {
+      "name": "Find Existing Products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/products/search",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"hs_sku\", \"operator\": \"IN\", \"values\": $json.skus }] }],\n  \"properties\": [\"hs_sku\", ...Object.keys($('Workflow Config').first().json.productFieldMap).map((k) => $('Workflow Config').first().json.productFieldMap[k])],\n  \"limit\": 100\n}) }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "notesInFlow": true,
+      "notes": "Read-only search (POST is only the HubSpot search convention): one call per batch of 100 SKUs, with the current values.",
+      "id": "899e3d98-6c7f-57cc-9a06-e1ca56e483b1"
+    },
+    {
+      "name": "Build Product Writes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// For each batch: products missing in HubSpot (matched on hs_sku) are CREATED; products already there are\n// UPDATED, but only the properties whose value differs. BC wins; blanks are never sent.\nconst numeric = new Set(['price', 'hs_cost_of_goods_sold']);\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst batches = $('Build Product Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties.hs_sku)] = r;\n  const creates = [], updates = [];\n  for (const p of batches[i].json.products) {\n    const hs = found[p.sku];\n    if (!hs) {\n      if (p.properties.name) creates.push({ properties: p.properties });   // a product needs a name\n      continue;\n    }\n    const changed = {};\n    for (const [prop, value] of Object.entries(p.properties)) {\n      if (prop === 'hs_sku') continue;\n      const cur = hs.properties[prop];\n      const same = numeric.has(prop) ? Number(value) === Number(cur) && norm(cur) !== '' : value === norm(cur);\n      if (!same) changed[prop] = value;\n    }\n    if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });\n  }\n  const out = [];\n  if (creates.length) out.push({ json: { op: 'create', inputs: creates } });\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  return out;\n});"
+      },
+      "notesInFlow": true,
+      "notes": "Missing in HubSpot -> create payload. Already there -> update payload with only the properties that differ.",
+      "id": "fe1abf51-7ec7-52ab-9aa0-7e956be9d25f"
+    },
+    {
+      "name": "Product Write Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "78d62605-90ce-5add-8af3-e831e9abec2f",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "82aa4ce4-8347-57c4-a3cb-20b819e51e25",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "Routes each item: create (new products) or update (existing ones that changed).",
+      "id": "a762041b-ddb7-5d34-a3e4-a33f3fbc99b6"
+    },
+    {
+      "name": "Create Products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        -170
+      ],
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/products/batch/create",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "notesInFlow": true,
+      "notes": "Batch create, up to 100 products per call. Create call: no retry, by design.",
+      "id": "a150d268-2e80-52f9-a9fa-54df3c1980b9"
+    },
+    {
+      "name": "Update Products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        170
+      ],
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/products/batch/update",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "notesInFlow": true,
+      "notes": "Batch update, up to 100 products per call. Only differing properties are sent. Setting the same value twice is harmless.",
+      "id": "33d9de49-18c6-5b42-a216-7f36d0d3260a"
+    }
+  ],
+  "connections": {
+    "Every Day": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Full Load (manual)": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Config": {
+      "main": [
+        [
+          {
+            "node": "List BC Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List BC Items": {
+      "main": [
+        [
+          {
+            "node": "Build Product Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Product Batches": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Products": {
+      "main": [
+        [
+          {
+            "node": "Build Product Writes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Product Writes": {
+      "main": [
+        [
+          {
+            "node": "Product Write Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product Write Type": {
+      "main": [
+        [
+          {
+            "node": "Create Products",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney"
+  },
+  "pinData": {}
+}
