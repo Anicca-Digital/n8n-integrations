@@ -1,0 +1,290 @@
+{
+  "name": "BAR001:Baresque | SUB | Create Jim2 Company Card (old)",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6dd50cbc-5a63-4d9d-bf30-d0d1d8564757",
+              "leftValue": "={{ $('Start').item.json.typeOfCompany }}",
+              "rightValue": "Customer",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        304
+      ],
+      "id": "c4ad938b-c8b4-4467-a3b2-b2f92451ee05",
+      "name": "If TypeOfCompany = Customer"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg_Training/api/v1/cardfilecreate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Call SUB | Get Jim2 Write Token').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\":\"{{ $('Start').item.json.company.name.value }}\",\n  \"customer\":{\n    \"terms\":\"PREPAID\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1424,
+        176
+      ],
+      "id": "81021d65-9f6d-44f3-9692-669d1774a289",
+      "name": "Create Jim2 Company Card (Customer) - HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg_Training/api/v1/cardfilecreate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Call SUB | Get Jim2 Write Token').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"name\":\"abc123\",\n  \"prospect\":{\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1424,
+        416
+      ],
+      "id": "dfb25899-9b40-4ff7-9c2c-43bae480e44d",
+      "name": "Create Jim2 Company Card (Prospect) - HTTP Request1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "OcliFWiRBLhg01RQ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/OcliFWiRBLhg01RQ",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Write Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        944,
+        304
+      ],
+      "id": "b8d09212-76b4-498d-a9ec-7bb2c907d76a",
+      "name": "Call SUB | Get Jim2 Write Token"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "company",
+        "operation": "update",
+        "companyId": {
+          "__rl": true,
+          "value": "={{ $('Start').item.json.company.hs_object_id.value }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_id",
+                "value": "={{ $json.cardNo }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1904,
+        304
+      ],
+      "id": "bad8475e-327e-44e3-9273-33fbac7a3265",
+      "name": "Update a company",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7de78d98-79be-4476-a5df-3a9ad4e5e708",
+              "name": "cardNo",
+              "value": "={{ $json.cardNo }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1696,
+        304
+      ],
+      "id": "2d903c45-8b56-4427-8e5e-e0e199da3a0a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d6c87e9-d66e-4e11-81a2-108efee7b30b",
+              "name": "cardNo",
+              "value": "={{ $('Edit Fields').item.json.cardNo }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2112,
+        304
+      ],
+      "id": "b0ab3559-1c20-4c15-b474-f6faadec8465",
+      "name": "Edit Fields1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "If TypeOfCompany = Customer": {
+      "main": [
+        [
+          {
+            "node": "Create Jim2 Company Card (Customer) - HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Jim2 Company Card (Prospect) - HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Jim2 Company Card (Customer) - HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call SUB | Get Jim2 Write Token": {
+      "main": [
+        [
+          {
+            "node": "If TypeOfCompany = Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Jim2 Company Card (Prospect) - HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Update a company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a company": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "1962735e-1014-4094-9cee-a8bd1eac8f3c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "gyt5msnKZHsswLmn",
+  "tags": []
+}

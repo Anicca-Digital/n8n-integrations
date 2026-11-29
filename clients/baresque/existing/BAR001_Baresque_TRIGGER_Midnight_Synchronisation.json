@@ -1,0 +1,347 @@
+{
+  "name": "BAR001:Baresque | TRIGGER | Midnight Synchronisation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        160
+      ],
+      "id": "f6428bc5-b147-43a6-915f-92f0246b5bf4",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "9zx9UHCFmXHYqtZ5",
+          "mode": "list",
+          "cachedResultName": "Midnight Tracking Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/9zx9UHCFmXHYqtZ5"
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        64,
+        64
+      ],
+      "id": "5c23e7cc-338c-4c73-9731-54d6eab3742b",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "content": "## Process Jim2 Quotes",
+        "height": 432,
+        "width": 1408
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -256,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "90754f7d-2287-47d6-bce4-b71d952f6266",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "70c3ddff-76ad-498b-a04f-bb4a5332b938",
+              "name": "Jim2CurrentJobID",
+              "value": "={{ $json.Value + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "dd761834-3eb0-4b9d-bc6f-509d4fbe09d2",
+              "name": "Jim2Error",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        384
+      ],
+      "id": "1ee92f6e-99d9-4846-8427-5f1a208e0b77",
+      "name": "Set current Jim2 Current JobID"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "70c3ddff-76ad-498b-a04f-bb4a5332b938",
+              "name": "Jim2CurrentQuoteID",
+              "value": "={{ parseFloat($json.Last_Quote_ID_Synchronised) + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        288,
+        -16
+      ],
+      "id": "c7aaab35-5fe5-42b8-8e45-c85ebdc67803",
+      "name": "Set current Jim2 QuoteID"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "z8mv8uYDF0vtrNcl",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/z8mv8uYDF0vtrNcl",
+          "cachedResultName": "BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Quote ID": "={{ $json.Jim2CurrentQuoteID }}"
+          },
+          "matchingColumns": [
+            "Jim2 Quote ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 Quote ID",
+              "displayName": "Jim2 Quote ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        -16
+      ],
+      "id": "07150c54-099f-4746-b530-2639de5963e1",
+      "name": "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "32618c41-ca12-4670-a63e-9eef27df341e",
+              "leftValue": "={{ $('Set current Jim2 QuoteID').item.json.Jim2CurrentQuoteID }}",
+              "rightValue": 278550,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        64
+      ],
+      "id": "995eb6b2-c369-4dde-8a9e-656aec7cba78",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "9zx9UHCFmXHYqtZ5",
+          "mode": "list",
+          "cachedResultName": "Midnight Tracking Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/9zx9UHCFmXHYqtZ5"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Last_Quote_ID_Synchronised": "={{ $('Set current Jim2 QuoteID').item.json.Jim2CurrentQuoteID }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Last_Quote_ID_Synchronised",
+              "displayName": "Last_Quote_ID_Synchronised",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last_Job_ID_Synchronised",
+              "displayName": "Last_Job_ID_Synchronised",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        736,
+        -16
+      ],
+      "id": "d3cd9134-58c2-4efb-8f77-c7ecdb48581f",
+      "name": "Update row(s)",
+      "executeOnce": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        -32
+      ],
+      "id": "8c4849eb-72c3-44da-bcd3-295cf71b1647",
+      "name": "When clicking ‘Execute workflow’"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Set current Jim2 QuoteID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set current Jim2 QuoteID": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d1fe4e7e-f269-4bdb-8b72-c313d572875f",
+  "meta": {
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "3EN0ZtOcemrSWc3b",
+  "tags": []
+}

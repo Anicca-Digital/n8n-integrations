@@ -1,0 +1,662 @@
+{
+  "name": "BAR001:Baresque | TRIGGER | HubSpot WebHook > Jim2 Integration create Quote / Job",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "5865d9b2-1fcc-4fe2-8988-5ecbc2e30537",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -64,
+        688
+      ],
+      "id": "eec09cd3-6b06-4691-a616-e2c8ae954672",
+      "name": "Webhook",
+      "webhookId": "5865d9b2-1fcc-4fe2-8988-5ecbc2e30537"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d3eec009-e625-4cc2-a2d4-3b55ed29e292",
+              "leftValue": "={{ $('Webhook').item.json.body[0].propertyValue }}",
+              "rightValue": "contractsent",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "c00bd261-dec4-4e92-a881-f5836f25bbf2",
+              "leftValue": "={{ $('Webhook').item.json.body[0].propertyValue }}",
+              "rightValue": "1225171483",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "7692d666-1db9-46b6-816d-ce339cd7ea6b",
+              "leftValue": "={{ $('Webhook').item.json.body[0].propertyValue }}",
+              "rightValue": "qualifiedtobuy",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        144,
+        688
+      ],
+      "id": "89a03a95-583e-4aca-bab2-96ffe4032188",
+      "name": "If Pipeline Stage is Booked"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "get",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.body[0].objectId }}",
+          "mode": "id"
+        },
+        "filters": {
+          "propertiesCollection": {
+            "propertiesValues": {
+              "properties": [
+                "jim2_quote_id",
+                "jim2_job_id"
+              ],
+              "propertyMode": "valueOnly"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        672
+      ],
+      "id": "1c5c643d-9c35-462c-aad7-6ec4a206b29b",
+      "name": "Get associated Deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "operation": "get",
+        "contactId": {
+          "__rl": true,
+          "value": "={{ $('Get associated Deal').item.json.associations.associatedVids }}",
+          "mode": "id"
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1808,
+        560
+      ],
+      "id": "bd393f16-d38a-4e80-bfd0-83d82a6afe6b",
+      "name": "Get associated Contact/s",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "awC2bJJZFBK9fNtK",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/awC2bJJZFBK9fNtK",
+          "cachedResultName": "BAR001:Baresque | SUB | Create Jim2 Quote"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "hsDealID": "={{ $('Webhook').item.json.body[0].objectId }}",
+            "hsDealName": "={{ $('Get associated Deal').item.json.properties.dealname.value }}",
+            "jim2ContactCardIDs": "={{ $('Get associated Deal').item.json.associations.associatedVids }}",
+            "associatedJim2CompanyCardID": "={{ $('Get Primary Associated Company details').item.json.properties.jim2_id.value }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "hsDealID",
+              "displayName": "hsDealID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "hsDealName",
+              "displayName": "hsDealName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "associatedJim2CompanyCardID",
+              "displayName": "associatedJim2CompanyCardID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "jim2ContactCardIDs",
+              "displayName": "jim2ContactCardIDs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2288,
+        544
+      ],
+      "id": "0a80de60-0a6a-468b-a9cb-98a843d0dc87",
+      "name": "Call | SUB | Create Jim2 Quote"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1e66ac19-239d-4188-ad94-d93507659faa",
+              "leftValue": "={{ $('Get associated Deal').item.json.properties.jim2_object.value }}",
+              "rightValue": "Quote",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        672
+      ],
+      "id": "64344013-751c-4995-b37c-2af8cdc852f1",
+      "name": "If this is a Quote"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "jZrPHuonLjEHFTV9",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/jZrPHuonLjEHFTV9",
+          "cachedResultName": "BAR001:Baresque | SUB | Create Jim2 Job"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "hsDealID": "={{ $('Webhook').item.json.body[0].objectId }}",
+            "hsDealName": "={{ $('Get associated Deal').item.json.properties.dealname.value }}",
+            "jim2ContactCardIDs": "={{ $('Get associated Deal').item.json.associations.associatedVids }}",
+            "jim2CompanyCardID": "={{ $('Get Primary Associated Company details').item.json.properties.jim2_id.value }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "hsDealID",
+              "displayName": "hsDealID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "hsDealName",
+              "displayName": "hsDealName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "jim2CompanyCardID",
+              "displayName": "jim2CompanyCardID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "jim2ContactCardIDs",
+              "displayName": "jim2ContactCardIDs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2288,
+        768
+      ],
+      "id": "77f5a300-7830-457b-9f6c-877313395ff1",
+      "name": "Call | SUB | Create Jim2 Job"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cdb920ca-a59e-4900-a9d9-544356a00d44",
+              "leftValue": "={{ $json.properties.jim2_job_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c0105c12-72aa-433a-9f9b-7735d3351dc2",
+              "leftValue": "={{ $json.properties.jim2_quote_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        672
+      ],
+      "id": "1d25dcf2-86b0-40c7-b6f5-eb7aed541918",
+      "name": "If Deal Job ID is empty"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "874ef8e7-ff0c-482d-9766-9ee54e421770",
+              "leftValue": "={{ $('Get associated Deal').item.json.associations.associatedVids }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        656
+      ],
+      "id": "1718a16e-2f47-442d-b796-0a26f58788dc",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "company",
+        "operation": "get",
+        "companyId": {
+          "__rl": true,
+          "value": "={{ $('Get Primary Associated Company ID from Deal').item.json.properties.hs_primary_associated_company }}",
+          "mode": "id"
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1376,
+        656
+      ],
+      "id": "d4679a90-c0dd-4f2b-aa46-0e091f622a08",
+      "name": "Get Primary Associated Company details",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v4/objects/deals/{{ $('Webhook').item.json.body[0].objectId }}?properties=dealname,amount,dealstage,closedate,hs_primary_associated_company,hs_object_source_label_1&associations=companies&associations.company.properties=name,domain",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1152,
+        656
+      ],
+      "id": "933db2fe-7136-4612-9d8d-0cf51b7cd60e",
+      "name": "Get Primary Associated Company ID from Deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        656
+      ],
+      "id": "2016078b-cb21-4f8e-a7ea-1d6bf851778c",
+      "name": "Wait",
+      "webhookId": "d0b908f6-cfb7-4180-ac1c-532e44a8e33c"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7XnPQUK0VR45sAfz",
+          "mode": "list"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "properties_jim2_object_value": "={{ $json.properties.jim2_object.value }}",
+            "associations_associatedCompanyIds": "={{ $json.associations.associatedCompanyIds }}"
+          },
+          "matchingColumns": [
+            "properties_jim2_object_value",
+            "associations_associatedCompanyIds"
+          ],
+          "schema": [
+            {
+              "id": "properties_jim2_object_value",
+              "displayName": "properties_jim2_object_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "associations_associatedCompanyIds",
+              "displayName": "associations_associatedCompanyIds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        656
+      ],
+      "name": "Call BAR001:Baresque | SUB | Prep Companies for Quote / Job",
+      "id": "2d7ada78-f8bd-45de-8d98-3760459cc531"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If Pipeline Stage is Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Pipeline Stage is Booked": {
+      "main": [
+        [
+          {
+            "node": "Get associated Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get associated Deal": {
+      "main": [
+        [
+          {
+            "node": "If Deal Job ID is empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get associated Contact/s": {
+      "main": [
+        [
+          {
+            "node": "If this is a Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If this is a Quote": {
+      "main": [
+        [
+          {
+            "node": "Call | SUB | Create Jim2 Quote",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call | SUB | Create Jim2 Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Deal Job ID is empty": {
+      "main": [
+        [
+          {
+            "node": "Call BAR001:Baresque | SUB | Prep Companies for Quote / Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get associated Contact/s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If this is a Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Primary Associated Company details": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Primary Associated Company ID from Deal": {
+      "main": [
+        [
+          {
+            "node": "Get Primary Associated Company details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Primary Associated Company ID from Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call BAR001:Baresque | SUB | Prep Companies for Quote / Job": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "aad4e818-742c-47d4-a787-58241dba6709",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "vqojYFOA8ARJkleX",
+  "tags": []
+}
