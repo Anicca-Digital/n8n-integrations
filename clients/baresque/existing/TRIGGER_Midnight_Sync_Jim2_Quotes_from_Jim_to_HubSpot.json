@@ -1,0 +1,1923 @@
+{
+  "name": "TRIGGER: Midnight Sync Jim2 Quotes from Jim to HubSpot",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        864
+      ],
+      "id": "451ba086-fbe7-4546-8cd1-70d7748ee705",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "z8mv8uYDF0vtrNcl",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/z8mv8uYDF0vtrNcl",
+          "cachedResultName": "BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Quote ID": "={{ parseInt($('Loop Over Items').item.json.id) }}",
+            "Account Manager": "={{ $('Set Account Manager').item.json[\"Account Manager\"] }}"
+          },
+          "matchingColumns": [
+            "Jim2 Contact Card ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 Quote ID",
+              "displayName": "Jim2 Quote ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "Account Manager",
+              "displayName": "Account Manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Associated Contact Email",
+              "displayName": "Associated Contact Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3472,
+        256
+      ],
+      "id": "8953553f-b8b5-41f1-8074-ff5c9059f5df",
+      "name": "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'",
+      "alwaysOutputData": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        768
+      ],
+      "id": "7769bece-5894-48c5-bc1a-bf37666f4cad",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "3atwMFNOvudDv3zi",
+          "mode": "list",
+          "cachedResultName": "Quotes - Ebony",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/3atwMFNOvudDv3zi"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Quote_ID",
+              "keyValue": "={{ $('Find out if this Quote has already been synchronised').item.json.Quote_ID }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Sync_Status": "STARTED"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Quote_ID",
+              "displayName": "Quote_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Sync_Status",
+              "displayName": "Sync_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Sync_Notes",
+              "displayName": "Sync_Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Cust_Code",
+              "displayName": "Cust_Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Item_Description",
+              "displayName": "Item_Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "StockTotal",
+              "displayName": "StockTotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Tax",
+              "displayName": "Tax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "From_Code",
+              "displayName": "From_Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Ship_Code",
+              "displayName": "Ship_Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Valid_Till",
+              "displayName": "Valid_Till",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Territory",
+              "displayName": "Territory",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Acc_Manager",
+              "displayName": "Acc_Manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        16,
+        112
+      ],
+      "id": "371928d4-e17c-4340-91f5-4c3bd55f46be",
+      "name": "Update row - set to STARTED"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Log this Quote in the tracking table').item.json.QuoteID }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "QuoteID": "={{ $('Loop Over Items').item.json.id }}",
+            "syncStatus": "ERROR"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3728,
+        528
+      ],
+      "id": "de9343cc-57f0-4def-ba8a-0351b9dec5fd",
+      "name": "Update row - set to ERROR"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "05dc44eb-fadd-4acc-90db-71f9f63e4651",
+              "leftValue": "={{ $json.resultSuccess }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "3d0a0b90-a0b6-4cd5-9b73-6d87296de99d",
+              "leftValue": "={{ $json.resultStatus }}",
+              "rightValue": "SYNC_SUCCESS",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3728,
+        336
+      ],
+      "id": "8f9af8c2-9afd-40ec-ad97-7a12b23c58c9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncSubStatus": "={{ $json.resultSubStatus }}",
+            "syncNotes": "={{ $json.resultDescription }}",
+            "syncStatus": "={{ $json.resultStatus }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3952,
+        720
+      ],
+      "id": "c8ed3c22-ea98-43f0-88b9-c2dbe53da01f",
+      "name": "Update row - set to ERROR with notes"
+    },
+    {
+      "parameters": {
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes?filter[accountManager.id][-eq]25028&filter[isActive]=T&filter[lastModified][-gt]2026-05-01T00:00:00",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('SUB | Get Jim2 read access token').item.json.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        672,
+        768
+      ],
+      "id": "cfb7f380-a4b6-48f8-882b-f84e2b4616b7",
+      "name": "Get Chevonne's Quotes"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ex3vrRHLcps7hjkm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Ex3vrRHLcps7hjkm",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        768
+      ],
+      "id": "29d8ca90-39fc-489c-b578-f863f310cfc8",
+      "name": "SUB | Get Jim2 read access token"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  // 1. Parse the stringified JSON stored in the \"data\" property\n  const parsedObject = JSON.parse(item.json.data);\n  \n  // 2. Extract the array of quotes (which is also named \"data\" inside the parsed object)\n  const quotesArray = parsedObject.data;\n  \n  // 3. Loop through that array and wrap each item in a \"json\" property for n8n\n  for (const quote of quotesArray) {\n    results.push({\n      json: quote\n    });\n  }\n}\n\n// 4. Return the new array. n8n will automatically output them as multiple items.\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        768
+      ],
+      "id": "2559128b-5521-4b9b-9713-6fb8aec46b42",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "syncStatus",
+              "condition": "neq",
+              "keyValue": "SYNC_SUCCESS"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        784
+      ],
+      "id": "30dfa3ec-14e1-4854-a78b-4cb3a395ea6b",
+      "name": "Find out if this Quote has already been synchronised",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            },
+            {
+              "keyName": "syncStatus",
+              "keyValue": "NO_SYNC"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1856,
+        272
+      ],
+      "id": "7e33e82c-ae86-4d19-be91-8df7154111e5",
+      "name": "Find out if the Deal already exists for this Quote",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7e823598-0341-4ac7-8499-3dd42d3445b8",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2256,
+        272
+      ],
+      "id": "74b1507d-d667-44a7-bb9a-4cff3b4f6ea4",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "SYNC_SUCCESS"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3952,
+        512
+      ],
+      "id": "d3ba8678-4180-4c9a-a802-baf0b9f93c15",
+      "name": "Update row - set to SYNC_SUCCESS"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        672
+      ],
+      "id": "816d9be7-ede3-4f15-94e0-34c709c59b74",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5a7ab5a2-1da2-49bf-aae4-210a817ede6b",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "274999",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        224
+      ],
+      "id": "cdc41c26-8310-4176-9b78-136ad25db9aa",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "139a88f8-fc2a-4a09-9fa8-0c1f574b0687",
+              "name": "Account Manager",
+              "value": "CHEV.JACK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        768
+      ],
+      "id": "939cb27b-f906-4aaf-99db-111f118910b8",
+      "name": "Set Account Manager"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.QuoteID }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "notExists",
+                      "singleValue": true
+                    },
+                    "id": "29b868cb-c41b-48d4-9bb1-911504a929a1"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Quote not synchronised"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d492a8bd-76c7-4e7c-9a63-1c26e9a2ddc4",
+                    "leftValue": "={{ $json.accountOwner }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No account owner"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ef83d8fd-fd0d-473c-8732-a497d57e037f",
+                    "leftValue": "={{ $json.accountOwner }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Quote synchronised, Account owner set"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1744,
+        768
+      ],
+      "id": "37cba660-d6ad-4017-82ee-222b38b46bbd",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "QuoteID": "={{ $('Loop Over Items').item.json.id }}",
+            "syncStatus": "STARTED"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3056,
+        256
+      ],
+      "id": "6f65f2e2-b5f4-46ff-a977-42be0551fd68",
+      "name": "Log this Quote in the tracking table"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "search",
+        "limit": 1,
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "jim2_quote_id",
+                    "value": "={{ $('Loop Over Items').item.json.id }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "properties": [
+            "hubspot_owner_id"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1952,
+        784
+      ],
+      "id": "dbc1fa4f-f786-467e-8cc9-9dc01482f50b",
+      "name": "Search for Deal for this Quote",
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_account_manager",
+                "value": "={{ $('Set Account Manager').item.json[\"Account Manager\"] }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        2720,
+        784
+      ],
+      "id": "5edbf7a7-c8e9-4c40-9144-8835bf8fdc5d",
+      "name": "Update a deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f0ee8774-e9ad-451d-b3a4-049e981c59b8",
+              "leftValue": "={{ $json.properties.hubspot_owner_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2496,
+        784
+      ],
+      "id": "0d9e506f-e2ce-4963-9710-8f4b63bf552b",
+      "name": "If the Deal doesn't have an owner"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accountOwner": "={{ $('Set Account Manager').item.json[\"Account Manager\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "accountOwner",
+              "displayName": "accountOwner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3024,
+        800
+      ],
+      "id": "957c26dc-9afd-45b1-80cc-5a252eeaa933",
+      "name": "Update row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "search",
+        "limit": 1,
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "jim2_quote_id",
+                    "value": "={{ $('Loop Over Items').item.json.id }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "properties": [
+            "jim2_quote_status"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        4352,
+        1312
+      ],
+      "id": "bada745d-813e-4941-be6f-867ce4867198",
+      "name": "Search for Deal for this Quote1",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_quote_status",
+                "value": "={{ $('Use this IF to filter specific Quote IDs').item.json.attributes.Status }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        4768,
+        1312
+      ],
+      "id": "6124faaf-fa58-45a8-8286-80416f567a2e",
+      "name": "Update Deal Status",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "SYNC_UPDATE",
+            "syncNotes": "=Updated Quote Status to {{ $('Code in JavaScript').item.json.attributes.Status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "accountOwner",
+              "displayName": "accountOwner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        4976,
+        1312
+      ],
+      "id": "7788c54e-2363-45c2-82a6-c00f0568fd5e",
+      "name": "Update row(s)1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "25ea87a4-aaa3-4fcd-bd74-f7d94a44739f",
+              "leftValue": "={{ $('Use this IF to filter specific Quote IDs').item.json.attributes.Status }}",
+              "rightValue": "={{ $json.properties.jim2_quote_status }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4560,
+        1312
+      ],
+      "id": "0f3cfad1-0c5d-4c97-97a5-d47f6f27aa25",
+      "name": "Compare Jim2 Status and Deal Status"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3a6911af-4a75-4739-8e05-4b5ac7431042"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        5360,
+        1584
+      ],
+      "id": "098ea870-a041-433c-a274-4fff51d0aa9a",
+      "name": "COMBINE outputs to go back to start of loop"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5dcac09e-79d7-48a5-94ba-4b39fc63e9e1",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "278520",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1312,
+        784
+      ],
+      "id": "383d2cc0-1b75-42c6-afaf-cdb8754f60f0",
+      "name": "Use this IF to filter specific Quote IDs"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7b17cacd-1241-43c5-8ad2-ed127ff36e01",
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2160,
+        784
+      ],
+      "id": "ce92eb8c-15cd-4c1c-b89e-b3fc5bf16d91",
+      "name": "If a Deal is not found"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "871ca376-044a-47fc-b330-258a1f8b7bae",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3232,
+        800
+      ],
+      "id": "3a7ef1e1-331a-4314-8abf-6140cbd1deb4",
+      "name": "If1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "SUB | Get Jim2 read access token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Use this IF to filter specific Quote IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update row - set to ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row - set to STARTED": {
+      "main": [
+        []
+      ]
+    },
+    "Update row - set to ERROR": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Update row - set to SYNC_SUCCESS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update row - set to ERROR with notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row - set to ERROR with notes": {
+      "main": [
+        [
+          {
+            "node": "Search for Deal for this Quote1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Chevonne's Quotes": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SUB | Get Jim2 read access token": {
+      "main": [
+        [
+          {
+            "node": "Set Account Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find out if this Quote has already been synchronised": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find out if the Deal already exists for this Quote": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Log this Quote in the tracking table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row - set to SYNC_SUCCESS": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "SUB | Get Jim2 read access token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [],
+        []
+      ]
+    },
+    "Set Account Manager": {
+      "main": [
+        [
+          {
+            "node": "Get Chevonne's Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Log this Quote in the tracking table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search for Deal for this Quote",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search for Deal for this Quote1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log this Quote in the tracking table": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search for Deal for this Quote": {
+      "main": [
+        [
+          {
+            "node": "If a Deal is not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a deal": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If the Deal doesn't have an owner": {
+      "main": [
+        [
+          {
+            "node": "Update a deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search for Deal for this Quote1": {
+      "main": [
+        [
+          {
+            "node": "Compare Jim2 Status and Deal Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Deal Status": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Jim2 Status and Deal Status": {
+      "main": [
+        [
+          {
+            "node": "Update Deal Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "COMBINE outputs to go back to start of loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)1": {
+      "main": [
+        [
+          {
+            "node": "COMBINE outputs to go back to start of loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "COMBINE outputs to go back to start of loop": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use this IF to filter specific Quote IDs": {
+      "main": [
+        [
+          {
+            "node": "Find out if this Quote has already been synchronised",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If a Deal is not found": {
+      "main": [
+        [
+          {
+            "node": "Log this Quote in the tracking table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If the Deal doesn't have an owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "4609ef51-55f3-4e6f-aafc-0e5c8b11ccd6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "tMi4tthDKL3KEmRD",
+  "tags": []
+}

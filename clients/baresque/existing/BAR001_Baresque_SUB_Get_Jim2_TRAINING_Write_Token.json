@@ -1,0 +1,313 @@
+{
+  "name": "BAR001:Baresque | SUB | Get Jim2 TRAINING Write Token",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e86d624-f544-4e28-a179-fa3c4baec870",
+              "name": "access_token",
+              "value": "={{ $('Get New Write Token - HTTP Request').item.json.access_token }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        336
+      ],
+      "id": "0878a5c8-97c2-4529-9a7d-a5bfd4a53a15",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "VfjPz5oJm8dvNvWG",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Token Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/VfjPz5oJm8dvNvWG"
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        544
+      ],
+      "id": "4adeae1c-cdd5-4648-8510-f3b06bddab64",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lastUpdatedAt = new Date($input.first().json.updatedAt);\n\nconst nowUTC0 = new Date(new Date().toISOString());\nconst twentyMinutesAgoUTC0 = new Date(nowUTC0.getTime() - 20 * 60 * 1000);\n\nconst isMoreThan20Minutes = twentyMinutesAgoUTC0 > lastUpdatedAt;\n\nreturn {\n  inputDate: lastUpdatedAt.toISOString(),\n  twentyMinutesAgoUTC: twentyMinutesAgoUTC0.toISOString(),\n  isMoreThan20Minutes,  \n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        544
+      ],
+      "id": "fcc59791-6dcf-45d8-9e73-26acc82b879d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ac571822-f801-414e-a866-0a20448f254d",
+              "name": "access_token",
+              "value": "={{ $('Get row(s)').item.json.readWrite }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        560
+      ],
+      "id": "f148d14f-59b0-45ae-9fdf-14eba0eab2b9",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0e0132c2-66bc-4e7a-8676-5d5a49a60b3d",
+              "leftValue": "={{ $json.isMoreThan20Minutes }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -144,
+        544
+      ],
+      "id": "64abd89b-e978-49c2-93ed-a3c336998604",
+      "name": "If Token last updated > 20 minutes ago"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://baresque.jim2.cloud:28443/Jim_bg/token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "REDACTED"
+            },
+            {
+              "name": "client_secret",
+              "value": "REDACTED"
+            },
+            {
+              "name": "scope",
+              "value": "api"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        96,
+        432
+      ],
+      "id": "f483189c-0aaa-4d76-ae56-8726fedc218a",
+      "name": "Get New Write Token - HTTP Request",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "VfjPz5oJm8dvNvWG",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Token Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/VfjPz5oJm8dvNvWG"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "readWrite": "={{ $json.access_token }}"
+          },
+          "matchingColumns": [
+            "readWrite"
+          ],
+          "schema": [
+            {
+              "id": "readWrite",
+              "displayName": "readWrite",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        336,
+        336
+      ],
+      "id": "a678c6ca-580d-4368-9f8c-7f6be793464b",
+      "name": "Update row(s)"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "null"
+            }
+          ]
+        }
+      },
+      "id": "48ece650-c3bd-49bb-9351-eb5a07f87496",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -736,
+        544
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If Token last updated > 20 minutes ago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Token last updated > 20 minutes ago": {
+      "main": [
+        [
+          {
+            "node": "Get New Write Token - HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get New Write Token - HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f99fdb29-ea3b-48c6-8d1f-1751d9252ab8",
+  "meta": {
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "8IPseywE3URmwpha",
+  "tags": []
+}

@@ -1,0 +1,644 @@
+{
+  "name": "SUB | Data - Associate Contacts to single Company",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        -80
+      ],
+      "id": "51493913-889d-413f-ab43-07916f9a0d4f",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_id\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{ $('When Executed by Another Workflow').item.json.jim2_id }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"name\",\n    \"domain\",\n    \"jim2_id\"\n  ],\n  \"limit\": 100\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        432,
+        0
+      ],
+      "id": "2cc40b37-e518-425f-9cb0-7bcb1195e1ee",
+      "name": "Get HS Companies with Jim2 IDs",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "operation": "search",
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "jim2_id|string",
+                    "value": "={{ $json.id }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        32
+      ],
+      "id": "501a4085-660e-4737-9c9b-12d2d36c1027",
+      "name": "Search contacts",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/Cardfiles/{{ $json.properties.jim2_id }}/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Call SUB | Get Jim2 Read Token\\'').item.json.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1056,
+        16
+      ],
+      "id": "8bb055b7-ede4-49ac-aca1-15ef305b8f65",
+      "name": "Get Jim2 Company Contacts"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        832,
+        0
+      ],
+      "id": "3efc971a-93e2-4ebd-97eb-faf96e05d135",
+      "name": "Loop Over Companies"
+    },
+    {
+      "parameters": {
+        "jsCode": "let results = [];\n\nfor (const item of $input.all()) {\n  // Parse the JSON string\n  const parsed = JSON.parse(item.json.data);\n  \n  // Check if the 'data' array exists and push its contents into our results\n  if (parsed.data && Array.isArray(parsed.data)) {\n    results.push(...parsed.data);\n  }\n}\n\n// Returning the flat array tells n8n to output each object as its own item\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        16
+      ],
+      "id": "f068340f-2ab8-4d50-bfed-e42c4f5db7d8",
+      "name": "Convert JSON on individual items"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ex3vrRHLcps7hjkm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Ex3vrRHLcps7hjkm",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "eba4df7b-38ce-4f59-b028-fbd786768460",
+      "name": "Call SUB | Get Jim2 Read Token'"
+    },
+    {
+      "parameters": {
+        "jsCode": "let allRecords = [];\n\nfor (const item of $input.all()) {\n  // Check if the 'results' array exists on the current item's JSON\n  if (item.json.results && Array.isArray(item.json.results)) {\n    // Push each individual record from the results array into our new list\n    allRecords.push(...item.json.results);\n  }\n}\n\n// Returning this flat array forces n8n to output each record individually\nreturn allRecords;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "553f5d6b-04aa-4c2c-ad2d-1951cb25feeb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1472,
+        16
+      ],
+      "id": "a2d24075-3257-4a7c-bb43-56034668b13d",
+      "name": "Loop over Jim2 Contacts"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "181d8c70-78ff-4d4b-8c31-420970fabada",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1888,
+        32
+      ],
+      "id": "8a676b49-fd33-4b5d-b12e-3bad2a963bc7",
+      "name": "If there is a Contact, continue"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "company",
+        "operation": "get",
+        "companyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        192,
+        384
+      ],
+      "id": "eafd9c8c-5551-44ef-897e-3a2451768603",
+      "name": "Get a company",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Loop over Jim2 Contacts').item.json.attributes.details[2].value }}",
+        "additionalFields": {
+          "firstName": "={{ $('Loop over Jim2 Contacts').item.json.attributes.firstName }}",
+          "lastName": "={{ $('Loop over Jim2 Contacts').item.json.attributes.lastName }}",
+          "mobilePhoneNumber": "={{ $('Loop over Jim2 Contacts').item.json.attributes.details[1].value }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        2096,
+        48
+      ],
+      "id": "8fece65b-953f-47f6-b423-76116ade0c1d",
+      "name": "Create or update a contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4a8f3211-80e5-4f6e-9074-8550722b8165",
+              "name": "contact_matched_and_created",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -192,
+        0
+      ],
+      "id": "eea1ca85-42ff-40e2-9290-3b86ca7f8a86",
+      "name": "Set whether Contact created from email"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "contact_email"
+            },
+            {
+              "name": "hs_company_id"
+            },
+            {
+              "name": "jim2_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -416,
+        80
+      ],
+      "id": "8d574e51-4ef5-4b56-aa25-12e8c529592c",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b202929d-2c2e-4ea3-b4f4-4c0191d1c933",
+              "leftValue": "={{ $('Loop over Jim2 Contacts').item.json.properties.email }}",
+              "rightValue": "={{ $('When Executed by Another Workflow').item.json.contact_email }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2304,
+        48
+      ],
+      "id": "deb1be46-d5ed-4c26-8c92-6a1af9b1c0de",
+      "name": "If email matches contact_email"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "58965eb6-a9f9-4fde-b593-455232a00d1a",
+              "name": "matched_hs_contact_id",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        16,
+        0
+      ],
+      "id": "b0913aff-4721-485f-9da7-f40374590c10",
+      "name": "Set matched HS Contact ID"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "22770cb2-a553-463f-91e1-ccad52c66598",
+              "name": "contact_matched_and_created",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1056,
+        -192
+      ],
+      "id": "8dd03ddf-7e6a-4f7d-8995-4c1c3c6c0d53",
+      "name": "Set return values"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d2662cec-d1cc-4317-bca2-5628507fdbc6",
+              "name": "contact_matched_and_created",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "1b81c50f-a415-41bc-beb2-c769a8420223",
+              "name": "matched_hs_contact_id",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2512,
+        32
+      ],
+      "id": "4c2534f1-91d0-4aa8-848b-a7f84b14390a",
+      "name": "Set return values1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Set whether Contact created from email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Companies with Jim2 IDs": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Company Contacts": {
+      "main": [
+        [
+          {
+            "node": "Convert JSON on individual items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Companies": {
+      "main": [
+        [
+          {
+            "node": "Set return values",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Jim2 Company Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert JSON on individual items": {
+      "main": [
+        [
+          {
+            "node": "Loop over Jim2 Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call SUB | Get Jim2 Read Token'": {
+      "main": [
+        [
+          {
+            "node": "Get HS Companies with Jim2 IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over Jim2 Contacts": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search contacts": {
+      "main": [
+        [
+          {
+            "node": "If there is a Contact, continue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If there is a Contact, continue": {
+      "main": [
+        [
+          {
+            "node": "Loop over Jim2 Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create or update a contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or update a contact": {
+      "main": [
+        [
+          {
+            "node": "If email matches contact_email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set whether Contact created from email": {
+      "main": [
+        [
+          {
+            "node": "Set matched HS Contact ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Set whether Contact created from email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If email matches contact_email": {
+      "main": [
+        [
+          {
+            "node": "Set return values1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop over Jim2 Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set matched HS Contact ID": {
+      "main": [
+        [
+          {
+            "node": "Call SUB | Get Jim2 Read Token'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set return values1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Australia/Sydney",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "executionTimeout": 300
+  },
+  "versionId": "9c7b73d5-7391-4c28-9e3b-a52f97874214",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "yGR21ub9alhhAliG",
+  "tags": []
+}

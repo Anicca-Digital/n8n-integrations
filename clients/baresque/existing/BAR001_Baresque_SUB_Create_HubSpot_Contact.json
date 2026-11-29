@@ -1,0 +1,1143 @@
+{
+  "name": "BAR001:Baresque | SUB | Create HubSpot Contact",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Jim2 Contact Card ID"
+            }
+          ]
+        }
+      },
+      "id": "947bf9ce-7c67-44f5-abe0-3e5859840ac8",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -672,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d21b5fc4-d713-4940-a7ad-ee67cf99e4ca",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2128,
+        -416
+      ],
+      "id": "cb2a118a-e44a-4bd0-bb8e-daf704bd25b9",
+      "name": "If size of result is 0"
+    },
+    {
+      "parameters": {
+        "content": "## Search for Contact by Jim2 ID\nIf Contact cannot be found, increment the Contact Order Number and try again",
+        "height": 496,
+        "width": 1200
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -80,
+        -576
+      ],
+      "typeVersion": 1,
+      "id": "e6bb4429-5ed3-45df-a56e-72b3dc055fa1",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b4e99ab0-f3a3-45df-8b18-3cf1eabdf022",
+                    "leftValue": "={{ $json.total }}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Multiple Contacts found (ALERT)"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c45cf646-24bb-4870-a3ae-5893d0009803",
+                    "leftValue": "={{ $json.total }}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "One Contact found (UPDATE)"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.total }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "e3aa6f89-1d42-4f3f-9d3a-3f44ba81f384"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No Contact found (CREATE)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3216,
+        -432
+      ],
+      "id": "77dde36a-109d-4d18-b745-928495a1565e",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8ad0400f-43b6-4fea-8e9e-08289b94424e",
+              "name": "HS Contact ID",
+              "value": "={{ $json.vid }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3664,
+        -224
+      ],
+      "id": "3dc871fe-60fd-4420-8c6a-653863730ae7",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6538328d-a205-4dd3-b0e7-e931d81a96ba",
+              "name": "HS Contact ID",
+              "value": "={{ $json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3664,
+        -416
+      ],
+      "id": "be81c538-c1c7-4323-a726-f969782a8723",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3888,
+        -320
+      ],
+      "id": "6a610d79-6eeb-41df-9c93-b08ca0b88637",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "company",
+        "operation": "update",
+        "companyId": {
+          "__rl": true,
+          "value": "={{ $json[\"HS Company ID\"] }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2__hs_sync_error_possible_duplicate_company_name",
+                "value": "=true"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        3440,
+        -560
+      ],
+      "id": "b577ee1b-4c86-4cc5-bc23-c431f1c723f1",
+      "name": "Update HS Company - set Sync error",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "var card_number;\nvar card_id;\n\nfor (const item of $input.all()) {\n  const parts = item.json[\"Jim2 Contact Card ID\"].split('-');\n  card_number = parts.pop();\n  card_id = parts.join('-');\n}\n\nreturn [{\n  \"card id\": card_id,\n  \"card number\": card_number\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        -416
+      ],
+      "id": "411fb4ed-50f8-49e5-ab13-c83d02fcd086",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_id\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{ $json.return_json.data.id }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"jim2_id\" ],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1904,
+        -416
+      ],
+      "id": "795dcbd0-be62-4173-99b1-5fddfc73693c",
+      "name": "Get HS Contact with Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "kh6R5VUfI9knOq8g",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/kh6R5VUfI9knOq8g",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Card (Contact) details"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contact number": "={{ $json.ContactOrderNumber }}",
+            "jim2 Company ID": "={{ $('Code in JavaScript1').item.json['card id'] }}"
+          },
+          "matchingColumns": [
+            "jim2Id"
+          ],
+          "schema": [
+            {
+              "id": "jim2 Company ID",
+              "displayName": "jim2 Company ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "contact number",
+              "displayName": "contact number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        -416
+      ],
+      "id": "36fe02ac-00b2-4c83-95d8-db4a38f56ce1",
+      "name": "Call Get Jim2 Card (Contact) details",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "var return_json;\n\nfor (const item of $input.all()) {\n  return_json = JSON.parse(item.json.data);\n}\n\nreturn [{\n  return_json\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -416
+      ],
+      "id": "7c9dd054-10c1-46b5-9de5-cd15bccd4ab5",
+      "name": "Convert data to JSON"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"email\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{ $json.email }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"name\", \"jim2_id\", \"domain\" ],\n  \"limit\": 10\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2784,
+        -416
+      ],
+      "id": "b28c6c6a-015c-4552-bbd1-fb31f6d1aea2",
+      "name": "Get HS Contact by Email",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Get Contact Email, Phone and Mobile').item.json.email }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_id",
+                "value": "={{ $('Start').item.json[\"Jim2 Contact Card ID\"] }}"
+              },
+              {
+                "property": "jim2_company_card_id",
+                "value": "={{ $('Code in JavaScript1').item.json[\"card id\"] }}"
+              },
+              {
+                "property": "jim2_contno",
+                "value": "={{ $('Code in JavaScript1').item.json[\"card number\"] }}"
+              }
+            ]
+          }
+        },
+        "options": {
+          "resolveData": false
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        4336,
+        -320
+      ],
+      "id": "d4c2d1cf-9f1f-4d3a-bad4-e9e68719cb0a",
+      "name": "Update HS Contact with Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Get Contact Email, Phone and Mobile').item.json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $('Convert data to JSON').item.json.return_json.data.attributes.firstName }}",
+          "lastName": "={{ $('Convert data to JSON').item.json.return_json.data.attributes.lastName }}",
+          "mobilePhoneNumber": "={{ $('Get Contact Email, Phone and Mobile').item.json.mobile }}",
+          "phoneNumber": "={{ $('Get Contact Email, Phone and Mobile').item.json.phone }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        3440,
+        -224
+      ],
+      "id": "d24a14a6-5f5b-47df-b661-3c09a116561c",
+      "name": "Create Contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_id\",\n          \"operator\": \"EQ\",\n          \"value\": {{ $('Code in JavaScript1').item.json[\"card id\"] }}\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"name\", \"jim2_id\", \"domain\" ],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4768,
+        -320
+      ],
+      "id": "477e8c8c-2634-4111-bd45-dd5430193c4f",
+      "name": "Get HS Company with Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gkWF0iaavymcH8cd",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Contact Tracking Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gkWF0iaavymcH8cd"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "CompanyCardID": "={{ $json[\"card id\"] }}",
+            "ContactOrderNumber": "={{ $json[\"card number\"] }}",
+            "ContactJim2ID": "={{ $('Start').item.json[\"Jim2 Contact Card ID\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "CompanyCardID",
+              "displayName": "CompanyCardID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ContactJim2ID",
+              "displayName": "ContactJim2ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ContactOrderNumber",
+              "displayName": "ContactOrderNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        -416
+      ],
+      "id": "53394929-8b62-43d3-b702-fbe2382e107b",
+      "name": "Update row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gkWF0iaavymcH8cd",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Contact Tracking Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gkWF0iaavymcH8cd"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        4112,
+        -320
+      ],
+      "id": "b1ae5042-e389-4437-815d-ecc33600a31e",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/contacts/{{ $('Merge').item.json[\"HS Contact ID\"] }}/associations/companies/{{ $json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=[\n  {\n    \"associationCategory\": \"HUBSPOT_DEFINED\",\n    \"associationTypeId\": 1\n  }\n]",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4992,
+        -320
+      ],
+      "id": "8152c148-b77f-4dc0-be70-9865f79ee215",
+      "name": "Associate HS Contact with HS Company",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4544,
+        -320
+      ],
+      "id": "094d20a0-0e7d-45ff-90d4-fa2104ace0cd",
+      "name": "Wait",
+      "webhookId": "33e54885-6c09-497a-9d69-fe67534b2b81"
+    },
+    {
+      "parameters": {
+        "jsCode": "const contact_data = $('Convert data to JSON').first().json.return_json.data.attributes.details;\nvar email;\nvar phone;\nvar mobile;\n\nfor (const item of $input.all()) {\n  const emailObj = contact_data.find(x => x.type && x.type.toLowerCase().includes(\"email\"));\n  email = emailObj ? emailObj.value : null;\n  \n  const phoneObj = contact_data.find(x => x.type && x.type.toLowerCase().includes(\"phone\"));\n  phone = phoneObj ? phoneObj.value : null;\n\n  const mobileObj = contact_data.find(x => x.type && x.type.toLowerCase().includes(\"mobile\"));\n  mobile = mobileObj ? mobileObj.value : null;  \n}\n\nreturn [{\n  \"email\": email,\n  \"phone\": phone,\n  \"mobile\": mobile\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2352,
+        -416
+      ],
+      "id": "0cc10cdd-5074-49b9-9813-7e62951e7847",
+      "name": "Get Contact Email, Phone and Mobile"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c6fda6e4-9d27-4b19-8182-c18504176278",
+              "name": "returnVal",
+              "value": "No Contact Email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2992,
+        -320
+      ],
+      "id": "a3544f28-7674-4d86-bd7b-37e400110693",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e549b3ae-c816-4b68-b241-0c8b9bf6491a",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2560,
+        -416
+      ],
+      "id": "38699558-39dd-4256-8c70-9642bdb2292b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gkWF0iaavymcH8cd",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Contact Tracking Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gkWF0iaavymcH8cd"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ContactOrderNumber": "={{ $json.ContactOrderNumber.toNumber()  +1 }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "CompanyCardID",
+              "displayName": "CompanyCardID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "ContactJim2ID",
+              "displayName": "ContactJim2ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "ContactOrderNumber",
+              "displayName": "ContactOrderNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        512,
+        -304
+      ],
+      "id": "c128fb8b-b136-49fe-8d04-7061c313a4b3",
+      "name": "Increment the Contact Order Number",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gkWF0iaavymcH8cd",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Contact Tracking Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gkWF0iaavymcH8cd"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "CompanyCardID",
+              "keyValue": "={{ $json.CompanyCardID }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        16,
+        -416
+      ],
+      "id": "9cdf890b-7251-42a8-8758-9a06edcb05fb",
+      "name": "Get the Contact Order Number"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "46d8ab39-6e4d-4975-a268-a66e9823be99",
+              "leftValue": "={{ $json.ContactOrderNumber.toNumber() - $('Code in JavaScript1').item.json[\"card number\"]  }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        -304
+      ],
+      "id": "4c239105-b6df-4d8c-8b05-9ee14d3cf04b",
+      "name": "If > 10 iterations then exit"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c6fda6e4-9d27-4b19-8182-c18504176278",
+              "name": "returnVal",
+              "value": "No Contact found in JIm2",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        -304
+      ],
+      "id": "aa81d821-2b48-487f-9458-40df072c98dd",
+      "name": "Return Error (Contact not found)"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If size of result is 0": {
+      "main": [
+        [
+          {
+            "node": "Get Contact Email, Phone and Mobile",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Update HS Company - set Sync error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Contact with Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "If size of result is 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Get Jim2 Card (Contact) details": {
+      "main": [
+        [
+          {
+            "node": "Convert data to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Increment the Contact Order Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert data to JSON": {
+      "main": [
+        [
+          {
+            "node": "Get HS Contact with Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Contact by Email": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Contact": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update HS Contact with Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Company with Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "Associate HS Contact with HS Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "Get the Contact Order Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Update HS Contact with Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get HS Company with Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Contact Email, Phone and Mobile": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get HS Contact by Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the Contact Order Number": {
+      "main": [
+        [
+          {
+            "node": "Call Get Jim2 Card (Contact) details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment the Contact Order Number": {
+      "main": [
+        [
+          {
+            "node": "If > 10 iterations then exit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If > 10 iterations then exit": {
+      "main": [
+        [
+          {
+            "node": "Get the Contact Order Number",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Error (Contact not found)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bacd96a8-e941-45ce-bb1d-7d1ed1f88f84",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "tFPiCV5pS43GM114",
+  "tags": []
+}

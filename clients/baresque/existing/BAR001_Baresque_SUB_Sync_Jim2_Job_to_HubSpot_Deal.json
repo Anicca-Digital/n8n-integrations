@@ -1,0 +1,1952 @@
+{
+  "name": "BAR001:Baresque | SUB | Sync Jim2 Job to HubSpot Deal",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Jim2 Job ID",
+              "type": "number"
+            },
+            {
+              "name": "Jim2 Account Manager"
+            }
+          ]
+        }
+      },
+      "id": "49e65ec6-ef77-4eae-b26a-145c190c19be",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -160,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d21b5fc4-d713-4940-a7ad-ee67cf99e4ca",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        1168
+      ],
+      "id": "92540a43-9001-4858-b3f1-5d341e845f1d",
+      "name": "If size of result is 0"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_id\",\n          \"operator\": \"EQ\",\n          \"value\": {{ $json.Associated_Company_Jim2_ID }}\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"name\", \"jim2_id\", \"domain\" ],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2256,
+        1024
+      ],
+      "id": "a3231968-597b-4af3-8468-a20bcf0dc501",
+      "name": "Get HS Company with Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "stage": "={{ 1185288085 }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_quote_id",
+                "value": "={{ $('Start').item.json['Jim2 Quote ID'] }}"
+              },
+              {
+                "property": "jim2_object_to_create",
+                "value": "Quote"
+              },
+              {
+                "property": "jim2_quote_status",
+                "value": "={{ $('SUB | Get Jim2 Job details').item.json.return_json.data.attributes.Status }}"
+              },
+              {
+                "property": "jim2_quote_comments",
+                "value": "={{ $json.combined_text }}"
+              },
+              {
+                "property": "jim2_quote_bd",
+                "value": "={{ $json.bd_names }}"
+              }
+            ]
+          },
+          "dealName": "={{ $('Get HS Company with Jim2 ID').item.json.results[0].properties.name }} - {{ $('Start').item.json['Jim2 Quote ID'] }}",
+          "pipeline": "805555820"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        3136,
+        928
+      ],
+      "id": "97550fb6-7e53-4887-ad09-08e474d1de74",
+      "name": "Create a deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const quote_relationships = $('SUB | Get Jim2 Job details').first().json.return_json.data.relationships;\nvar customer_id;\nvar from_id;\nvar ship_id;\n\nfor (const item of $input.all()) {\n  customer_id = quote_relationships.customer.data.id;\n  from_id = quote_relationships.from.data.id;\n  ship_id = quote_relationships.ship.data.id;\n\n  /**\n  const customerObj = quote_relationships.find(x => x.type && x.type.toLowerCase().includes(\"customer\"));\n  customer = customerObj ? customerObj.value : null;\n  \n  const fromObj = quote_relationships.find(x => x.type && x.type.toLowerCase().includes(\"from\"));\n  from = fromObj ? fromObj.value : null; \n  **/\n}\n\nreturn [{\n  \"customer_id\": customer_id,\n  \"from_id\": from_id,\n  \"ship_id\": ship_id\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        1088
+      ],
+      "id": "2ea45fc5-3d8e-4d6d-af0d-7dbcc80bab6e",
+      "name": "Get Quote Jim2 Company IDs"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        1024
+      ],
+      "id": "72235eed-125c-4acb-a54b-543b869c6959",
+      "name": "Wait",
+      "webhookId": "19b86824-62d6-42d5-b09d-99e531f8c039",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/deals/{{ $json.dealId }}/associations/companies/{{ $('Get HS Company with Jim2 ID').item.json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=[\n  {\n    \"associationCategory\": \"HUBSPOT_DEFINED\",\n    \"associationTypeId\": 5\n  }\n]",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3360,
+        832
+      ],
+      "id": "22b478dd-cb37-4efa-b494-24aaf2e58bc6",
+      "name": "Associate HS Deal with HS Company",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "073f3024-36ca-4bea-b27a-dfc294b8e100",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2464,
+        928
+      ],
+      "id": "47d227e2-ae4b-4424-b85d-2ed43c5400fe",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "bnHjiTjKYItzJgDr",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Sync Jim2 Job to HubSpot Deal Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/bnHjiTjKYItzJgDr"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Associated_Company_Jim2_ID": "=",
+            "Associated_Jim2_Quote_ID": "={{ $json[\"Quote Number\"] }}"
+          },
+          "matchingColumns": [
+            "Associated_Company_Jim2_ID"
+          ],
+          "schema": [
+            {
+              "id": "Associated_Company_Jim2_ID",
+              "displayName": "Associated_Company_Jim2_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Associated_Jim2_Quote_ID",
+              "displayName": "Associated_Jim2_Quote_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        160
+      ],
+      "id": "f778900c-d892-4332-bb75-f7870a33c82e",
+      "name": "Update row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "qZMPI92CY7FjGLyR",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Sync Jim2 Quote to HubSpot Deal Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/qZMPI92CY7FjGLyR"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        1024
+      ],
+      "id": "f7d707d2-64ae-48fb-ba6c-ab9ad2243b76",
+      "name": "Get row(s)",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "NO_SYNC",
+              "type": "string"
+            },
+            {
+              "id": "42d4e008-9495-4a13-aa91-595eda9a5a33",
+              "name": "resultSubStatus",
+              "value": "DEAL_EXISTS",
+              "type": "string"
+            },
+            {
+              "id": "8f88e3ce-8830-46e9-b0a1-35021c27f13d",
+              "name": "resultDescription",
+              "value": "=Status: Unable to create HubSpot Deal - Jim2 ID  {{ $('Start').item.json['Jim2 Quote ID'] }}. Deal already exists.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        1184
+      ],
+      "id": "c9fd4903-4eff-4bf2-aa80-cc503ac6981d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultError",
+              "value": "=Error: Unable to create HubSpot Deal - Jim2 ID {{ $json.results[0].properties.jim2_id }}",
+              "type": "string"
+            },
+            {
+              "id": "407a35cd-4ee5-48fc-9c47-93fb53063549",
+              "name": "resultSuccess",
+              "value": "false",
+              "type": "string"
+            },
+            {
+              "id": "0ee35dc6-3bbd-4866-8770-499e36d73f77",
+              "name": "resultDescription",
+              "value": "=Error: Unable to create HubSpot Deal - Jim2 ID {{ $json.results[0].properties.jim2_id }}",
+              "type": "string"
+            },
+            {
+              "id": "95c50826-4cfd-429e-8d08-46ab62077767",
+              "name": "resultStatus",
+              "value": "NO_SYNC",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3360,
+        1024
+      ],
+      "id": "411f2b51-bf35-4788-a3b0-aaa00d79fa86",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "O6KAnrHWmeiU95nK",
+          "mode": "list",
+          "cachedResultName": "Midnight Sync Tracking Errors",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/O6KAnrHWmeiU95nK"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2_Quote_ID": "={{ $('Start').item.json['Jim2 Quote ID'] }}",
+            "Error": "={{ $json.error.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Jim2_Quote_ID",
+              "displayName": "Jim2_Quote_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Error",
+              "displayName": "Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2464,
+        1120
+      ],
+      "id": "2db79b55-3db7-4447-a977-d58c1f4b22b3",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "fg9pEC8k7f7WTcFG",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/fg9pEC8k7f7WTcFG",
+          "cachedResultName": "BAR001:Baresque | SUB | Create HubSpot Company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 ID": "={{ $json.customer_id }}"
+          },
+          "matchingColumns": [
+            "Jim2 ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 ID",
+              "displayName": "Jim2 ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1568,
+        1040
+      ],
+      "id": "5149a767-9632-4e73-884c-6a0d1eaf9b2e",
+      "name": "SUB | Create HubSpot Company",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "FbZbWXGHxD1qt1nF",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/FbZbWXGHxD1qt1nF",
+          "cachedResultName": "BAR001: SUB | Get Quote Owner based on Quote Comments"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Quote ID": "={{ $('SUB | Get Jim2 Job details').item.json.return_json.data.id }}"
+          },
+          "matchingColumns": [
+            "Jim2 Quote ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 Quote ID",
+              "displayName": "Jim2 Quote ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2688,
+        928
+      ],
+      "id": "cbba989a-947e-45b7-bf0c-072dd78736c6",
+      "name": "SUB | Get Quote Owner based on Quote Comments",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "SYNC_SUCCESS",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3584,
+        832
+      ],
+      "id": "73bd228b-399a-45b8-bae0-b1ce73611cc6",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "99a9e1f7-fd53-4452-8365-dd679d82e446",
+              "leftValue": "={{ $('Get HS Deal with Jim2 Job ID').item.json.results[0].properties.hubspot_owner_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1264,
+        1264
+      ],
+      "id": "9cfe90c7-293c-4fb4-837c-f4ab6f5c2023",
+      "name": "If there is a Deal Owner"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $('Get HS Deal with Jim2 Job ID').item.json.results[0].id }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_account_manager",
+                "value": "CHEV.JACK"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        1376
+      ],
+      "id": "3c16662e-7436-4c14-af63-3b6eac672b2e",
+      "name": "Set Deal Owner",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "SYNC_SUCCESS",
+              "type": "string"
+            },
+            {
+              "id": "42d4e008-9495-4a13-aa91-595eda9a5a33",
+              "name": "resultSubStatus",
+              "value": "DEAL_UPDATE",
+              "type": "string"
+            },
+            {
+              "id": "8f88e3ce-8830-46e9-b0a1-35021c27f13d",
+              "name": "resultDescription",
+              "value": "=Status: Updated HubSpot Deal - Jim2 ID  {{ $('Start').item.json['Jim2 Quote ID'] }}. Set Deal Owner.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        1376
+      ],
+      "id": "d6e09753-f114-4865-aa7b-4d39d0637534",
+      "name": "Edit Fields5"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "tI02flroLXbiRHWB",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tI02flroLXbiRHWB",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Job details"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jim2Id": "={{ $json[\"Jim2 Job ID\"] }}"
+          },
+          "matchingColumns": [
+            "jim2Id"
+          ],
+          "schema": [
+            {
+              "id": "jim2Id",
+              "displayName": "jim2Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        928
+      ],
+      "id": "4de94fcb-451b-43eb-ba95-bb4321e706b3",
+      "name": "SUB | Get Jim2 Job details"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "00bda048-0e1a-4bf7-9b4e-2fd603de5a55",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2912,
+        928
+      ],
+      "id": "1e035f2d-bee7-427f-952a-18beb0941fd0",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "437d2e54-9ecc-4cb7-81ad-45baebf29111",
+              "name": "Quote Number",
+              "value": "={{ $json.jsonObject.data.attributes.quoteNo }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        784,
+        624
+      ],
+      "id": "0b1af917-abc5-4c71-9944-2330f08ec2be",
+      "name": "Set Quote Number if found"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "bnHjiTjKYItzJgDr",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque Sync Jim2 Job to HubSpot Deal Details",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/bnHjiTjKYItzJgDr"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Jim2_Job_ID",
+              "keyValue": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Associated_Jim2_Quote_ID": "={{ $json[\"Quote Number\"] }}",
+            "Jim2_Job_ID": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Associated_Company_Jim2_ID",
+              "displayName": "Associated_Company_Jim2_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Associated_Jim2_Quote_ID",
+              "displayName": "Associated_Jim2_Quote_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Jim2_Job_ID",
+              "displayName": "Jim2_Job_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        976,
+        624
+      ],
+      "id": "1ce33e23-9706-47ea-bf98-c9aadf9a7f44",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawData = $input.first().json.data;\nconst jsonObject = JSON.parse(rawData);\n\nconst quoteNo = jsonObject.data.attributes.quoteNo;\n\nreturn {\n  quoteNumber: quoteNo\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        176
+      ],
+      "id": "522eb2e2-6867-4400-b46b-8996a69368dd",
+      "name": "Convert string to JSON"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawData = $input.first().json.data;\nconst jsonObject = JSON.parse(rawData);\n\n//const quoteNo = jsonObject.data.attributes.quoteNo;\n\nreturn {\n  jsonObject: jsonObject\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        928
+      ],
+      "id": "615b6419-e7d5-48df-85c0-704890a6f936",
+      "name": "Convert Jim2 Job string to JSON"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "56598188-c7ca-4775-be22-f409eaaeb976",
+              "leftValue": "={{ $json.jsonObject.data.attributes.quoteNo }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        928
+      ],
+      "id": "8c1a95ce-21b3-4fb9-b846-939639951b2e",
+      "name": "If Quote Number exists"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_quote_id\",\n          \"operator\": \"EQ\",\n          \"value\": {{ $json.Associated_Jim2_Quote_ID }}\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"jim2_id\", \"hubspot_owner_id\" ],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1184,
+        624
+      ],
+      "id": "97ba43ff-c31d-48ff-868d-1190402275e2",
+      "name": "Get HS Deal with Jim2 Quote ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_job_id\",\n          \"operator\": \"EQ\",\n          \"value\": \n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"jim2_id\", \"hubspot_owner_id\" ],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        768,
+        1168
+      ],
+      "id": "c94de792-7e64-4cef-b061-ec4d52b247be",
+      "name": "Get HS Deal with Jim2 Job ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d21b5fc4-d713-4940-a7ad-ee67cf99e4ca",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1392,
+        624
+      ],
+      "id": "67efcbe3-4d6e-4986-97e9-a1ef20bad7c8",
+      "name": "If a Quote is not found"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "z8mv8uYDF0vtrNcl",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/z8mv8uYDF0vtrNcl",
+          "cachedResultName": "BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Quote ID": "={{ $('Set Quote Number if found').item.json[\"Quote Number\"] }}"
+          },
+          "matchingColumns": [
+            "Jim2 Quote ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 Quote ID",
+              "displayName": "Jim2 Quote ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1856,
+        544
+      ],
+      "id": "1950174d-92f6-4d4b-ac8f-a1738a25d6f8",
+      "name": "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7b7722f8-5a86-4960-9640-4e232201e677",
+              "leftValue": "={{ $json.resultStatus }}",
+              "rightValue": "SYNC_SUCCESS",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2032,
+        544
+      ],
+      "id": "0cd6e1d6-f9af-4b92-b47c-19eb70c8b4cc",
+      "name": "If synchronised Jim2 Quote to HS Deal"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $('Merge').item.json[\"HS Deal ID\"] }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "amount": "={{ $json.total }}",
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_job_id",
+                "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}"
+              },
+              {
+                "property": "jim2_job_status",
+                "value": "={{ $('Convert Jim2 Job string to JSON').item.json.jsonObject.data.attributes.Status }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        3360,
+        640
+      ],
+      "id": "735d2d77-e5b1-4b10-a558-5306f004a62a",
+      "name": "Update a deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_quote_id\",\n          \"operator\": \"EQ\",\n          \"value\": {{ $('Set Quote Number if found').item.json[\"Quote Number\"] }}\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"jim2_id\", \"hubspot_owner_id\" ],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2384,
+        80
+      ],
+      "id": "00af15e2-bd5e-4b61-b4fe-fc6031decbfc",
+      "name": "Get HS Deal with Jim2 Quote ID1",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Check if Jim2 Quote exists for this Job",
+        "height": 384,
+        "width": 672
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        816
+      ],
+      "id": "014ee51b-a700-4cf2-86b0-c992d3e6e214",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Check if HS Quote exists: If not, then sync Quote from Jim2 to HS",
+        "height": 336,
+        "width": 1392
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        688,
+        512
+      ],
+      "id": "53613a36-0e50-4f33-a356-2ece7c6f5f5b",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "0YUS87NHEr9ZaUjl",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/0YUS87NHEr9ZaUjl",
+          "cachedResultName": "BAR001:Baresque | SUB | Convert HS Quote to HS Deal"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Job ID": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}",
+            "HS Deal ID": "={{ $json[\"HS Deal ID\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "HS Deal ID",
+              "displayName": "HS Deal ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Jim2 Job ID",
+              "displayName": "Jim2 Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2672,
+        640
+      ],
+      "id": "88ea1684-1e62-453a-8623-096990d647f1",
+      "name": "Call 'BAR001:Baresque | SUB | Convert HS Quote to HS Deal'"
+    },
+    {
+      "parameters": {
+        "content": "## Convert Deal from HS Quote to HS Job",
+        "height": 336,
+        "width": 352
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2112,
+        512
+      ],
+      "typeVersion": 1,
+      "id": "33fdff5f-a391-4f9e-a74c-11406fe84f91",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Sync Jim2 Job details to HS Deal",
+        "height": 336,
+        "width": 352
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2912,
+        512
+      ],
+      "typeVersion": 1,
+      "id": "2c605f72-74fa-45dd-b7b7-9039a268eb20",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PiGxcqz9eRRCTHWJ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/PiGxcqz9eRRCTHWJ",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Job total"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jim2Id": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}"
+          },
+          "matchingColumns": [
+            "jim2Id"
+          ],
+          "schema": [
+            {
+              "id": "jim2Id",
+              "displayName": "jim2Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3072,
+        640
+      ],
+      "id": "f5c7bfe3-aec4-4768-b45b-90437f0c9354",
+      "name": "Call 'BAR001:Baresque | SUB | Get Jim2 Job total'"
+    },
+    {
+      "parameters": {
+        "content": "## Get Jim2 Job details to sync to HS Deal",
+        "height": 336,
+        "width": 352
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2512,
+        512
+      ],
+      "typeVersion": 1,
+      "id": "8deabd61-9279-442e-8a72-7fa48f1de39a",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67e109a1-85d6-49cc-aa5a-2cab2061b3ef",
+              "name": "HS Deal ID",
+              "value": "={{ $json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        720
+      ],
+      "id": "88d06a28-a97e-472c-94e7-5b96d995e26c",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "196e2773-ba5d-43b3-b005-e74145c548ce",
+              "name": "HS Deal ID",
+              "value": "={{ $json[\"Deal ID\"] }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2288,
+        576
+      ],
+      "id": "4df8795f-34ec-4de8-bf81-ee88db32bde9",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2480,
+        688
+      ],
+      "id": "0744bf25-2c85-47b4-93e9-236033ea12a1",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "SYNC_SUCCESS",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        736,
+        16
+      ],
+      "id": "db01aead-b229-4be4-840d-9ef418a6f48b",
+      "name": "Edit Fields6"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "SYNC_SUCCESS",
+              "type": "string"
+            },
+            {
+              "id": "fc160358-df87-4ae9-9943-497181c1c896",
+              "name": "DealID",
+              "value": "={{ $json.dealId }}",
+              "type": "number"
+            },
+            {
+              "id": "527ef514-77ef-4dd9-bc08-64e28847f8b9",
+              "name": "Jim2 Job Status",
+              "value": "={{ $('Convert Jim2 Job string to JSON').item.json.jsonObject.data.attributes.Status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4080,
+        640
+      ],
+      "id": "2f0982cc-5546-452c-b8f2-225527e62245",
+      "name": "Edit Fields7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "97eef51e-828c-42e1-8448-8d8b573679b0",
+              "leftValue": "={{ $('Get HS Deal with Jim2 Quote ID').item.json.results[0].properties.hubspot_owner_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "14636573-bdcd-407e-91d2-018b7f25399b",
+              "leftValue": "={{ $('Get HS Deal with Jim2 Quote ID').item.json.results[0].properties.hubspot_owner_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3568,
+        640
+      ],
+      "id": "82abe568-5a24-4a15-b63f-b6d1044a6f55",
+      "name": "If no Contact Owner"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.dealId }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_account_manager",
+                "value": "={{ $('Start').item.json[\"Jim2 Account Manager\"] }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        3808,
+        624
+      ],
+      "id": "d286bef3-c71f-4ad6-935f-3a3eb95fad97",
+      "name": "Set Jim2 account manager in the Deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "SUB | Get Jim2 Job details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If size of result is 0": {
+      "main": [
+        [
+          {
+            "node": "Get Quote Jim2 Company IDs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If there is a Deal Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Company with Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Quote Jim2 Company IDs": {
+      "main": [
+        [
+          {
+            "node": "SUB | Create HubSpot Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a deal": {
+      "main": [
+        [
+          {
+            "node": "Associate HS Deal with HS Company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "SUB | Get Quote Owner based on Quote Comments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        []
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Get HS Company with Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Associate HS Deal with HS Company": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "SUB | Create HubSpot Company": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SUB | Get Quote Owner based on Quote Comments": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If there is a Deal Owner": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Deal Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Deal Owner": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SUB | Get Jim2 Job details": {
+      "main": [
+        [
+          {
+            "node": "Convert Jim2 Job string to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Create a deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Quote Number if found": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "Get HS Deal with Jim2 Quote ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert string to JSON": {
+      "main": [
+        []
+      ]
+    },
+    "Convert Jim2 Job string to JSON": {
+      "main": [
+        [
+          {
+            "node": "If Quote Number exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Quote Number exists": {
+      "main": [
+        [
+          {
+            "node": "Set Quote Number if found",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get HS Deal with Jim2 Job ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Deal with Jim2 Quote ID": {
+      "main": [
+        [
+          {
+            "node": "If a Quote is not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Deal with Jim2 Job ID": {
+      "main": [
+        [
+          {
+            "node": "If size of result is 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If a Quote is not found": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal'": {
+      "main": [
+        [
+          {
+            "node": "If synchronised Jim2 Quote to HS Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If synchronised Jim2 Quote to HS Deal": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Deal with Jim2 Quote ID1": {
+      "main": [
+        []
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Convert HS Quote to HS Deal'": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Get Jim2 Job total'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Get Jim2 Job total'": {
+      "main": [
+        [
+          {
+            "node": "Update a deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Convert HS Quote to HS Deal'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a deal": {
+      "main": [
+        [
+          {
+            "node": "If no Contact Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If no Contact Owner": {
+      "main": [
+        [
+          {
+            "node": "Set Jim2 account manager in the Deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Jim2 account manager in the Deal": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "343461e7-2b79-4060-a3c6-cf16d867a787",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "5betj8X8hQaSTZ4A",
+  "tags": []
+}

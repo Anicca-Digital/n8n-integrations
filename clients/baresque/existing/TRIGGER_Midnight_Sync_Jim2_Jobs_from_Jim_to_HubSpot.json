@@ -1,0 +1,1167 @@
+{
+  "name": "TRIGGER: Midnight Sync Jim2 Jobs from Jim to HubSpot",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        864
+      ],
+      "id": "b09f5e84-0f82-47bd-9b05-20ee103078b1",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        768
+      ],
+      "id": "61c759bd-2e9b-49ba-953a-0e714f448953",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "3atwMFNOvudDv3zi",
+          "mode": "list",
+          "cachedResultName": "Quotes - Ebony",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/3atwMFNOvudDv3zi"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Quote_ID",
+              "keyValue": "={{ $('Find out if this Job has already been synchronised and is FINISHED').item.json.Quote_ID }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Sync_Status": "STARTED"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Quote_ID",
+              "displayName": "Quote_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Sync_Status",
+              "displayName": "Sync_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Sync_Notes",
+              "displayName": "Sync_Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Cust_Code",
+              "displayName": "Cust_Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Item_Description",
+              "displayName": "Item_Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "StockTotal",
+              "displayName": "StockTotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Tax",
+              "displayName": "Tax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "From_Code",
+              "displayName": "From_Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Ship_Code",
+              "displayName": "Ship_Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Valid_Till",
+              "displayName": "Valid_Till",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Territory",
+              "displayName": "Territory",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Acc_Manager",
+              "displayName": "Acc_Manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        16,
+        112
+      ],
+      "id": "c09c2e59-4484-4097-8db6-d89f04a4ca33",
+      "name": "Update row - set to STARTED"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "q9xRNSfCNKOM3eRt",
+          "mode": "list",
+          "cachedResultName": "Jim2 to HS Job Sync Tracking",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/q9xRNSfCNKOM3eRt"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "JobID",
+              "keyValue": "={{ $json.JobID }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "ERROR",
+            "syncNotes": "={{ $json.error }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "JobID",
+              "displayName": "JobID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncSubExists",
+              "displayName": "syncSubExists",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "JobStatus",
+              "displayName": "JobStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3024,
+        496
+      ],
+      "id": "4d43002f-6d40-438c-a48c-3cb709341816",
+      "name": "Update row - set to ERROR"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "05dc44eb-fadd-4acc-90db-71f9f63e4651",
+              "leftValue": "={{ $json.resultSuccess }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "3d0a0b90-a0b6-4cd5-9b73-6d87296de99d",
+              "leftValue": "={{ $json.resultStatus }}",
+              "rightValue": "SYNC_SUCCESS",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3024,
+        304
+      ],
+      "id": "79e1035b-bb79-4d82-93b7-c3e9f6b5b66d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "q9xRNSfCNKOM3eRt",
+          "mode": "list",
+          "cachedResultName": "Jim2 to HS Job Sync Tracking",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/q9xRNSfCNKOM3eRt"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "JobID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "ERROR"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "JobID",
+              "displayName": "JobID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncSubExists",
+              "displayName": "syncSubExists",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "JobStatus",
+              "displayName": "JobStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        992
+      ],
+      "id": "c76e7616-b9a8-4e22-a520-6357b55bc1d0",
+      "name": "Update row - set to ERROR with notes"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ex3vrRHLcps7hjkm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Ex3vrRHLcps7hjkm",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        768
+      ],
+      "id": "1eb1c8a6-7152-43c6-bf45-bff82ab65133",
+      "name": "SUB | Get Jim2 read access token"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "q9xRNSfCNKOM3eRt",
+          "mode": "list",
+          "cachedResultName": "Jim2 to HS Job Sync Tracking",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/q9xRNSfCNKOM3eRt"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "JobID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "STARTED",
+            "JobStatus": "={{ $('Code in JavaScript').item.json.attributes.Status }}",
+            "JobID": "={{ $('Code in JavaScript').item.json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "JobID",
+              "displayName": "JobID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncSubExists",
+              "displayName": "syncSubExists",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "JobStatus",
+              "displayName": "JobStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        320
+      ],
+      "id": "cd9c84f4-d623-4b5c-b419-3e4c1f968902",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  // 1. Parse the stringified JSON stored in the \"data\" property\n  const parsedObject = JSON.parse(item.json.data);\n  \n  // 2. Extract the array of quotes (which is also named \"data\" inside the parsed object)\n  const quotesArray = parsedObject.data;\n  \n  // 3. Loop through that array and wrap each item in a \"json\" property for n8n\n  for (const quote of quotesArray) {\n    results.push({\n      json: quote\n    });\n  }\n}\n\n// 4. Return the new array. n8n will automatically output them as multiple items.\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        768
+      ],
+      "id": "a3b90faf-c7c8-4855-9fc7-468bd4499f26",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "q9xRNSfCNKOM3eRt",
+          "mode": "list",
+          "cachedResultName": "Jim2 to HS Job Sync Tracking",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/q9xRNSfCNKOM3eRt"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "JobID",
+              "keyValue": "={{ $('Loop Over Items').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "={{ $json.resultStatus }}",
+            "JobStatus": "={{ $json[\"Jim2 Job Status\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "JobID",
+              "displayName": "JobID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "syncSubExists",
+              "displayName": "syncSubExists",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "JobStatus",
+              "displayName": "JobStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3264,
+        288
+      ],
+      "id": "ff6508c5-6b2a-41ac-8770-4f0b44210575",
+      "name": "Update row - set to SYNC_SUCCESS"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        672
+      ],
+      "id": "096fe74a-b346-4a65-bcf2-7b0770c91c6d",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "url": "https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs?filter[AccMngNo][-eq]25028&filter[Current]=T",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('SUB | Get Jim2 read access token').item.json.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        672,
+        768
+      ],
+      "id": "859511f9-ddb5-42ed-955c-972da6334292",
+      "name": "Get Chevonne's Jobs"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "q9xRNSfCNKOM3eRt",
+          "mode": "list",
+          "cachedResultName": "Jim2 to HS Job Sync Tracking",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/q9xRNSfCNKOM3eRt"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "JobID",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        768
+      ],
+      "id": "e0f9bcc6-4d31-474a-b96d-38e2f09f6938",
+      "name": "Find out if this Job has already been synchronised and is FINISHED",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "5betj8X8hQaSTZ4A",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5betj8X8hQaSTZ4A",
+          "cachedResultName": "BAR001:Baresque | SUB | Sync Jim2 Job to HubSpot Deal"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Job ID": "={{ $json.JobID }}"
+          },
+          "matchingColumns": [
+            "Jim2 Job ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 Job ID",
+              "displayName": "Jim2 Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2768,
+        320
+      ],
+      "id": "b5900152-07a5-4b61-bb0a-519c2d5544d0",
+      "name": "Call 'BAR001:Baresque | SUB | Sync Jim2 Job to HubSpot Deal'",
+      "alwaysOutputData": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9a72263e-3abf-4865-8f9d-23125c1341dc",
+              "name": "Jim2 Account Manager",
+              "value": "CHEV.JACK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        768
+      ],
+      "id": "e9d02e0b-fa56-4da6-8db1-9cf0d710e812",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2eab4d6c-9ec6-46d7-8f7a-4938d700448a",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 144958,
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1392,
+        784
+      ],
+      "id": "f235c6f6-88e8-4ee8-aa99-10e639b57134",
+      "name": "Use this IF to filter specific Jobs"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6fa34c4d-1cda-4d03-a69f-189aca9ad081",
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1872,
+        768
+      ],
+      "id": "372fd9c0-6a5c-43ec-aa67-9f1e9bf8c954",
+      "name": "If no rows returned"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5dcac09e-79d7-48a5-94ba-4b39fc63e9e1",
+              "leftValue": "={{ $('Find out if this Job has already been synchronised and is FINISHED').item.json.syncStatus }}",
+              "rightValue": "SYNC_SUCCESS",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "aa273ddf-38dc-4bf9-80f2-6d9aa519c7ea",
+              "leftValue": "={{ $('Find out if this Job has already been synchronised and is FINISHED').item.json.jobStatus }}",
+              "rightValue": "FINISH",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2080,
+        768
+      ],
+      "id": "6009b92c-21f4-47da-82ad-2208b364cbeb",
+      "name": "If SYNC_SUCCESS and Jim2 JobStatus=FINISHED"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "SUB | Get Jim2 read access token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Use this IF to filter specific Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row - set to STARTED": {
+      "main": [
+        []
+      ]
+    },
+    "Update row - set to ERROR": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Update row - set to SYNC_SUCCESS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update row - set to ERROR with notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row - set to ERROR with notes": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SUB | Get Jim2 read access token": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Sync Jim2 Job to HubSpot Deal'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row - set to SYNC_SUCCESS": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "SUB | Get Jim2 read access token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Chevonne's Jobs": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find out if this Job has already been synchronised and is FINISHED": {
+      "main": [
+        [
+          {
+            "node": "If no rows returned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Sync Jim2 Job to HubSpot Deal'": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update row - set to ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get Chevonne's Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use this IF to filter specific Jobs": {
+      "main": [
+        [
+          {
+            "node": "Find out if this Job has already been synchronised and is FINISHED",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If no rows returned": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If SYNC_SUCCESS and Jim2 JobStatus=FINISHED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If SYNC_SUCCESS and Jim2 JobStatus=FINISHED": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "668e57af-a91a-4969-8239-46ed5ed23f7b",
+  "meta": {
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "vTbkKHMAp2C0m7Na",
+  "tags": []
+}

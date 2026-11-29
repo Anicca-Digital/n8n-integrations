@@ -1,0 +1,139 @@
+{
+  "name": "BAR001:Baresque | SUB | Get Jim2 Quote details",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "jim2Id",
+              "type": "any"
+            }
+          ]
+        }
+      },
+      "id": "ae93ef10-b7db-4e60-802e-8e568db24744",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        1952,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes/{{ $('Start').item.json.jim2Id }}?include=comments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        432
+      ],
+      "id": "c1fde5ab-ec33-4f60-adaf-aed4ae40a641",
+      "name": "Get Jim2 Quote details - HTTP Request"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ex3vrRHLcps7hjkm",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Ex3vrRHLcps7hjkm",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2176,
+        432
+      ],
+      "id": "663e84c7-39b9-48f6-8195-d79fb5a45d61",
+      "name": "Call 'BAR001:Baresque | SUB | Get Jim2 Read Token'"
+    },
+    {
+      "parameters": {
+        "jsCode": "var return_json;\n\nfor (const item of $input.all()) {\n  return_json = JSON.parse(item.json.data);\n}\n\nreturn [{\n  return_json\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2624,
+        432
+      ],
+      "id": "8f00a912-dae9-4423-88c6-e265fd2c5a58",
+      "name": "Convert data to JSON"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Get Jim2 Read Token'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Get Jim2 Read Token'": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Quote details - HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Quote details - HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Convert data to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "f8cd7d2b-a318-431b-bd2d-c8bccf4cdc4a",
+  "meta": {
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "S4jhhTSSUQHmpvzr",
+  "tags": []
+}

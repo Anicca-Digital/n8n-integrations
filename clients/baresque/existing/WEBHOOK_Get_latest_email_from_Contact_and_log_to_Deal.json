@@ -1,0 +1,453 @@
+{
+  "name": "WEBHOOK | Get latest email from Contact and log to Deal",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -96
+      ],
+      "id": "6a7b60b4-8c27-4ff4-8ad6-634de04c8636",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://api.hubapi.com/crm/v4/objects/contacts/198846453916/associations/emails",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "04fa4c4c-8026-496b-be72-1dbf05aaef16",
+      "name": "GET Contact Associations",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ba02e07c-e56e-4297-b98b-5f3c5e3ace71",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        96
+      ],
+      "id": "468415b6-4df2-4a15-930f-8e12d868dd21",
+      "name": "Webhook",
+      "webhookId": "ba02e07c-e56e-4297-b98b-5f3c5e3ace71"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.first().json.results;\n\n// Get the last item in the array (newest email)\nconst latestEmail = results[results.length - 1];\n\nreturn {\n  json: {\n    latestEmailId: latestEmail.toObjectId\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "fe507e06-ba63-44b6-accf-d81527862d66",
+      "name": "Sort and get the latest email ID"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/emails/{{ $json.latestEmailId }}?properties=hs_email_subject,hs_email_text,hs_email_html,hs_email_from_email,hs_email_to_email,hs_email_direction",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "8093a1dc-93f2-4372-acab-cb97cd2505c8",
+      "name": "Get the email",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "var emailSubject = $input.first().json.properties.hs_email_subject || \"\";\nvar fromEmail = $input.first().json.properties.hs_email_from_email || \"\";\n\nconst quoteIDmatch = emailSubject?.match(/Q#(\\d+)/);\nconst jobIDmatch = emailSubject?.match(/J#(\\d+)/);\nconst quoteNumber = quoteIDmatch ? quoteIDmatch[1] : null;\nconst jobNumber = jobIDmatch ? jobIDmatch[1] : null;\n\nconst isNotBaresque = !fromEmail.toLowerCase().endsWith(\"@baresque.com.au\");\n\nvar attachments = $input.first().json.attachments || [];\nvar fileIds = attachments.map(attachment => attachment.fileId);\nvar attachment_file_id = null;\nif ($input.first().json.attachments !== undefined && $input.first().json.attachments !== null && $input.first().json.attachments.length > 0){\n  attachment_file_id = $input.first().json.attachments[0].fileId;\n}\n\n// 4. Return the data\nreturn { \n  \"quoteNumber\": quoteNumber,\n  \"jobNumber\": jobNumber,\n  \"attachment_file_id\": attachment_file_id,\n  \"attachment_file_id_array\": fileIds,\n  \"email_from\": $input.first().json.properties.hs_email_from_email,\n  \"email_to\": $input.first().json.properties.hs_email_to_email,\n  \"email_subject\": $input.first().json.properties.hs_email_subject,\n  \"email_body\": $input.first().json.properties.hs_email_html,\n  \"non_baresque_email\": isNotBaresque\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "802d419a-152b-4ffb-8a8d-b839d7f977b5",
+      "name": "Extract the Quote ID, Job ID and external email address"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.quoteNumber }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    },
+                    "id": "a975a094-7516-4f18-bc88-86ea566e20f3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Quote"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "69fb2bd1-79f5-47d2-b0e1-e6b7cdf0bccd",
+                    "leftValue": "={{ $json.jobNumber }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Job"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "f8700d55-0749-4a86-9a44-45d7655d2b23",
+      "name": "Switch",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_job_id\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{ $('Switch').item.json.jobNumber }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\"dealname\", \"amount\", \"jim2_job_id\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        96
+      ],
+      "id": "edd08e83-5c62-46a1-b8cc-0538b84ef840",
+      "name": "Find HS Deal based on JobID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_quote_id\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{ $json.quoteNumber }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\"dealname\", \"amount\", \"jim2_quote_id\"]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "1c30bacf-3ff6-472a-8350-73274892ce5c",
+      "name": "Find HS Deal based on QuoteID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "14344b35-dee8-43a2-ae83-a0937a365b14",
+      "name": "Merge the Deal ID"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ce9da09b-bc84-4b90-89f9-655acfbda36c",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1776,
+        0
+      ],
+      "id": "634f8e57-f03e-47e1-af06-902f2df36306",
+      "name": "If HS Deal Exists"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "engagement",
+        "type": "email",
+        "metadata": {
+          "fromEmail": "={{ $('Extract the Quote ID, Job ID and external email address').item.json.email_from }}",
+          "html": "={{ $('Extract the Quote ID, Job ID and external email address').item.json.email_body }}",
+          "subject": "={{ $('Extract the Quote ID, Job ID and external email address').item.json.email_subject }}",
+          "toEmail": [
+            "={{ $('Extract the Quote ID, Job ID and external email address').item.json.email_to }}"
+          ]
+        },
+        "additionalFields": {
+          "associations": {
+            "dealIds": "={{ $('Merge').item.json.id }}"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        -16
+      ],
+      "id": "2883791d-a15d-4455-ba4b-ce91da69fc07",
+      "name": "Save the Email in the Deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "GET Contact Associations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Contact Associations": {
+      "main": [
+        [
+          {
+            "node": "Sort and get the latest email ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "GET Contact Associations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort and get the latest email ID": {
+      "main": [
+        [
+          {
+            "node": "Get the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the email": {
+      "main": [
+        [
+          {
+            "node": "Extract the Quote ID, Job ID and external email address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract the Quote ID, Job ID and external email address": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Find HS Deal based on QuoteID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find HS Deal based on JobID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find HS Deal based on QuoteID": {
+      "main": [
+        [
+          {
+            "node": "Merge the Deal ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find HS Deal based on JobID": {
+      "main": [
+        [
+          {
+            "node": "Merge the Deal ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge the Deal ID": {
+      "main": [
+        [
+          {
+            "node": "If HS Deal Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If HS Deal Exists": {
+      "main": [
+        [
+          {
+            "node": "Save the Email in the Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Australia/Sydney",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "749f38c6-0652-4247-a758-85aeee664ba6",
+  "meta": {
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "1aLe4WpbelFMQVj3",
+  "tags": []
+}

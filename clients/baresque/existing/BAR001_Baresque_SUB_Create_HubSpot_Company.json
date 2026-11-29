@@ -1,0 +1,867 @@
+{
+  "name": "BAR001:Baresque | SUB | Create HubSpot Company",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Jim2 ID",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "b81e3edf-c81e-4e9b-a7f0-bd33357d3c0f",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -672,
+        -384
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "company",
+        "name": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.name }}",
+        "additionalFields": {
+          "city": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.address.suburb }}",
+          "countryRegion": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.address.country }}",
+          "postalCode": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.address.postCode }}",
+          "stateRegion": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.address.state }}",
+          "streetAddress": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.address.streetAddress }}"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        -192
+      ],
+      "id": "792c192b-f38c-4173-ad8c-902ba4a6cdc5",
+      "name": "Create a company",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "var return_json;\n\nfor (const item of $input.all()) {\n  return_json = JSON.parse(item.json.data);\n}\n\nreturn [{\n  return_json\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -384
+      ],
+      "id": "55d2f1f1-fa88-462f-970a-847309129840",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "company",
+        "operation": "update",
+        "companyId": {
+          "__rl": true,
+          "value": "={{ $json[\"HS Company ID\"] }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_id",
+                "value": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.cardNo }}"
+              },
+              {
+                "property": "legal_company_name",
+                "value": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.name }}"
+              },
+              {
+                "property": "abn",
+                "value": "={{ $('Code in JavaScript').item.json.return_json.data.attributes.aBN }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        -384
+      ],
+      "id": "a7ff2451-e170-421e-944e-d553940911ee",
+      "name": "Update HS Company with Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "BcJWPbzXPs8uj5UI",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/BcJWPbzXPs8uj5UI",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Card (Company) details"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jim2Id": "={{ $json['Jim2 ID'] }}"
+          },
+          "matchingColumns": [
+            "jim2Id"
+          ],
+          "schema": [
+            {
+              "id": "jim2Id",
+              "displayName": "jim2Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -448,
+        -384
+      ],
+      "id": "14071201-03a7-4c4e-ad3b-28527da5d0ad",
+      "name": "Call Get Jim2 Card (Company) details"
+    },
+    {
+      "parameters": {
+        "content": "## Search for Company by Jim2 ID or Name\nUnable to find Company by Jim2 ID",
+        "height": 384,
+        "width": 416
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -160,
+        -528
+      ],
+      "typeVersion": 1,
+      "id": "f67a9024-47a0-4629-a039-59c675b36bb6",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b4e99ab0-f3a3-45df-8b18-3cf1eabdf022",
+                    "leftValue": "={{ $json.total }}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Multiple Companies found (ALERT)"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c45cf646-24bb-4870-a3ae-5893d0009803",
+                    "leftValue": "={{ $json.total }}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "One Company found (UPDATE)"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.total }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "e3aa6f89-1d42-4f3f-9d3a-3f44ba81f384"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No Company found (CREATE)"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3a4a1e9a-4601-46b6-a787-a7407d289641",
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        352,
+        -656
+      ],
+      "id": "d17da91e-2288-46e3-80a1-03887354bff6",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8ad0400f-43b6-4fea-8e9e-08289b94424e",
+              "name": "HS Company ID",
+              "value": "={{ $json.companyId }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        -192
+      ],
+      "id": "566fb40f-9ff6-4919-8762-89c3fcd1652a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6538328d-a205-4dd3-b0e7-e931d81a96ba",
+              "name": "HS Company ID",
+              "value": "={{ $json.HSCompanyID }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        -384
+      ],
+      "id": "92a8a2eb-935c-4e95-8f45-752c1a68125c",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1120,
+        -384
+      ],
+      "id": "99713154-c55b-4c09-b798-a738194ba4e5",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "company",
+        "operation": "update",
+        "companyId": {
+          "__rl": true,
+          "value": "={{ $json.results[0].id }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2__hs_sync_error_possible_duplicate_company_name",
+                "value": "=true"
+              },
+              {
+                "property": "jim2_id",
+                "value": "={{ $('Start').item.json['Jim2 ID'] }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        -576
+      ],
+      "id": "102c0e87-a175-4c39-9ef8-50040be3212d",
+      "name": "Update HS Company - set Sync error",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Associate Contacts with Company",
+        "height": 368,
+        "width": 1488
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1216,
+        -592
+      ],
+      "typeVersion": 1,
+      "id": "da9ad377-ed54-4f76-88e5-b7e08e8c93d0",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "tFPiCV5pS43GM114",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tFPiCV5pS43GM114",
+          "cachedResultName": "BAR001:Baresque | SUB | Create HubSpot Contact"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Contact Card ID": "={{ $json.id }}"
+          },
+          "matchingColumns": [
+            "Jim2 Contact Card ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 Contact Card ID",
+              "displayName": "Jim2 Contact Card ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2464,
+        -384
+      ],
+      "id": "099ad93c-45a2-4654-92e6-669c6354b947",
+      "name": "Call 'BAR001:Baresque | SUB | Create HubSpot Contact'"
+    },
+    {
+      "parameters": {
+        "jsCode": "var relationships_json;\nvar full_json\n\nfor (const item of $input.all()) {\n  full_json = JSON.parse(item.json.data);\n  relationships_json = full_json.data?.relationships?.contacts?.data;\n}\n\nreturn [{\n  relationships_json\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        -384
+      ],
+      "id": "ba02137d-43ff-4fd2-8bdc-11ad3278da48",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "BcJWPbzXPs8uj5UI",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/BcJWPbzXPs8uj5UI",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Card (Company) details"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jim2Id": "={{ $('Start').item.json[\"Jim2 ID\"] }}"
+          },
+          "matchingColumns": [
+            "jim2Id"
+          ],
+          "schema": [
+            {
+              "id": "jim2Id",
+              "displayName": "jim2Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1568,
+        -384
+      ],
+      "id": "1b2f5723-2c53-48f4-914c-e2b300564ff3",
+      "name": "Call Get Jim2 Card (Company) details1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "relationships_json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        -384
+      ],
+      "id": "2d86247d-9379-48c4-bdd8-61fafd645ce6",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2240,
+        -384
+      ],
+      "id": "b46e18d0-8504-4954-a74f-a635d7c132c4",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6538328d-a205-4dd3-b0e7-e931d81a96ba",
+              "name": "HS Company ID",
+              "value": "={{ $json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        -576
+      ],
+      "id": "1fee5c6c-4cd5-4b09-b957-d67672f58264",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TgdaO9x0DiQBQ9PB",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/TgdaO9x0DiQBQ9PB",
+          "cachedResultName": "SUB | Find HubSpot Company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Company ID": "={{ $json.return_json.data.id }}",
+            "Jim2 Company Name": "={{ $json.return_json.data.attributes.name }}",
+            "Jim2 ABN": "={{ $json.return_json.data.attributes.aBN || \"\" }}}"
+          },
+          "matchingColumns": [
+            "return_json_data_attributes_cardNo",
+            "return_json_data_attributes_name"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 Company ID",
+              "displayName": "Jim2 Company ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Jim2 Company Name",
+              "displayName": "Jim2 Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Jim2 ABN",
+              "displayName": "Jim2 ABN",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -384
+      ],
+      "name": "Call SUB | Find HubSpot Company",
+      "id": "69e944aa-3987-472e-b830-ed95ba7e57cd"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "745b7113-3b16-406a-b140-42f9b46c1959",
+              "leftValue": "={{ $json.CompanyFound }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        -384
+      ],
+      "id": "46d82ac0-a42e-4179-a2b2-9eb382a5738f",
+      "name": "If Company found"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Call Get Jim2 Card (Company) details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Call SUB | Find HubSpot Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a company": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Get Jim2 Card (Company) details": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Update HS Company - set Sync error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Update HS Company with Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update HS Company with Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "Call Get Jim2 Card (Company) details1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Get Jim2 Card (Company) details1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Create HubSpot Contact'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Create HubSpot Contact'": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update HS Company - set Sync error": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call SUB | Find HubSpot Company": {
+      "main": [
+        [
+          {
+            "node": "If Company found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Company found": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "1b56b365-8664-42ea-88b0-2da33f11f879",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "fg9pEC8k7f7WTcFG",
+  "tags": []
+}

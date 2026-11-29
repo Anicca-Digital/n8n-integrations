@@ -48,6 +48,45 @@ Observations:
 - More properties in use: `legal_company_name`, `abn`, `synchronise_to_jim2`, `jim2_account_manager`, `jim2_quote_status`.
 - Tracker tables seen so far: `Midnight Tracking Details`, `BAR001:Baresque Tracking Details`, `Quotes - Ebony`, `Jim2 HubSpot Quote Sync Trackng` (sic). Four overlapping ways to track sync state; WF06 needs one.
 
+## Batches 4 to 6: the live sync, tokens, email logging, company and contact subs (24 more exports)
+All saved to `existing/` (39 files in total). pinData stripped. **Four Jim2 token workflows had literal OAuth `client_id` and `client_secret` values in HTTP nodes. These are replaced with `REDACTED` in the repo copies** (nothing else was edited). See "Security" below. All **Confirmed (export)** unless marked.
+
+### What is actually live
+Exports show `active: true` for the two TRIGGER workflows that run the sync, so these are the ones to treat as live. This is the export flag only; confirm on the instance.
+| Workflow | What it really does |
+|---|---|
+| `TRIGGER | Midnight Sync Jim2 Quotes from Jim to HubSpot` (active) | Midnight schedule. Reads Jim2 quotes with `accountManager.id = 25028` (one person, "Chevonne"), `isActive`, `lastModified > 2026-05-01`. Per quote: checks tracking table, calls `SUB | Sync Jim2 Quote to HubSpot Deal`, writes status back. This replaces the counter-based `Midnight Synchronisation` seen earlier, which looks like an older version. |
+| `TRIGGER | Midnight Sync Jim2 Jobs from Jim to HubSpot` (active) | Same idea for jobs: `AccMngNo = 25028`, `Current = T`. Skips jobs already synced and finished. |
+| `SUB | Sync Jim2 Quote to HubSpot Deal` (active, 45 nodes) | Gets quote details, finds or creates the HubSpot company and contacts, creates the deal, sets owner from quote comments, associates company and contacts. |
+| `SUB | Sync Jim2 Job to HubSpot Deal` (active, 47 nodes) | Gets job details, reads `quoteNo`, looks for the quote deal, writes job id and job status onto it, creates the quote deal first if missing. |
+
+This explains the audit: **"limited to one person" is the `accountManager.id` filter (25028)**, and removing it for migration means replacing that filter and the `2026-05-01` date.
+
+### Design differences from the agreed spec
+1. **Stage is not driven by Jim2 status.** New deals are created with a hardcoded stage `1185288085` in pipeline `805555820`, whatever the Jim2 status is. The status goes into a text property `jim2_quote_status`. The spec (WF06) says Jim2 status maps to the Sales Pipeline stage. Not implemented in what we have; no stage mapping node found. Confirm those two IDs against the portal.
+2. **Jobs do not become their own deals.** The Job sub finds the deal by quote id and writes `jim2_job_id`, `jim2_job_status` and `amount` (job total) onto the **quote deal**. This differs from "jobs are deals with Jim2 Type = Job" in the notes. Check how the existing portal data looks (the Remove-Qs-and-Js and Convert-HS-Quote utilities show job deals with `jim2_type_quote_or_job = Job` exist).
+3. **Amount is written from `totalTF`** on quote create and update. So the amount field is read by the code, even though the notes say amounts are blank. Test on real data; may be blank because of values, not code.
+4. **Update path only touches `amount`** on existing quote deals (plus owner if the deal has none and account manager if empty). It does not overwrite dates, which is good, but it also does not update status or dates at all in the nightly path found in the Quote sub. The Quotes trigger compares Jim2 status with `jim2_quote_status` and updates that property only.
+5. **Filter nodes that do nothing.** `Use this IF to filter specific Quote IDs` (`exists`, value 278520) and the Jobs equivalent (`exists`, 144958) use the operator `exists`, which ignores the value and passes every item. `If2` in the Quotes trigger is `equals 274999` with both outputs unconnected. Leftover test code.
+6. **Job to quote link.** The Job sub reads `quoteNo` and finds the deal on `jim2_quote_id`. I could not isolate the single broken `if` named in the audit from the JSON alone. Candidates: `If2` (empty compare `'' equals ''`, always true) and `If Quote Number exists` (`exists`, rightValue 0). Needs a test run on one known job and quote (as the audit notes describe) before changing it.
+7. **Error handling.** No workflow has `settings.errorWorkflow`. Failures are only written to tracking tables.
+8. `mode: each` on Execute Workflow nodes in several workflows (deprecated in recent n8n).
+9. The Quote sub uses a hardcoded `ship.data.id`; a quote with no `ship` relation will throw inside that Code node.
+
+### Email logging (stream 2 in the SOW)
+- `TRIGGER | New HubSpot shared Inbox message` (active, 66 nodes), `WEBHOOK | Get latest email from Contact and log to Deal` (active), `SUB | Add Inbox attachment to HS Deal` (active). Uses a HubSpot conversations webhook, reads the thread messages, extracts quote and job ids from the email, finds the deal by quote id or job id, saves the email to deal, contact and company, attaches PDFs as notes, closes the conversation, and calls the Quote or Job sync if the deal is missing. Errors go to a log table.
+- **This is a real-time email-to-deal flow.** The notes said no workflow reacts to the quote inbox; this one reacts to the HubSpot **shared inbox**, not the Outlook mailbox. That may already cover most of WF17. Needs checking against the live instance and the agreed inbox (W50).
+- No signature validation on either webhook (same as the earlier webhook).
+
+### Tokens and security (action needed)
+- Jim2 `client_id` and `client_secret` are literals inside the Read, Write and TRAINING token workflows. The same pair appears in read and write, and in both `/Jim_bg/` and `/Jim_bg_Training/` token calls, so **one OAuth client has read and write on both databases**. These values were also sent to this session in the export files. **Recommend rotating the Jim2 client secret and moving it to an n8n credential**; I have not printed or committed the values.
+- `Get Jim2 TRAINING Write Token` (inactive) calls `/Jim_bg/token`, not `/Jim_bg_Training/`, despite its name. Check what it really issues.
+- `Get Jim2 Write Token` caches tokens in a data table with a 20-minute refresh, and fetches both PROD and TRAINING tokens in one workflow. The tracking table holds live bearer tokens, so treat it as sensitive.
+- Webhook paths for four HubSpot webhooks are in `existing/` and (for the first webhook) in the earlier commits. They act as URL secrets because signatures are not checked. Plan to rotate and validate when hardening.
+
+### Company and contact subs
+`Create HubSpot Company/Contact`, `Create Jim2 Company Card` (current), `Get Jim2 Card (Company/Contact) details`, `Find HubSpot Company`, `Find JIM2 Company`, `Data - Associate Contacts to single Company`, `Prep Companies for Quote / Job`, `Convert HS Quote to HS Deal`, `Get Quote Owner based on Quote Comments`, `Get Jim2 Job total`, `Get Jim2 Quote/Job details`. Not yet reviewed in detail. They support the sync above.
+
 ## Not yet supplied (referenced but missing)
 `SUB | Sync Jim2 Quote to HubSpot Deal` (`z8mv8uYDF0vtrNcl`), `SUB | Sync Jim2 Job to HubSpot Deal` (where the audit's broken `if` lives), `SUB | Get Jim2 Write Token`, `SUB | Create Jim2 Job`, `SUB | Get Jim2 Read Token`, `SUB | Get Jim2 Card (Company) details`, `SUB | Find JIM2 Company`, `SUB | Convert HS Quote to HS Deal`, `SUB | Create HubSpot Company`, `Create HubSpot Contact`, `SUB | Get Quote Owner based on Quote Comments`, `SUB | Prep Companies for Quote / Job`, the current Create Jim2 Company Card, any email workflow, any error workflow.
 

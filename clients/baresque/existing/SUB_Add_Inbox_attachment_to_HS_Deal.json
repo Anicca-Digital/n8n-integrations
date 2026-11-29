@@ -1,0 +1,338 @@
+{
+  "name": "SUB | Add Inbox attachment to HS Deal",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c354534f-759c-4b8e-a1a5-c553266b2c8d",
+              "name": "HS Deal ID",
+              "value": "={{ $json[\"HS Deal ID\"] }}",
+              "type": "number"
+            },
+            {
+              "id": "9f1c2120-f73a-44b2-911c-e42007054fb3",
+              "name": "conversationsThreadId",
+              "value": "={{ $json[\"HS Thread ID\"] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        704,
+        -288
+      ],
+      "id": "2a7c82d2-1719-4c7d-b4f8-89e2e23796f3",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.hubapi.com/conversations/v3/conversations/threads/{{ $('Edit Fields').item.json.conversationsThreadId }}/messages/",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        0
+      ],
+      "id": "99d8952a-25b5-4c72-bd96-da9e0676c2ea",
+      "name": "Get HS Thread",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/notes",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"properties\": {\n    \"hs_timestamp\": \"{{ $('Get HS Thread').item.json.results[0].createdAt }}\",\n    \"hs_note_body\": \"Note added to associate email attachment to this deal\",\n    \"hs_attachment_ids\": \"{{ $json.message_attachment_file_ids }}\"\n  },\n  \"associations\": [\n    {\n      \"to\": {\n        \"id\": \"{{ $('Edit Fields').item.json[\"HS Deal ID\"] }}\"\n      },\n      \"types\": [\n        {\n          \"associationCategory\": \"HUBSPOT_DEFINED\",\n          \"associationTypeId\": 214\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1632,
+        0
+      ],
+      "id": "4b6a0f38-24cb-451a-af49-b4af802f8846",
+      "name": "Associate Attachment to Note and associate to Deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "HS Deal ID",
+              "type": "number"
+            },
+            {
+              "name": "HS Thread ID"
+            },
+            {
+              "name": "Attachment IDs",
+              "type": "array"
+            },
+            {
+              "name": "Timestamp"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "323de75a-106b-4581-b5f3-15f715316daa",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "faf3b05e-3701-4f8f-9184-5dfdfe3127e3",
+              "leftValue": "={{ $json.message_attachment_file_ids }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1424,
+        0
+      ],
+      "id": "bcc00a1d-4ca3-480a-9801-f5990bf749c9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "var inputString = \"\";\n\n// 1. Extract subject details\nfor (const item of $input.all()) {\n  inputString = item.json.subject || \"\";\n}\nconst quoteIDmatch = inputString?.match(/Q#(\\d+)/);\nconst jobIDmatch = inputString?.match(/J#(\\d+)/);\nconst quoteNumber = quoteIDmatch ? quoteIDmatch[1] : null;\nconst jobNumber = jobIDmatch ? jobIDmatch[1] : null;\n\n// Ensure recipients array exists to prevent errors\nconst recipients_array = $input.first().json.recipients || [];\n\n// 2. Map and Filter the emails\nconst externalEmails = recipients_array\n  .map(recipient => {\n    const nameStr = recipient.name || \"\";\n    \n    // Look for text inside \"(via ...)\" in the name field\n    const viaMatch = nameStr.match(/\\(via\\s+([^)]+)\\)/i);\n    \n    // If we find a \"via\" email, extract it. Otherwise, use the standard value.\n    if (viaMatch && viaMatch[1]) {\n      return viaMatch[1].trim();\n    }\n    \n    return recipient.deliveryIdentifier?.value || \"\";\n  })\n  // 3. Filter out any blanks and any remaining baresque.com.au emails\n  .filter(email => email && !email.toLowerCase().endsWith(\"@baresque.com.au\"));\n\nvar attachments = $input.first().json.results;\nvar fileIds = attachments.map(attachment => attachment.fileId);\nvar attachment_file_id = null;\nif ($input.first().json.attachments !== undefined && $input.first().json.attachments !== null && $input.first().json.attachments.length > 0){\n  attachment_file_id = $input.first().json.attachments[0].fileId;\n}\n\n// Get the input data array from the incoming n8n node\nconst inputData = Object.values($input.all())[0]?.json || [];\n\n// 4. Return the data\nreturn { \n  \"quoteNumber\": quoteNumber,\n  \"jobNumber\": jobNumber,\n  \"externalRecipients\": externalEmails.length > 0 ? externalEmails[0] : null,\n  \"attachments\": attachments,\n  \"attachment_file_id\": attachment_file_id,\n  \"attachment_file_id_array\": fileIds\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        0
+      ],
+      "id": "4620ccb9-9360-4e61-8a2f-b2a27c1e6826",
+      "name": "Extract the Quote ID, Job ID and external email address"
+    },
+    {
+      "parameters": {
+        "jsCode": "var attachments = $input.first().json.results;\n\n// 4. Return the data\nreturn { \n  \"results\": attachments\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "5f467a33-7b19-4bd0-8734-2c957c6ce264",
+      "name": "Extract the Quote ID, Job ID and external email address1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/notes",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"properties\": {\n    \"hs_note_body\": \"Attached files from workflow.\",\n    \"hs_attachment_ids\": \"{{ $json.hs_attachment_ids }}\",\n    \"hs_timestamp\": \"{{ $('When Executed by Another Workflow').item.json.Timestamp }}\"\n  },\n  \"associations\": [\n    {\n      \"to\": {\n        \"id\": \"{{ $json.dealId }}\"\n      },\n      \"types\": [\n        {\n          \"associationCategory\": \"HUBSPOT_DEFINED\",\n          \"associationTypeId\": 214\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "a27744b9-a4a4-4c39-9937-cbba4414a5ed",
+      "name": "Save the Attachments to the Deal with the attachment IDs",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const json = item.json;\n  \n  // Join the array of IDs with semicolons for HubSpot's hs_attachment_ids property\n  const attachmentString = Array.isArray(json[\"Attachment IDs\"]) \n    ? json[\"Attachment IDs\"].join(';') \n    : (json[\"Attachment IDs\"] || '');\n\n  return {\n    json: {\n      dealId: json[\"HS Deal ID\"],\n      threadId: json[\"HS Thread ID\"],\n      hs_attachment_ids: attachmentString\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "23c39944-3222-4175-89bc-c2b8bdedb91d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/v3/objects/notes/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"properties\": {\n    \"hs_timestamp\": \"{{ $('When Executed by Another Workflow').item.json.Timestamp }}\"\n  }\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "74a0c172-7b84-4cbc-8ac4-fa6e8431fdda",
+      "name": "Set the timestamp of the note",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get HS Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HS Thread": {
+      "main": [
+        [
+          {
+            "node": "Extract the Quote ID, Job ID and external email address1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Associate Attachment to Note and associate to Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract the Quote ID, Job ID and external email address": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract the Quote ID, Job ID and external email address1": {
+      "main": [
+        [
+          {
+            "node": "Extract the Quote ID, Job ID and external email address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the Attachments to the Deal with the attachment IDs": {
+      "main": [
+        [
+          {
+            "node": "Set the timestamp of the note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Save the Attachments to the Deal with the attachment IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bcec977c-a521-40f2-aebe-94d9d02600bf",
+  "meta": {
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "TcMenPtyfEIU2etA",
+  "tags": []
+}

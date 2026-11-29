@@ -1,0 +1,168 @@
+{
+  "name": "BAR001:Baresque | SUB | Convert HS Quote to HS Deal",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "HS Deal ID"
+            },
+            {
+              "name": "Jim2 Job ID"
+            }
+          ]
+        }
+      },
+      "id": "0fe7d6c0-2137-4d05-b664-9b04ac5be598",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -208,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "get",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json[\"HS Deal ID\"] }}",
+          "mode": "id"
+        },
+        "filters": {
+          "propertiesCollection": {
+            "propertiesValues": {
+              "properties": [
+                "jim2_quote_id"
+              ],
+              "propertyMode": "valueOnly"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        -32
+      ],
+      "id": "798a88f0-c29e-40cf-bf49-d99dc10e54ef",
+      "name": "Get the HS Deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Access the current item's data correctly\nconst inputData = $input.first().json;\n\n// 2. Define your variables based on your node's incoming fields\nvar dealName = inputData.properties.dealname.value.toString();\nconst quoteId = inputData.properties.jim2_quote_id.value.toString();\nconst quoteString = '' + quoteId;\nconst jobString = '' + $('Start').first().json[\"Jim2 Job ID\"].toString();\nconst dealNameString = dealName.split(\" - \")[0].trim();\n\n// 3. Perform the swap\nvar updatedDealName = dealNameString + ' - ' + quoteString + ' / ' + jobString;\n\n// 4. Return the result in the required format\nreturn {\n  originalDealName: dealName,\n  newDealName: updatedDealName\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -32
+      ],
+      "id": "7ea0794b-7800-45e8-8844-ea9fc179e18d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $('Start').item.json[\"HS Deal ID\"] }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_job_id",
+                "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}"
+              },
+              {
+                "property": "jim2_type_quote_or_job",
+                "value": "Job"
+              }
+            ]
+          },
+          "dealName": "={{ $json.newDealName }}"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        -32
+      ],
+      "id": "e1dadc92-234b-42b1-a056-7e727d57c623",
+      "name": "Update a deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get the HS Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the HS Deal": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update a deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "849d56e8-933a-4741-8ed2-9518d9eed542",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "0YUS87NHEr9ZaUjl",
+  "tags": []
+}

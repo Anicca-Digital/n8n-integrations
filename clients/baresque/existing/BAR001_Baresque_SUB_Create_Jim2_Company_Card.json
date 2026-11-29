@@ -1,0 +1,393 @@
+{
+  "name": "BAR001:Baresque | SUB | Create Jim2 Company Card",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "company",
+              "type": "object"
+            },
+            {
+              "name": "typeOfCompany"
+            }
+          ]
+        }
+      },
+      "id": "74d17ce5-96e4-4f38-a98d-b210adcdc39b",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        32,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6dd50cbc-5a63-4d9d-bf30-d0d1d8564757",
+              "leftValue": "={{ $('Start').item.json.typeOfCompany }}",
+              "rightValue": "Customer",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        1040
+      ],
+      "id": "6597daac-2953-45dd-879b-d81b67b21401",
+      "name": "If TypeOfCompany = Customer"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/cardfilecreate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Call SUB | Get Jim2 Write Token').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\":\"{{ $('Start').item.json.company.name.value }}\",\n  \"customer\":{\n    \"terms\":\"PREPAID\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        816,
+        912
+      ],
+      "id": "35b02ca4-0ce7-4b86-a891-dcdace5da9de",
+      "name": "Create Jim2 Company Card (Customer) - HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg_Training/api/v1/cardfilecreate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\":\"{{ $('Start').item.json.company.name.value }}\",\n  \"prospect\":{\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        912,
+        1152
+      ],
+      "id": "0782112d-b435-4ab6-9059-6692271582e5",
+      "name": "Create Jim2 Company Card (Prospect) - HTTP Request1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "8HG9BLLigRcLP1WQ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/8HG9BLLigRcLP1WQ",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Write Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "null": "null"
+          },
+          "matchingColumns": [
+            "null"
+          ],
+          "schema": [
+            {
+              "id": "null",
+              "displayName": "null",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        1040
+      ],
+      "id": "30276e62-5130-4aae-83ce-93a5c91bd5d3",
+      "name": "Call SUB | Get Jim2 Write Token"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7de78d98-79be-4476-a5df-3a9ad4e5e708",
+              "name": "cardNo",
+              "value": "={{ $json.cardNo }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        1040
+      ],
+      "id": "f5a84a43-f50b-4fc5-8a6f-e7baa41bfbb1",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d6c87e9-d66e-4e11-81a2-108efee7b30b",
+              "name": "cardNo",
+              "value": "={{ $('Edit Fields').item.json.cardNo }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        1040
+      ],
+      "id": "1c63bf43-c7cc-4061-ab2b-44dfa6b45ee2",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "company",
+        "operation": "update",
+        "companyId": {
+          "__rl": true,
+          "value": "={{ $('Start').item.json.company.hs_object_id.value }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_id",
+                "value": "={{ $json.cardNo }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        1040
+      ],
+      "id": "49a57b6f-c386-47ab-9047-752be9e94e4c",
+      "name": "Update HS Company with Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "ewpnzjcPxZc2v2Jb",
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "8HG9BLLigRcLP1WQ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/8HG9BLLigRcLP1WQ",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Write Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "null": "TRAINING"
+          },
+          "matchingColumns": [
+            "null"
+          ],
+          "schema": [
+            {
+              "id": "null",
+              "displayName": "null",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        1152
+      ],
+      "id": "0868881b-56b4-4626-a6d9-526a21959a9f",
+      "name": "Call 'BAR001:Baresque | SUB | Get Jim2 Write Token'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Call SUB | Get Jim2 Write Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If TypeOfCompany = Customer": {
+      "main": [
+        [
+          {
+            "node": "Create Jim2 Company Card (Customer) - HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'BAR001:Baresque | SUB | Get Jim2 Write Token'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Jim2 Company Card (Customer) - HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call SUB | Get Jim2 Write Token": {
+      "main": [
+        [
+          {
+            "node": "If TypeOfCompany = Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Jim2 Company Card (Prospect) - HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Update HS Company with Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update HS Company with Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'BAR001:Baresque | SUB | Get Jim2 Write Token'": {
+      "main": [
+        [
+          {
+            "node": "Create Jim2 Company Card (Prospect) - HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "52104b1c-6894-4b45-9304-baf9291dc9ec",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "ZeaIOys8OHOmRsny",
+  "tags": []
+}
