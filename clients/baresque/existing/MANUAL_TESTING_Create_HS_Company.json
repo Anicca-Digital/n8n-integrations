@@ -1,0 +1,84 @@
+{
+  "name": "MANUAL TESTING Create HS Company",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1a364204-2d71-4a09-8a26-b1d25b6fa182",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "fg9pEC8k7f7WTcFG",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/fg9pEC8k7f7WTcFG",
+          "cachedResultName": "BAR001:Baresque | SUB | Create HubSpot Company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 ID": 11085
+          },
+          "matchingColumns": [
+            "null"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 ID",
+              "displayName": "Jim2 ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4c3bd1b7-a8bd-4fb8-8d4f-962f0856f9b4",
+      "name": "Call 'BAR001:Baresque Create HubSpot Company'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque Create HubSpot Company'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "12973bb8-7fbe-4efb-884c-9b9055dafb67",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "SXRnlUFtoliiWDoG",
+  "tags": []
+}

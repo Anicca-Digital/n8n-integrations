@@ -11,8 +11,24 @@ Source: five exports in `existing/` (pinData stripped). Read from the JSON only;
 | `...SUB_Create_Jim2_Company_Card_old` | Creates a Jim2 card, writes `jim2_id` to the company | 7 |
 | `MANUAL_TESTING_Create_Company_Card_Customer` | Manual test harness | 3 |
 
+## Second batch (manual utilities, all `active: false`)
+Saved to `existing/`, pinData stripped, no tokens found. All **Confirmed (export)**.
+| File | What it does |
+|---|---|
+| `MANUAL_Data_Update_Set_Job_Deals_to_include_Quote_and_Job_IDs` | Searches HubSpot deals where `jim2_type_quote_or_job` = Job, loops, calls `SUB | Convert HS Quote to HS Deal`. One-off back-fill of quote and job ids on job deals. |
+| `MANUAL_TESTING_Create_HS_Company` / `_Create_HS_Contact` | Thin test wrappers around `SUB | Create HubSpot Company` and `Create HubSpot Contact` (not supplied). |
+| `MANUAL_TESTING_Sync_Jim2_Quotes_from_Table_to_HubSpot` | Reads data table `Quotes - Ebony` (up to 200 rows where `Sync_Status` is not COMPLETE), sets STARTED, calls Sync Quote per row, sets COMPLETE or ERROR. This is the **batch and migration pattern** the previous builder used. |
+| `MANUAL_TRIGGER_Sync_Jim2_Quote_Initials_to_HubSpot_Deal` | Finds deals with `deal_owner_not_set` = true and no `jim2_quote_initials`, calls `SUB | Get Quote Owner based on Quote Comments`, writes `jim2_quote_initials`. Owner is derived from quote **comments** (initials), not from an account manager field. |
+
+Observations:
+- Extra HubSpot properties in use beyond the design notes: `jim2_type_quote_or_job`, `jim2_job_id`, `jim2_quote_id`, `jim2_quote_initials`, `deal_owner_not_set`, `jim2_object`. Verify each in the portal before use.
+- Owner mapping today relies on initials in quote comments. That is the live answer to W15 (BDM to HubSpot user); the mapping logic is in a sub-workflow we do not have yet.
+- The `Quotes - Ebony` table sits in the same n8n project as the Midnight tracker (`hwyTt2PrGi6SSr9s`). Its `Quote_ID` list is a ready-made way to run a migration batch with per-quote status, worth reusing instead of the counter loop.
+- In the status-table workflow the error branch writes `Sync_Notes` of `ERROR - to be defined` in one path (unfinished), and the success check tests `resultSuccess` exists.
+- Search filters on `jim2_quote_initials` use `NOT_HAS_PROPERTY`, fine, but these utilities have no batching limits or pause, and HubSpot search is capped at 10,000 results.
+
 ## Not yet supplied (referenced but missing)
-`SUB | Sync Jim2 Quote to HubSpot Deal` (`z8mv8uYDF0vtrNcl`), `SUB | Sync Jim2 Job to HubSpot Deal` (where the audit's broken `if` lives), `SUB | Get Jim2 Write Token`, `SUB | Create Jim2 Job`, `SUB | Prep Companies for Quote / Job`, the current Create Jim2 Company Card, any email workflow, any error workflow.
+`SUB | Sync Jim2 Quote to HubSpot Deal` (`z8mv8uYDF0vtrNcl`), `SUB | Sync Jim2 Job to HubSpot Deal` (where the audit's broken `if` lives), `SUB | Get Jim2 Write Token`, `SUB | Create Jim2 Job`, `SUB | Convert HS Quote to HS Deal`, `SUB | Create HubSpot Company`, `Create HubSpot Contact`, `SUB | Get Quote Owner based on Quote Comments`, `SUB | Prep Companies for Quote / Job`, the current Create Jim2 Company Card, any email workflow, any error workflow.
 
 ## 1. Scope surprise: HubSpot to Jim2 creation already exists
 **Confirmed (export).** A webhook builds Jim2 quotes, jobs and company cards from HubSpot deals (`quotecreate`, `jobcreate` path, `cardfilecreate`). The SOW and decisions list "creating quotes in Jim2 from HubSpot" as **out of scope**, and the design says quotes are created in Jim2 only. Needs a decision from Yeran and Baresque: leave it off, remove it, or document it. Check whether it is switched on in the live instance.

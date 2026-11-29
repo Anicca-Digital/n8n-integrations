@@ -1,0 +1,83 @@
+{
+  "name": "MANUAL TESTING Create HS Contact",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "43bee0fa-adc4-4e68-af32-6703b7ccce22",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "tFPiCV5pS43GM114",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tFPiCV5pS43GM114",
+          "cachedResultName": "BAR001:Baresque Create HubSpot Contact"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Contact Card ID": "26561-1"
+          },
+          "matchingColumns": [
+            "Jim2 Contact Card ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 Contact Card ID",
+              "displayName": "Jim2 Contact Card ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "99d6df26-01ca-4a6c-851d-44224ef2c8b9",
+      "name": "Call 'BAR001:Baresque Create HubSpot Contact'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Call 'BAR001:Baresque Create HubSpot Contact'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4c115225-287f-4ae2-b4b5-770508b6dd05",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3f9f044cffde17ba48968d8b41cdef514013548d868ad42b5c06b2fdd7e71d1a"
+  },
+  "id": "lYs4dBYk3aFbtuaT",
+  "tags": []
+}
