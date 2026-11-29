@@ -25,7 +25,7 @@ An earlier third party (Ucidity, now closed) built the n8n integration on a self
 Context docs were written 29 Nov 2026 from information up to 17 Nov. The Sheet, Miro board and later emails were not read. The Sheet and board are the design record and win over these docs. Ask Yeran whether these moved before relying on a date or status: the reply to Christian on real-time quote creation (WF17), the Data Hub Starter decision, access from Baresque, the build start date.
 
 ## Folders
-- `existing/`: raw exports of the live workflows, **untouched copies**. Strip `pinData` first.
+- `existing/`: raw exports of the live workflows, **untouched copies**, grouped in numbered subfolders (see `existing/README.md`). Strip `pinData` first. Jim2 OAuth secrets are redacted.
 - `workflows/`: our fixed versions, `baresque__<process>__v<n>.json`. Superseded files go to `workflows/archive/` with `git mv`.
 - `code-nodes/`: Code node JS extracted from workflows.
 - `BUILD_RECORDS.md`: resolved IDs, credential names, open items (create once exports arrive).
