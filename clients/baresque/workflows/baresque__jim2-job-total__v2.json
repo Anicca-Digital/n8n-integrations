@@ -1,0 +1,171 @@
+{
+  "name": "BAR001:Baresque | SUB | Get Jim2 Job total (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs/{{ $json[\"Jim2 JobID\"] }}/stock?include=comments",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        864,
+        -176
+      ],
+      "id": "07b4fb70-d8f9-4f5d-8f43-14672ad506a1",
+      "name": "Get Jim2 Job Stock Lines",
+      "credentials": {
+        "oAuth2Api": {
+          "name": "BAR001:Baresque Jim2 (OAuth2 client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -32,
+        -80
+      ],
+      "id": "6e0ecec9-0f11-4060-9ecb-b3858d18e15e",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "26a642cd-938c-471d-ae14-ca221e84d160",
+              "name": "Jim2 JobID",
+              "value": "={{ $json.jim2Id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        -80
+      ],
+      "id": "ed6024ad-a4f8-4683-97c3-a629458661e6",
+      "name": "Set Job ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the stringified 'data' field from the input\nconst rawDataString = $input.first().json.data;\n\n// 2. Parse that string back into a real JavaScript object\nconst parsedData = JSON.parse(rawDataString);\n\n// 3. n8n works best when we return an array of items. \n// We reach into the nested 'data' array from your source.\nreturn parsedData.data.map(item => {\n  return {\n    id: item.id,\n    type: item.type,\n    ...item.attributes // This flattens the attributes so qty, stockCode, etc., are at the top level\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        -176
+      ],
+      "id": "3b0f52c5-d873-4506-93b9-c771d917db11",
+      "name": "Parse Stock Lines"
+    },
+    {
+      "parameters": {
+        "jsCode": "let grandTotal = 0;\n\n// 1. Loop through all items\nfor (const item of $input.all()) {\n  const qty = item.json.qty || 0;\n  const price = item.json.unitPriceTF || 0;\n  \n  grandTotal += (qty * price);\n}\n\n// 2. Round to 2 decimal places\n// We multiply by 100, round, then divide by 100 to keep it as a Number type\nconst roundedTotal = Math.round(grandTotal * 100) / 100;\n\nreturn {\n  total: roundedTotal,\n  itemCount: $input.all().length\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        -176
+      ],
+      "id": "62983525-9fdc-428c-b9bc-40ed6299b18e",
+      "name": "Sum Line Totals"
+    },
+    {
+      "parameters": {
+        "content": "## Get Jim2 Job total\nSums qty x unitPriceTF over the job stock lines, rounded to 2 dp. Read only.",
+        "height": 160,
+        "width": 380,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -40
+      ],
+      "id": "32337b89-5440-42cd-ace4-c07014be4e6a",
+      "name": "Note 1: Get Jim2 Job total"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Set Job ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Job ID": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Job Stock Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Job Stock Lines": {
+      "main": [
+        [
+          {
+            "node": "Parse Stock Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Stock Lines": {
+      "main": [
+        [
+          {
+            "node": "Sum Line Totals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sum Line Totals": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

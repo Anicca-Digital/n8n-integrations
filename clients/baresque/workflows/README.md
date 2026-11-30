@@ -1,0 +1,60 @@
+# Baresque v2 workflows (batch 1: Jim2 quote and job sync, tidy)
+
+Status: **validated, not run.** Nothing here has been imported or executed on the instance. All files ship `"active": false`.
+Originals are untouched in `../existing/`. Findings behind every change: `../EXISTING_BUILD_FINDINGS.md`.
+
+## Import order (n8n: Workflows > Import from file, or paste the JSON onto an empty canvas)
+Import onto an **empty** canvas each time. Importing onto a canvas with nodes appends and suffixes names.
+1. `baresque__jim2-quote-details__v2.json`
+2. `baresque__jim2-job-details__v2.json`
+3. `baresque__jim2-job-total__v2.json`
+4. `baresque__jim2-quote-owner-from-comments__v2.json`
+5. `baresque__hs-convert-quote-to-job-deal__v2.json`
+6. `baresque__jim2-quote-sync-worker__v2.json`
+7. `baresque__jim2-job-sync-worker__v2.json`
+8. `baresque__jim2-quote-sync-dispatcher__v2.json`
+9. `baresque__jim2-job-sync-dispatcher__v2.json`
+
+All names end in `(v2)`, so they sit next to the live workflows without clashing.
+
+## Manual steps after import
+1. **Jim2 credential.** Create one n8n credential (type *OAuth2 API*): grant type *Client Credentials*, access token URL `https://baresque.jim2.cloud:28443/Jim_bg/token`, scope `view`, authentication *Body*. Name it `BAR001:Baresque Jim2 (OAuth2 client credentials)` or pick yours on each Jim2 node (the 4 helper `Get Jim2 ...` nodes and the 2 dispatchers' `Get Jim2 Quotes` / `Get Jim2 Jobs`). Client id and secret come from Jim2 (rotate the old secret first: it was in plaintext in the old token workflows).
+2. **HubSpot credential.** Nodes use `BAR001:Baresque Prod HubSpot (App Token)`. Open each HubSpot node and confirm no "not connected" warning remains.
+3. **Sub-workflow pickers.** Each Execute Workflow node that calls a v2 workflow shows `PICK_AFTER_IMPORT`. Pick the matching `(v2)` workflow:
+   - Quote worker: `Get Jim2 Quote`, `Get Quote Comments and BD`.
+   - Job worker: `Get Jim2 Job`, `Sync Quote to HubSpot (creates the deal)`, `Convert Quote Deal to Job Deal`, `Get Jim2 Job Total`.
+   - Dispatchers: `Sync Quote to HubSpot`, `Sync Job to HubSpot`.
+   - `Find or Create HubSpot Company` and `Match Contact on Jim2 Company Card` call the **existing live** helpers (IDs kept). Leave them.
+4. **Error workflow.** Settings > Error Workflow = the existing shared error handler, on **every** one of the 9 workflows.
+5. **Data tables.** The dispatchers use the existing tables `Jim2 HubSpot Quote Sync Trackng` and `Jim2 to HS Job Sync Tracking`, and the worker's `Midnight Sync Tracking Errors`. Confirm each table shows after import.
+6. **Settings node** (in each dispatcher): check `accountManagerId`, `accountManagerInitials`, `modifiedSince`, `dealPipelineId`, `dealStageId`, `updateStatusProperty`. `dealStageId` is `1185288086` as confirmed; the live export used `...085`, check it is the Booked/Prospect stage you want.
+7. Publish the helpers and workers first, the dispatchers last. **Do not publish the v2 dispatchers while the live midnight triggers are still on.** Switch the live ones off on cutover day.
+
+## What changed (and what did not)
+Same: nightly at midnight Sydney, same Jim2 filters (account manager 25028, quotes changed since 2026-05-01, `Current` jobs), same deal creation fields, same owner and amount rules, same HubSpot properties, same tracking tables, same live company and contact helpers.
+
+Changed on purpose (all listed so you can veto):
+| # | Change | Why |
+|---|---|---|
+| 1 | Jim2 secrets removed from workflows; auth by n8n credential. Read token workflow and write/training token workflows are not used | Plaintext secret in 4 workflows; sync never writes to Jim2 |
+| 2 | Scratch data-table rows used as variables are gone (`Associated_Company_Jim2_ID`, `Associated_Jim2_Quote_ID`) | Shared row = race risk; same values passed directly |
+| 3 | Quote dispatcher rewritten: the old "already synced?" lookup filtered on a missing column and could never match, so every quote was resynced and the status branch never ran | Intended logic: sync every in-scope quote (worker is safe to re-run), then copy status when it differs |
+| 4 | **New write:** the dispatcher copies Jim2 status to the deal text property `jim2_quote_status` when it changed (switch: `updateStatusProperty` in Settings) | This was the old design's intent but it never ran. Set to `false` to keep today's behaviour exactly |
+| 5 | Job dispatcher: the skip test was inverted. Now a job is skipped only when logged SYNC_SUCCESS **and** Jim2 status FINISH. Failed or open jobs retry | Old logic skipped failed jobs forever and resynced successful ones |
+| 6 | Job worker: jobs with **no quote number** return `NO_SYNC / NO_QUOTE_NUMBER` instead of running a search with an empty value that errored and could create a deal with no quote id | Old path was broken |
+| 7 | Job worker: owner check no longer throws when the quote deal has just been created (`results?.[0]`) | Old check failed on brand-new quote deals, marking the job ERROR |
+| 8 | Stage and pipeline IDs come from `Settings`, not hardcoded in the workers | One place to change; stage now `1185288086` |
+| 9 | Dead nodes removed: filters that passed everything (`278520`, `144958`, `274999`), empty IFs, orphan nodes, manual test branches, hardcoded test job `144504` | Cleanup |
+| 10 | Company id read from the quote no longer crashes when the quote has no `ship` card; clear error when it has no customer | Robustness |
+| 11 | Execute Workflow `mode: each` replaced by a one-at-a-time loop | Deprecated, hangs on multiple items in recent n8n |
+| 12 | Jim2 calls retry (reads only); HubSpot creates never retry | House rules |
+
+Not done in this batch (still live and untouched): `Create HubSpot Company`, `Create HubSpot Contact`, `Find HubSpot Company`, `Data - Associate Contacts to single Company`, the Jim2 card detail helpers and the old read token workflow. They use shared counter and scratch tables and still call the old token workflow, so they need their own careful pass. Also not done: email logging, the HubSpot to Jim2 creation flow (leave off), manual data fixes.
+
+## Test plan (run from the trigger, in a copy, one known quote and job)
+1. Each helper standalone: pin one input item on `Start` (`jim2Id` = a known quote or job number; owner helper `Jim2 Quote ID`) and run. Confirm the output matches the old helper for the same id.
+2. Quote worker standalone: pin `{ "Jim2 Quote ID": <known quote>, "Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288086" }`. Run twice. Expect one deal, not two (second run returns `NO_SYNC / DEAL_EXISTS` or fills a blank amount).
+3. Job worker standalone: pin `{ "Jim2 Job ID": <known job>, "Jim2 Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288086" }`. Check job id, status, total and deal name `Company - Quote / Job`. Also try a job with no quote number (expect `NO_SYNC`).
+4. Dispatchers: manual run with `modifiedSince` set to yesterday so only a few records run. Check the log tables (one row per record, statuses sensible), and that a deliberately failing record is logged ERROR while the rest finish.
+5. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
+6. Only then switch the live midnight triggers off and publish the v2 dispatchers.

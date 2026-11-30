@@ -1,0 +1,84 @@
+{
+  "name": "BAR001:Baresque | SUB | Get Jim2 Job details (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "afd82369-fa65-4a80-8cbd-9f18f81b4613",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        912,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs/{{ $('Start').item.json.jim2Id }}/?include=comments",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1344,
+        176
+      ],
+      "id": "12b5e3a3-87cd-4da6-bdea-09c30b3ce51f",
+      "name": "Get Jim2 Job",
+      "credentials": {
+        "oAuth2Api": {
+          "name": "BAR001:Baresque Jim2 (OAuth2 client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "content": "## Get Jim2 Job details\nReturns the raw job response (a JSON string in `data`). The caller parses it. Read only.",
+        "height": 160,
+        "width": 380,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -40
+      ],
+      "id": "c5c9b21f-52f5-4640-8c14-0e1a633293d5",
+      "name": "Note 1: Get Jim2 Job details"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

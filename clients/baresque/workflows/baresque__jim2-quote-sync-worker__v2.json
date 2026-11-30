@@ -1,0 +1,1770 @@
+{
+  "name": "BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "1bd258b4-32df-45ff-8bb7-e1a40d7ef1b4",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        144,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d21b5fc4-d713-4940-a7ad-ee67cf99e4ca",
+              "leftValue": "={{ $('Find Deal by Quote ID').first().json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        832
+      ],
+      "id": "027dc543-c0db-4476-983d-a652a0d9c0a1",
+      "name": "Deal does not exist yet?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_id\",\n          \"operator\": \"EQ\",\n          \"value\": {{ $('Get Quote Jim2 Company IDs').first().json.customer_id }}\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"name\", \"jim2_id\", \"domain\" ],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2176,
+        640
+      ],
+      "id": "b103d79d-8c1c-4ad4-996a-fd2e8bafab6a",
+      "name": "Find Company by Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_quote_id\",\n          \"operator\": \"EQ\",\n          \"value\": {{ $('Start').item.json['Jim2 Quote ID'] }}\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"jim2_id\", \"hubspot_owner_id\", \"amount\" ],\n  \"limit\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        832
+      ],
+      "id": "2f0b4b11-6e8a-4f9d-a164-1674377cf599",
+      "name": "Find Deal by Quote ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "stage": "={{ $('Start').item.json['Deal Stage ID'] }}",
+        "additionalFields": {
+          "amount": "={{ $('Get Jim2 Quote').item.json.return_json.data.attributes.totalTF }}",
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_quote_id",
+                "value": "={{ $('Start').item.json['Jim2 Quote ID'] }}"
+              },
+              {
+                "property": "jim2_object_to_create",
+                "value": "Quote"
+              },
+              {
+                "property": "jim2_quote_status",
+                "value": "={{ $('Get Jim2 Quote').item.json.return_json.data.attributes.Status }}"
+              },
+              {
+                "property": "jim2_quote_comments",
+                "value": "={{ $json.combined_text }}"
+              },
+              {
+                "property": "jim2_quote_bd",
+                "value": "={{ $json.bd_names }}"
+              },
+              {
+                "property": "jim2_account_manager",
+                "value": "={{ $json[\"Account Manager\"] }}"
+              }
+            ]
+          },
+          "dealName": "={{ $('Find Company by Jim2 ID').item.json.results[0].properties.name }} - {{ $('Start').item.json['Jim2 Quote ID'] }}",
+          "pipeline": "={{ $('Start').item.json['Deal Pipeline ID'] }}"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        3296,
+        496
+      ],
+      "id": "b22c38bc-72fc-438d-9df4-1ab1ac1fccd9",
+      "name": "Create Deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reads the customer / from / ship card ids from the quote just fetched.\nconst rel = $('Get Jim2 Quote').first().json.return_json.data.relationships;\nconst customer_id = rel?.customer?.data?.id;\nif (!customer_id) throw new Error('Jim2 quote has no customer card, cannot find or create the HubSpot company');\nreturn [{\n  customer_id,\n  from_id: rel?.from?.data?.id ?? null,\n  ship_id: rel?.ship?.data?.id ?? null\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        640
+      ],
+      "id": "7ac5b2b5-5d22-4d42-9bab-838bb7331300",
+      "name": "Get Quote Jim2 Company IDs"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1728,
+        640
+      ],
+      "id": "88b7f9aa-55fa-4215-bb6d-6f9756ace8f4",
+      "name": "Wait 10s for HubSpot search index",
+      "webhookId": "9181c114-2021-48b6-9175-98e301fcadc0",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/deals/{{ $json.dealId }}/associations/companies/{{ $('Find Company by Jim2 ID').item.json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=[\n  {\n    \"associationCategory\": \"HUBSPOT_DEFINED\",\n    \"associationTypeId\": 5\n  }\n]",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3600,
+        416
+      ],
+      "id": "ac71cb56-02e0-4a22-a0cf-d9d4f3886d98",
+      "name": "Associate Deal with Company",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "O6KAnrHWmeiU95nK",
+          "mode": "list",
+          "cachedResultName": "Midnight Sync Tracking Errors",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/O6KAnrHWmeiU95nK"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2_Quote_ID": "={{ $('Start').item.json['Jim2 Quote ID'] }}",
+            "Error": "={{ $json.error.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Jim2_Quote_ID",
+              "displayName": "Jim2_Quote_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Error",
+              "displayName": "Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        736
+      ],
+      "id": "121e0c53-bc44-4128-939c-d79e1d85997e",
+      "name": "Log company lookup error"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PICK_AFTER_IMPORT",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Quote details (v2)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        832
+      ],
+      "id": "ac955919-49f6-49d5-b901-fe38d496cee2",
+      "name": "Get Jim2 Quote"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "fg9pEC8k7f7WTcFG",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Create HubSpot Company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 ID": "={{ $json.customer_id }}"
+          },
+          "matchingColumns": [
+            "Jim2 ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 ID",
+              "displayName": "Jim2 ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1504,
+        640
+      ],
+      "id": "90404847-b5ef-4d16-9b38-a318e64368b9",
+      "name": "Find or Create HubSpot Company",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PICK_AFTER_IMPORT",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Quote Owner from Quote Comments (v2)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2832,
+        544
+      ],
+      "id": "c091e1f0-3bb3-4eb9-ae4f-8e1879f2e1fe",
+      "name": "Get Quote Comments and BD",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "99a9e1f7-fd53-4452-8365-dd679d82e446",
+              "leftValue": "={{ $('Find Deal by Quote ID').item.json.results[0].properties.hubspot_owner_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1280,
+        992
+      ],
+      "id": "1db8ca68-0518-4591-a17c-33e0efc36311",
+      "name": "Existing deal has an owner?"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $('Find Deal by Quote ID').item.json.results[0].id }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_account_manager",
+                "value": "={{ $('Start').item.json[\"Account Manager\"] }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        1216
+      ],
+      "id": "cc97d656-e8ad-46a9-a40c-90480e88a1d3",
+      "name": "Set Deal Account Manager",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "SYNC_SUCCESS",
+              "type": "string"
+            },
+            {
+              "id": "42d4e008-9495-4a13-aa91-595eda9a5a33",
+              "name": "resultSubStatus",
+              "value": "DEAL_UPDATE",
+              "type": "string"
+            },
+            {
+              "id": "8f88e3ce-8830-46e9-b0a1-35021c27f13d",
+              "name": "resultDescription",
+              "value": "=Status: Updated HubSpot Deal - Jim2 ID  {{ $('Start').item.json['Jim2 Quote ID'] }}. Set Deal Owner.",
+              "type": "string"
+            },
+            {
+              "id": "b80402e5-253f-4392-9d71-357d58770130",
+              "name": "id",
+              "value": "={{ $('Find Deal by Quote ID').item.json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1936,
+        1216
+      ],
+      "id": "cdb380a7-f28e-4cb4-b6c6-9d2463273c5e",
+      "name": "Result: owner set"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "073f3024-36ca-4bea-b27a-dfc294b8e100",
+              "leftValue": "={{ $('Find Company by Jim2 ID').first().json.total }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2400,
+        544
+      ],
+      "id": "201a082e-06e7-42c5-99b5-b02b16840db9",
+      "name": "HubSpot company found?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "398c80e4-892a-4dba-ad6e-a78067dfa977",
+              "leftValue": "={{ $('Start').item.json[\"Account Manager\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2608,
+        448
+      ],
+      "id": "806d5b80-e94b-4f5c-9683-85b1fce1ceef",
+      "name": "Account manager supplied?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2f4d94e-69b8-445c-8a28-5c5d887813d5",
+              "name": "Account Manager",
+              "value": "={{ $('Start').item.json[\"Account Manager\"] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2832,
+        352
+      ],
+      "id": "01412811-5a16-4780-bec1-2776eef15ae9",
+      "name": "Use supplied account manager"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3040,
+        400
+      ],
+      "id": "189295ed-e6ad-4eb4-87ec-7cc455982379",
+      "name": "Merge owner info"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/deals/{{ $('Create Deal').item.json.dealId }}/associations/contacts/{{ $json.hs_contact_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=[\n  {\n    \"associationCategory\": \"HUBSPOT_DEFINED\",\n    \"associationTypeId\": 3\n  }\n]",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        5312,
+        304
+      ],
+      "id": "96652e9d-f637-4767-8d53-59705f0e9e42",
+      "name": "Associate Deal with Contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultError",
+              "value": "=Error: Unable to create HubSpot Deal - Jim2 ID {{ $json.results[0].properties.jim2_id }}",
+              "type": "string"
+            },
+            {
+              "id": "407a35cd-4ee5-48fc-9c47-93fb53063549",
+              "name": "resultSuccess",
+              "value": "false",
+              "type": "string"
+            },
+            {
+              "id": "0ee35dc6-3bbd-4866-8770-499e36d73f77",
+              "name": "resultDescription",
+              "value": "=Error: Unable to create HubSpot Deal - Jim2 ID {{ $json.results[0].properties.jim2_id }}",
+              "type": "string"
+            },
+            {
+              "id": "95c50826-4cfd-429e-8d08-46ab62077767",
+              "name": "resultStatus",
+              "value": "NO_SYNC",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3600,
+        608
+      ],
+      "id": "616ce56c-a592-4927-aae8-4820098e125c",
+      "name": "Result error: deal not created"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultError",
+              "value": "=Error: Unable to create HubSpot Deal - Jim2 ID {{ $json.results[0].properties.jim2_id }}",
+              "type": "string"
+            },
+            {
+              "id": "407a35cd-4ee5-48fc-9c47-93fb53063549",
+              "name": "resultSuccess",
+              "value": "false",
+              "type": "string"
+            },
+            {
+              "id": "0ee35dc6-3bbd-4866-8770-499e36d73f77",
+              "name": "resultDescription",
+              "value": "=Error: Unable to attach Company to HubSpot Deal - Jim2 ID {{ $json.results[0].properties.jim2_id }}",
+              "type": "string"
+            },
+            {
+              "id": "95c50826-4cfd-429e-8d08-46ab62077767",
+              "name": "resultStatus",
+              "value": "NO_SYNC",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3936,
+        592
+      ],
+      "id": "556f5489-e1bb-43e3-a923-03b843986f43",
+      "name": "Result error: company not attached"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultError",
+              "value": "=Error: Unable to create HubSpot Deal - Jim2 ID {{ $json.results[0].properties.jim2_id }}",
+              "type": "string"
+            },
+            {
+              "id": "407a35cd-4ee5-48fc-9c47-93fb53063549",
+              "name": "resultSuccess",
+              "value": "false",
+              "type": "string"
+            },
+            {
+              "id": "0ee35dc6-3bbd-4866-8770-499e36d73f77",
+              "name": "resultDescription",
+              "value": "=Error: Unable to attach Contacts to HubSpot Deal - Jim2 ID {{ $json.results[0].properties.jim2_id }}",
+              "type": "string"
+            },
+            {
+              "id": "95c50826-4cfd-429e-8d08-46ab62077767",
+              "name": "resultStatus",
+              "value": "SYNC_ERROR",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5696,
+        224
+      ],
+      "id": "be86f72c-13ed-4b9f-a686-4c0378433499",
+      "name": "Result error: contact not attached"
+    },
+    {
+      "parameters": {
+        "content": "## Assoicate Deal with Company",
+        "height": 736,
+        "width": 672
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3472,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "4abe8c16-5908-4ec5-a593-688a5757230b",
+      "name": "Note 1: Assoicate Deal with Company"
+    },
+    {
+      "parameters": {
+        "content": "## Associate Deal with Contacts",
+        "height": 736,
+        "width": 1344
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4176,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "74a43f98-05b5-4e7e-8cfb-238d66747eab",
+      "name": "Note 2: Associate Deal with Contacts"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "74395d98-24d2-444a-91e2-39d8d75b0247",
+              "leftValue": "={{ $('Start').item.json[\"Associated Contact Email\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4272,
+        400
+      ],
+      "id": "9efb28df-217b-43e7-9c60-ecb80b99126f",
+      "name": "Contact email supplied?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "SYNC_SUCCESS",
+              "type": "string"
+            },
+            {
+              "id": "b523ab00-1533-4bf0-afd6-e0a961a20087",
+              "name": "Deal ID",
+              "value": "={{ $('Create Deal').item.json.dealId }}",
+              "type": "number"
+            },
+            {
+              "id": "1ddc5b10-5256-4f86-899b-cc9f58e626e8",
+              "name": "id",
+              "value": "={{ $('Create Deal').item.json.dealId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5936,
+        544
+      ],
+      "id": "62756bb5-a206-4b2c-b2d4-af512724b09e",
+      "name": "Result: deal created"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "operation": "search",
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "email|string",
+                    "value": "={{ $('Start').item.json[\"Associated Contact Email\"] }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        4480,
+        384
+      ],
+      "id": "37b9179e-e8b4-4b27-a699-072b0a988d16",
+      "name": "Search HubSpot contact by email",
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Return Success state",
+        "height": 736,
+        "width": 992
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        5552,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "a04bffe2-0636-47b7-8ec4-85e9927acd1b",
+      "name": "Note 3: Return Success state"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "be1240d1-8ac6-475f-bd62-7a2c8b9942af",
+              "leftValue": "={{ $('Find Deal by Quote ID').item.json.results[0].properties.amount }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1520,
+        928
+      ],
+      "id": "177b6f38-1c09-47f8-a223-f7bfced1cb01",
+      "name": "Existing deal amount is blank?"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.results[0].id }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "amount": "={{ $('Get Jim2 Quote').item.json.return_json.data.attributes.totalTF }}"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        832
+      ],
+      "id": "2845cb18-7868-4235-846a-41120814b45a",
+      "name": "Set Deal Amount",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "NO_SYNC",
+              "type": "string"
+            },
+            {
+              "id": "42d4e008-9495-4a13-aa91-595eda9a5a33",
+              "name": "resultSubStatus",
+              "value": "DEAL_EXISTS",
+              "type": "string"
+            },
+            {
+              "id": "8f88e3ce-8830-46e9-b0a1-35021c27f13d",
+              "name": "resultDescription",
+              "value": "=Status: Unable to create HubSpot Deal - Jim2 ID  {{ $('Start').item.json['Jim2 Quote ID'] }}. Deal already exists.",
+              "type": "string"
+            },
+            {
+              "id": "f457ab59-78c7-4b25-9793-3979e9437791",
+              "name": "id",
+              "value": "={{ $('Find Deal by Quote ID').item.json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1728,
+        1040
+      ],
+      "id": "8dc34ff5-35b9-4adc-bccf-22b8b618d429",
+      "name": "Result: deal exists, no change"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "SYNC_SUCCESS",
+              "type": "string"
+            },
+            {
+              "id": "42d4e008-9495-4a13-aa91-595eda9a5a33",
+              "name": "resultSubStatus",
+              "value": "DEAL_UPDATE",
+              "type": "string"
+            },
+            {
+              "id": "8f88e3ce-8830-46e9-b0a1-35021c27f13d",
+              "name": "resultDescription",
+              "value": "=Status: Updated HubSpot Deal - Jim2 ID  {{ $('Start').item.json['Jim2 Quote ID'] }}. Set Deal Amount.",
+              "type": "string"
+            },
+            {
+              "id": "b80402e5-253f-4392-9d71-357d58770130",
+              "name": "id",
+              "value": "={{ $('Find Deal by Quote ID').item.json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1952,
+        832
+      ],
+      "id": "47aa592d-e77f-4447-9d68-4d3c18a5f167",
+      "name": "Result: amount set"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9750c735-a6b7-4306-907f-bbb144dc5682",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4688,
+        384
+      ],
+      "id": "f75577e9-f26c-4d85-ae29-a901f33a9d72",
+      "name": "HubSpot contact found by email?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "yGR21ub9alhhAliG",
+          "mode": "list",
+          "cachedResultName": "SUB | Data - Associate Contacts to single Company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contact_email": "={{ $('Start').item.json[\"Associated Contact Email\"] }}",
+            "jim2_id": "={{ $('Get Quote Jim2 Company IDs').item.json.customer_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "contact_email",
+              "displayName": "contact_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "hs_company_id",
+              "displayName": "hs_company_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "jim2_id",
+              "displayName": "jim2_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        4896,
+        576
+      ],
+      "id": "1c9e0078-518c-4adf-8855-a1aadff14ad1",
+      "name": "Match Contact on Jim2 Company Card"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Start').item.json[\"Associated Contact Email\"] }}",
+        "additionalFields": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        5312,
+        672
+      ],
+      "id": "faaa2174-a645-4970-83a4-ea74e0fbebc9",
+      "name": "Create HubSpot Contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "043513a2-f50c-4a52-a235-94406051fe4c",
+              "leftValue": "={{ $json.contact_matched_and_created }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5104,
+        576
+      ],
+      "id": "e25e9b4d-792c-4176-a339-49af64e57226",
+      "name": "Contact matched on Jim2 card?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        5104,
+        304
+      ],
+      "id": "d3a00a12-4f8f-43f7-b634-2a4689647c84",
+      "name": "Merge contact ID"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3f4a0e63-6122-4b68-9c3f-4451403c4ec5",
+              "name": "hs_contact_id",
+              "value": "={{ $json.vid }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5520,
+        672
+      ],
+      "id": "8d7d20a2-e83c-4434-a7be-877d4aa57262",
+      "name": "Contact ID (new contact)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3f4a0e63-6122-4b68-9c3f-4451403c4ec5",
+              "name": "hs_contact_id",
+              "value": "={{ $json.vid }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5312,
+        512
+      ],
+      "id": "9939088a-c81d-4c10-a93e-1179365f7f81",
+      "name": "Contact ID (matched on card)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3f4a0e63-6122-4b68-9c3f-4451403c4ec5",
+              "name": "hs_contact_id",
+              "value": "={{ $json.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4880,
+        288
+      ],
+      "id": "6d161af5-b4e0-47ba-9a48-a10ebab32c38",
+      "name": "Contact ID (found by email)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a9bcb3a-91c6-450d-ac72-ebdec35bff7a",
+              "name": "jim2Id",
+              "value": "={{ $json['Jim2 Quote ID'] }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        188,
+        832
+      ],
+      "id": "cb3ae0da-25ac-442a-a538-f9107f41e0b9",
+      "name": "Prepare input: Get Jim2 Quote details"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cae2daee-4c41-4239-a5aa-195b79bacd30",
+              "name": "Jim2 Quote ID",
+              "value": "={{ $('Get Jim2 Quote').item.json.return_json.data.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2652,
+        544
+      ],
+      "id": "d7022259-6fa7-415c-9985-0f7fbeec2a8c",
+      "name": "Prepare input: Get Quote Comments"
+    },
+    {
+      "parameters": {
+        "content": "## Sync one Jim2 quote to HubSpot (v2)\nInput item: `Jim2 Quote ID`, `Account Manager`, `Deal Pipeline ID`, `Deal Stage ID`, optional `Associated Contact Email`.\nNew quote: find or create company, create ONE deal (matched on `jim2_quote_id`), associate company and contact.\nExisting deal: fill a blank amount, set account manager if the deal has no owner. Nothing else is overwritten.\nReturns `resultSuccess`, `resultStatus`, `resultSubStatus`, `resultDescription`.",
+        "height": 260,
+        "width": 560,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        -300
+      ],
+      "id": "c31a329a-245c-45d2-94bd-ea929ca1baf3",
+      "name": "Note 4: Sync one Jim2 quote to HubSpot (v2)"
+    },
+    {
+      "parameters": {
+        "content": "## Still the live helpers\n`Find or Create HubSpot Company` and `Match Contact on Jim2 Company Card` call the existing live workflows (picked from the list, untouched in this batch).",
+        "height": 140,
+        "width": 480,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        700
+      ],
+      "id": "c06eaba1-5597-4882-b547-0b13c30feb7c",
+      "name": "Note 5: Still the live helpers"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Prepare input: Get Jim2 Quote details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Quote Jim2 Company IDs": {
+      "main": [
+        [
+          {
+            "node": "Find or Create HubSpot Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare input: Get Quote Comments": {
+      "main": [
+        [
+          {
+            "node": "Get Quote Comments and BD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal does not exist yet?": {
+      "main": [
+        [
+          {
+            "node": "Get Quote Jim2 Company IDs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Existing deal has an owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existing deal has an owner?": {
+      "main": [
+        [
+          {
+            "node": "Existing deal amount is blank?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Deal Account Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot company found?": {
+      "main": [
+        [
+          {
+            "node": "Account manager supplied?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Account manager supplied?": {
+      "main": [
+        [
+          {
+            "node": "Use supplied account manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare input: Get Quote Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use supplied account manager": {
+      "main": [
+        [
+          {
+            "node": "Merge owner info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Quote Comments and BD": {
+      "main": [
+        [
+          {
+            "node": "Create Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact email supplied?": {
+      "main": [
+        [
+          {
+            "node": "Search HubSpot contact by email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: deal created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existing deal amount is blank?": {
+      "main": [
+        [
+          {
+            "node": "Set Deal Amount",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: deal exists, no change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot contact found by email?": {
+      "main": [
+        [
+          {
+            "node": "Contact ID (found by email)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Match Contact on Jim2 Company Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact matched on Jim2 card?": {
+      "main": [
+        [
+          {
+            "node": "Contact ID (matched on card)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create HubSpot Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search HubSpot contact by email": {
+      "main": [
+        [
+          {
+            "node": "HubSpot contact found by email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Deal by Quote ID": {
+      "main": [
+        [
+          {
+            "node": "Deal does not exist yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Company by Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "HubSpot company found?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log company lookup error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID (new contact)": {
+      "main": [
+        [
+          {
+            "node": "Merge contact ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID (matched on card)": {
+      "main": [
+        [
+          {
+            "node": "Merge contact ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID (found by email)": {
+      "main": [
+        [
+          {
+            "node": "Merge contact ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge owner info": {
+      "main": [
+        [
+          {
+            "node": "Create Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge contact ID": {
+      "main": [
+        [
+          {
+            "node": "Associate Deal with Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 10s for HubSpot search index": {
+      "main": [
+        [
+          {
+            "node": "Find Company by Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Quote": {
+      "main": [
+        [
+          {
+            "node": "Find Deal by Quote ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find or Create HubSpot Company": {
+      "main": [
+        [
+          {
+            "node": "Wait 10s for HubSpot search index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Deal": {
+      "main": [
+        [
+          {
+            "node": "Associate Deal with Company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result error: deal not created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Deal Amount": {
+      "main": [
+        [
+          {
+            "node": "Result: amount set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Deal Account Manager": {
+      "main": [
+        [
+          {
+            "node": "Result: owner set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Contact on Jim2 Company Card": {
+      "main": [
+        [
+          {
+            "node": "Contact matched on Jim2 card?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create HubSpot Contact": {
+      "main": [
+        [
+          {
+            "node": "Contact ID (new contact)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Associate Deal with Company": {
+      "main": [
+        [
+          {
+            "node": "Contact email supplied?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result error: company not attached",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Associate Deal with Contact": {
+      "main": [
+        [
+          {
+            "node": "Result: deal created",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result error: contact not attached",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare input: Get Jim2 Quote details": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

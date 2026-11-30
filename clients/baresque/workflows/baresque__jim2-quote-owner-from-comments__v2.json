@@ -1,0 +1,138 @@
+{
+  "name": "BAR001:Baresque | SUB | Get Quote Owner from Quote Comments (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        160
+      ],
+      "id": "1e2476d0-b5c0-4e64-bf1d-c63a41d1f7db",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes/{{ $('Start').item.json['Jim2 Quote ID'] }}/comments",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        672,
+        160
+      ],
+      "id": "1162d55b-830d-4be9-9e5f-6de41e1c204c",
+      "name": "Get Jim2 Quote Comments",
+      "credentials": {
+        "oAuth2Api": {
+          "name": "BAR001:Baresque Jim2 (OAuth2 client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "var return_json = [];\n\nfor (const item of $input.all()) {\n  // We use spread syntax (...) to push if you have multiple inputs, \n  // or simple assignment if you just have one input.\n  const parsed = JSON.parse(item.json.data).data;\n  return_json = parsed; \n}\n\nreturn return_json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        160
+      ],
+      "id": "0c25da54-0c7c-4dea-ae91-8391f78936c6",
+      "name": "Parse Comments"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get all input items\nconst items = $input.all();\n\n// 2. Prepare variables\nlet allCommentsText = [];\nlet foundNames = new Set(); // Using a 'Set' automatically removes duplicates\nconst regex = /BD\\s*=\\s*([^\\r\\n]+)/i;\n\n// 3. Loop through every comment item\nfor (const item of items) {\n  const comment = item.json.attributes?.comment || \"\";\n\n  if (comment.trim() !== \"\") {\n    // A. Add to the master string list\n    allCommentsText.push(comment);\n\n    // B. Check for \"BD = [Name]\"\n    const match = comment.match(regex);\n    if (match && match[1]) {\n      // Add the name to our list (e.g. \"John Doe\")\n      foundNames.add(match[1].trim());\n    }\n  }\n}\n\n// 4. Return the combined result as a SINGLE item\nreturn [\n  {\n    json: {\n      // Join all comments with a double newline for readability\n      combined_text: allCommentsText.join(\"\\n\\n\"),\n      \n      // Convert the Set of names back to a comma-separated string\n      // (e.g., \"John Doe\" or \"John Doe, Jane Smith\")\n      bd_names: Array.from(foundNames).join(\", \") || null\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        160
+      ],
+      "id": "9794258f-8918-462a-baa7-579568693aad",
+      "name": "Combine Comments and BD Name"
+    },
+    {
+      "parameters": {
+        "content": "## Quote comments to text and BD name\nReturns `combined_text` (all comments) and `bd_names` (the `BD = Name` lines). Read only.",
+        "height": 160,
+        "width": 380,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -40
+      ],
+      "id": "a2646c84-3cc8-4fc5-93a7-d6058de9de21",
+      "name": "Note 1: Quote comments to text and BD name"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Quote Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Quote Comments": {
+      "main": [
+        [
+          {
+            "node": "Parse Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Comments": {
+      "main": [
+        [
+          {
+            "node": "Combine Comments and BD Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Comments and BD Name": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 60
+  },
+  "pinData": {}
+}

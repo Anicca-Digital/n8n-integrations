@@ -1,0 +1,108 @@
+{
+  "name": "BAR001:Baresque | SUB | Get Jim2 Quote details (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "ae93ef10-b7db-4e60-802e-8e568db24744",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        1952,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes/{{ $('Start').item.json.jim2Id }}?include=comments",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2400,
+        432
+      ],
+      "id": "c1fde5ab-ec33-4f60-adaf-aed4ae40a641",
+      "name": "Get Jim2 Quote",
+      "credentials": {
+        "oAuth2Api": {
+          "name": "BAR001:Baresque Jim2 (OAuth2 client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "var return_json;\n\nfor (const item of $input.all()) {\n  return_json = JSON.parse(item.json.data);\n}\n\nreturn [{\n  return_json\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2624,
+        432
+      ],
+      "id": "8f00a912-dae9-4423-88c6-e265fd2c5a58",
+      "name": "Parse Quote JSON"
+    },
+    {
+      "parameters": {
+        "content": "## Get Jim2 Quote details\nReturns the quote (with comments) as `return_json`. Read only. Uses the Jim2 OAuth2 credential.",
+        "height": 160,
+        "width": 380,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -40
+      ],
+      "id": "13f8bd35-5933-4acc-8b47-3648414e5a88",
+      "name": "Note 1: Get Jim2 Quote details"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Quote": {
+      "main": [
+        [
+          {
+            "node": "Parse Quote JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

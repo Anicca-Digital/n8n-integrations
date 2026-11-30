@@ -1,0 +1,861 @@
+{
+  "name": "BAR001:Baresque | TRIGGER | Sync Jim2 Quotes to HubSpot (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 0,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        160
+      ],
+      "id": "4862d54f-a15e-4d0a-8df1-933bccc9e6f8",
+      "name": "Schedule: midnight Sydney"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "90dedc4f-8f34-410a-a311-38bab32eaee4",
+      "name": "Manual run"
+    },
+    {
+      "parameters": {
+        "jsCode": "// All environment-specific values live here. Everything downstream reads them from this node.\nreturn [{ json: {\n  accountManagerId: 25028,               // Jim2 account manager id. Same filter as the live sync (one person). Change or remove for migration.\n  accountManagerInitials: 'CHEV.JACK',   // written to the deal's jim2_account_manager. Same as the live sync.\n  modifiedSince: '2026-05-01T00:00:00',  // only Jim2 records changed after this. Same as the live sync. Move back for migration.\n  dealPipelineId: '805555820',           // HubSpot Sales Pipeline (confirmed 30 Nov, portal 21306972)\n  dealStageId: '1185288086',             // CONFIRMED 30 Nov. NOTE: the live export used 1185288085. Check once in HubSpot.\n  updateStatusProperty: true             // quote dispatcher only: copy the Jim2 status into the deal's jim2_quote_status text property when it changes\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        80
+      ],
+      "id": "af0c9782-df0b-46d1-bf5e-582b14a32a29",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes?filter[accountManager.id][-eq]={{ $json.accountManagerId }}&filter[isActive]=T&filter[lastModified][-gt]={{ $json.modifiedSince }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        480,
+        80
+      ],
+      "id": "0b6e7b8c-930d-4834-894e-9e1c4f9eaff2",
+      "name": "Get Jim2 Quotes",
+      "credentials": {
+        "oAuth2Api": {
+          "name": "BAR001:Baresque Jim2 (OAuth2 client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Jim2 returns the JSON:API body as text in `data`. Turn each record into its own item.\nconst out = [];\nfor (const item of $input.all()) {\n  const body = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n  for (const rec of (body.data || [])) out.push({ json: rec });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        80
+      ],
+      "id": "ff57d2e4-6eb3-4757-a889-195872817608",
+      "name": "Parse Quotes"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        960,
+        80
+      ],
+      "id": "50673345-f968-4efc-b9d6-6278c2d05624",
+      "name": "Loop Over Quotes"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "QuoteID": "={{ $json.id }}",
+            "syncStatus": "STARTED"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        80
+      ],
+      "id": "2d0aec46-471f-4844-a5e0-5eaa2c832adc",
+      "name": "Log Quote Started"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3076dbf4-6127-4366-9a67-e905c8bbc55a",
+              "name": "Jim2 Quote ID",
+              "value": "={{ parseInt($('Loop Over Quotes').item.json.id) }}",
+              "type": "number"
+            },
+            {
+              "id": "d4520efd-cf46-4c88-baf3-12f3dabb1983",
+              "name": "Account Manager",
+              "value": "={{ $('Settings').first().json.accountManagerInitials }}",
+              "type": "string"
+            },
+            {
+              "id": "c5ae1246-cfa1-4bff-997a-867ac49774e8",
+              "name": "Deal Pipeline ID",
+              "value": "={{ $('Settings').first().json.dealPipelineId }}",
+              "type": "string"
+            },
+            {
+              "id": "74d8bc64-3e67-4e21-9d87-4790e4eabbb5",
+              "name": "Deal Stage ID",
+              "value": "={{ $('Settings').first().json.dealStageId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        80
+      ],
+      "id": "847b24d6-3221-4c50-a81b-3403779483db",
+      "name": "Prepare input: Sync Quote"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PICK_AFTER_IMPORT",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal (v2)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1680,
+        80
+      ],
+      "id": "3c8e5ceb-a985-4e8f-99c5-fdb1b52c3044",
+      "name": "Sync Quote to HubSpot",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Quotes').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "={{ $json.resultStatus }}",
+            "syncSubStatus": "={{ $json.resultSubStatus ?? '' }}",
+            "syncNotes": "={{ $json.resultDescription ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        0
+      ],
+      "id": "2ddc746f-f7fe-4643-ba8d-3a6ac8b75a65",
+      "name": "Write Quote Result"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Quotes').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "ERROR",
+            "syncNotes": "={{ String($json.error?.message ?? $json.error ?? 'Unknown error') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        240
+      ],
+      "id": "9439ca7a-dfed-4613-b8e9-85938bb014b8",
+      "name": "Write Quote Error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9b7b3509-9c38-4dd9-a710-79f1dc539452",
+              "leftValue": "={{ String($('Settings').first().json.updateStatusProperty) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2160,
+        0
+      ],
+      "id": "75cc7d97-32d9-4ad3-99cc-3fdf612467ec",
+      "name": "Copy status to deal enabled?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'jim2_quote_id', operator: 'EQ', value: String($('Loop Over Quotes').item.json.id) }] }], properties: ['jim2_quote_status'], limit: 1 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2400,
+        0
+      ],
+      "id": "3db8ba0a-9a23-410b-a39a-5b5dabf2aebf",
+      "name": "Find Deal for Status Check",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5b5c2fb3-db18-4c26-99c1-15ee014335e3",
+              "leftValue": "={{ String(($('Find Deal for Status Check').first().json.total ?? 0) >= 1 && $('Find Deal for Status Check').first().json.results?.[0]?.properties?.jim2_quote_status !== $('Loop Over Quotes').item.json.attributes.Status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2640,
+        0
+      ],
+      "id": "3211ddf4-3a84-401a-817d-1ea32fbb36cd",
+      "name": "Jim2 status differs from deal?"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/v3/objects/deals/{{ $('Find Deal for Status Check').first().json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ properties: { jim2_quote_status: $('Loop Over Quotes').item.json.attributes.Status } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2880,
+        0
+      ],
+      "id": "9539a3e6-bad3-4436-9ed0-d5583acc9b39",
+      "name": "Update Deal Status Property",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1JOiHTbDtfbQtgu9",
+          "mode": "list",
+          "cachedResultName": "Jim2 HubSpot Quote Sync Trackng",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/1JOiHTbDtfbQtgu9"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "QuoteID",
+              "keyValue": "={{ $('Loop Over Quotes').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncStatus": "SYNC_UPDATE",
+            "syncNotes": "=Updated Quote Status to {{ $('Loop Over Quotes').item.json.attributes.Status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "QuoteID",
+              "displayName": "QuoteID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncStatus",
+              "displayName": "syncStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncSubStatus",
+              "displayName": "syncSubStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "syncNotes",
+              "displayName": "syncNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3120,
+        0
+      ],
+      "id": "70ac616c-8c68-42e5-b855-c455b0f75dd3",
+      "name": "Log Status Update"
+    },
+    {
+      "parameters": {
+        "content": "## Setup checklist (do once after import)\n1. Connect credentials: HubSpot app token on the HTTP nodes, Jim2 OAuth2 on `Get Jim2 Quotes`.\n2. In `Sync Quote to HubSpot` pick the v2 worker workflow.\n3. Set Settings > Error Workflow to the shared error handler.\n4. Check the values in `Settings`, then Publish.\nOne quote at a time: everything after `Loop Over Quotes` runs once per quote.",
+        "height": 240,
+        "width": 520,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ],
+      "id": "e6de6d0c-9508-488e-b510-d8c3429728ef",
+      "name": "Note 1: Setup checklist (do once after import)"
+    },
+    {
+      "parameters": {
+        "content": "## Per quote (fan-out)\nLog STARTED, run the worker, write the result row. A failed worker is logged as ERROR and the loop carries on. The status copy step only touches the text property `jim2_quote_status`.",
+        "height": 160,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        -260
+      ],
+      "id": "30c17b6e-3f98-4313-92bc-69e56a842208",
+      "name": "Note 2: Per quote (fan-out)"
+    }
+  ],
+  "connections": {
+    "Schedule: midnight Sydney": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Quotes": {
+      "main": [
+        [
+          {
+            "node": "Parse Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Quotes": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Quotes": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Log Quote Started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Quote Started": {
+      "main": [
+        [
+          {
+            "node": "Prepare input: Sync Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare input: Sync Quote": {
+      "main": [
+        [
+          {
+            "node": "Sync Quote to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Quote to HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Write Quote Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Quote Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Quote Result": {
+      "main": [
+        [
+          {
+            "node": "Copy status to deal enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Quote Error": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy status to deal enabled?": {
+      "main": [
+        [
+          {
+            "node": "Find Deal for Status Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Deal for Status Check": {
+      "main": [
+        [
+          {
+            "node": "Jim2 status differs from deal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jim2 status differs from deal?": {
+      "main": [
+        [
+          {
+            "node": "Update Deal Status Property",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Deal Status Property": {
+      "main": [
+        [
+          {
+            "node": "Log Status Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Status Update": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney"
+  },
+  "pinData": {}
+}

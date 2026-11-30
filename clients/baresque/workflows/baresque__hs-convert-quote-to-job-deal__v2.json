@@ -1,0 +1,164 @@
+{
+  "name": "BAR001:Baresque | SUB | Convert HS Quote to HS Job Deal (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "0fe7d6c0-2137-4d05-b664-9b04ac5be598",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -208,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "get",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json[\"HS Deal ID\"] }}",
+          "mode": "id"
+        },
+        "filters": {
+          "propertiesCollection": {
+            "propertiesValues": {
+              "properties": [
+                "jim2_quote_id"
+              ],
+              "propertyMode": "valueOnly"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        -32
+      ],
+      "id": "798a88f0-c29e-40cf-bf49-d99dc10e54ef",
+      "name": "Get Quote Deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Access the current item's data correctly\nconst inputData = $input.first().json;\n\n// 2. Define your variables based on your node's incoming fields\nvar dealName = inputData.properties.dealname.value.toString();\nconst quoteId = inputData.properties.jim2_quote_id.value.toString();\nconst quoteString = '' + quoteId;\nconst jobString = '' + $('Start').first().json[\"Jim2 Job ID\"].toString();\nconst dealNameString = dealName.split(\" - \")[0].trim();\n\n// 3. Perform the swap\nvar updatedDealName = dealNameString + ' - ' + quoteString + ' / ' + jobString;\n\n// 4. Return the result in the required format\nreturn {\n  originalDealName: dealName,\n  newDealName: updatedDealName\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -32
+      ],
+      "id": "7ea0794b-7800-45e8-8844-ea9fc179e18d",
+      "name": "Build Job Deal Name"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $('Start').item.json[\"HS Deal ID\"] }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "jim2_job_id",
+                "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}"
+              },
+              {
+                "property": "jim2_type_quote_or_job",
+                "value": "Job"
+              }
+            ]
+          },
+          "dealName": "={{ $json.newDealName }}"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        -32
+      ],
+      "id": "e1dadc92-234b-42b1-a056-7e727d57c623",
+      "name": "Mark Deal as Job",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Convert quote deal to job deal\nSets `jim2_job_id`, `jim2_type_quote_or_job` = Job and renames the deal `Company - Quote / Job`. Safe to re-run: the name is rebuilt from the same parts.",
+        "height": 180,
+        "width": 420,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -40
+      ],
+      "id": "879c01bb-8052-40fc-af19-9331a330d1e0",
+      "name": "Note 1: Convert quote deal to job deal"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get Quote Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Quote Deal": {
+      "main": [
+        [
+          {
+            "node": "Build Job Deal Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Job Deal Name": {
+      "main": [
+        [
+          {
+            "node": "Mark Deal as Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}
