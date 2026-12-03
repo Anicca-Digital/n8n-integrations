@@ -548,31 +548,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "fc04086f-510b-46d4-a928-d237b6b1dd8f",
+              "id": "736ad0ea-d580-45e5-b662-510799ff4702",
               "name": "resultSuccess",
               "value": "true",
               "type": "string"
             },
             {
-              "id": "be425525-d1af-435e-8183-d728c89c2191",
+              "id": "1e095105-2613-41ff-8b38-6a907b0c9761",
               "name": "resultStatus",
               "value": "NO_SYNC",
               "type": "string"
             },
             {
-              "id": "b40f30a6-b4ac-4e32-a3d4-d19a1a9577c1",
+              "id": "a7c9e596-0ac0-4660-b83a-517144cf2f83",
               "name": "resultSubStatus",
               "value": "NO_QUOTE_NUMBER",
               "type": "string"
             },
             {
-              "id": "7f07d6c4-14de-4041-82de-b5b53e9e92b8",
+              "id": "dca3cae6-e5e0-4076-9079-194a5b287c27",
               "name": "resultDescription",
               "value": "=Jim2 job {{ $('Start').item.json['Jim2 Job ID'] }} has no quote number, nothing to link.",
               "type": "string"
             },
             {
-              "id": "93884a7d-0277-4739-9001-e8338398e78e",
+              "id": "fa805929-a049-4100-8007-f932c9f780e3",
               "name": "Jim2 Job Status",
               "value": "={{ $json.jsonObject.data.attributes.Status }}",
               "type": "string"
@@ -587,7 +587,7 @@
         900,
         1000
       ],
-      "id": "88e78f5f-e3eb-43f0-bb89-28d021f65ea1",
+      "id": "98477504-4f1e-40c2-9c0f-83ce6c1803be",
       "name": "Result: job has no quote number"
     },
     {
@@ -595,7 +595,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "0fc46433-5e89-4ca6-8540-f44438bcc2ac",
+              "id": "632f2a0b-bc57-4e01-874a-00c59d038042",
               "name": "jim2Id",
               "value": "={{ $json['Jim2 Job ID'] }}",
               "type": "number"
@@ -610,7 +610,7 @@
         -116,
         928
       ],
-      "id": "5975d400-90ea-41b5-95c3-e0375c15b15d",
+      "id": "ebcdd418-9a99-4d88-a36d-b7746f9ec1b1",
       "name": "Prepare input: Get Jim2 Job"
     },
     {
@@ -618,19 +618,19 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5ab9852e-caae-4e99-9f43-8ae65c9bd49b",
+              "id": "9e2f30ae-ccdf-4266-97f1-8b18d0d209f1",
               "name": "Jim2 Quote ID",
               "value": "={{ $('Set Quote Number').item.json[\"Quote Number\"] }}",
               "type": "number"
             },
             {
-              "id": "0b45a7e7-6d6d-4705-b33b-de85cff6411b",
+              "id": "c7a76e65-6d9b-4a31-8f43-2300175410dd",
               "name": "Deal Pipeline ID",
               "value": "={{ $('Start').item.json['Deal Pipeline ID'] }}",
               "type": "string"
             },
             {
-              "id": "56cd96ba-70fc-4eed-b4d1-7968351486af",
+              "id": "241eb9b9-4379-4e63-b05e-768285ae4557",
               "name": "Deal Stage ID",
               "value": "={{ $('Start').item.json['Deal Stage ID'] }}",
               "type": "string"
@@ -645,7 +645,7 @@
         1676,
         544
       ],
-      "id": "a3c030f3-a04e-431a-83b4-87fa572fa6b8",
+      "id": "f19deaf8-1914-4370-9671-cd19c408eabe",
       "name": "Prepare input: Sync Quote"
     },
     {
@@ -653,13 +653,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "61c734eb-09bd-404a-aeb4-bf6be1234109",
+              "id": "53b61725-ecbc-4454-9869-f8acc950931c",
               "name": "HS Deal ID",
               "value": "={{ $json[\"HS Deal ID\"] }}",
               "type": "string"
             },
             {
-              "id": "e1ca98ea-6b3e-4e6e-8338-dd124ce3c729",
+              "id": "2057e866-a75b-440a-8e1e-f1538ffe140b",
               "name": "Jim2 Job ID",
               "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}",
               "type": "number"
@@ -674,7 +674,7 @@
         2492,
         640
       ],
-      "id": "1c63d05e-af65-48dc-bea3-e2eea1bbc13c",
+      "id": "047aaafb-7ba2-4466-9537-90aa017661ed",
       "name": "Prepare input: Convert Deal"
     },
     {
@@ -682,7 +682,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "19cc98ea-f90d-42e6-a306-f19ef99479fe",
+              "id": "8b5d738c-6ec8-4317-ad45-7f41b6deb007",
               "name": "jim2Id",
               "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}",
               "type": "number"
@@ -697,7 +697,7 @@
         2892,
         640
       ],
-      "id": "80fdcc76-0083-4b28-808b-7a8efa3c93fc",
+      "id": "fb428d6c-c565-4e9f-b2d9-69caee3ddadc",
       "name": "Prepare input: Job Total"
     },
     {
@@ -713,7 +713,7 @@
         -600,
         -300
       ],
-      "id": "8186ed8c-8b39-4a9f-a586-5996d103ace8",
+      "id": "4ff35607-2792-46e4-8c05-e69554a053cd",
       "name": "Note 6: Sync one Jim2 job to HubSpot (v2)"
     }
   ],

@@ -20,7 +20,7 @@
         0,
         160
       ],
-      "id": "24d33e3a-0495-4c6a-bb9d-36828237b2ed",
+      "id": "751fd6d8-6a0b-4836-aa0f-387d65f0d474",
       "name": "Schedule: midnight Sydney"
     },
     {
@@ -31,12 +31,12 @@
         0,
         0
       ],
-      "id": "a0e945a2-9a5e-4e97-a8da-4f75287ad7db",
+      "id": "c942755e-6174-4e34-b5a2-61480288a2c2",
       "name": "Manual run"
     },
     {
       "parameters": {
-        "jsCode": "// All environment-specific values live here. Everything downstream reads them from this node.\nreturn [{ json: {\n  accountManagerId: 25028,               // Jim2 account manager id. Same filter as the live sync (one person). Change or remove for migration.\n  accountManagerInitials: 'CHEV.JACK',   // written to the deal's jim2_account_manager. Same as the live sync.\n  modifiedSince: '2026-05-01T00:00:00',  // only Jim2 records changed after this. Same as the live sync. Move back for migration.\n  dealPipelineId: '805555820',           // HubSpot Sales Pipeline (confirmed 30 Nov, portal 21306972)\n  dealStageId: '1185288086',             // CONFIRMED 30 Nov. NOTE: the live export used 1185288085. Check once in HubSpot.\n  updateStatusProperty: true             // quote dispatcher only: copy the Jim2 status into the deal's jim2_quote_status text property when it changes\n} }];"
+        "jsCode": "// All environment-specific values live here. Everything downstream reads them from this node.\nreturn [{ json: {\n  accountManagerId: 25028,               // Jim2 account manager id. Same filter as the live sync (one person). Change or remove for migration.\n  accountManagerInitials: 'CHEV.JACK',   // written to the deal's jim2_account_manager. Same as the live sync.\n  modifiedSince: '2026-05-01T00:00:00',  // only Jim2 records changed after this. Same as the live sync. Move back for migration.\n  dealPipelineId: '805555820',           // HubSpot Sales Pipeline (confirmed 3 Dec, portal 21306972)\n  dealStageId: '1185288085',             // Prospect (HubSpot stage list, 3 Dec). Same stage the live sync uses for new quote deals. 1185288086 is Booked.\n  updateStatusProperty: true             // quote dispatcher only: copy the Jim2 status into the deal's jim2_quote_status text property when it changes\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -44,7 +44,7 @@
         240,
         80
       ],
-      "id": "81bdb7b4-93f7-46a2-816b-1510b0b7aeb1",
+      "id": "897b0d50-7e10-45e6-8071-b1ac4eed03be",
       "name": "Settings"
     },
     {
@@ -67,7 +67,7 @@
         480,
         80
       ],
-      "id": "0ed343cf-1c7b-480a-a424-fa920a0db26a",
+      "id": "34345315-047b-4538-a3b7-8f9fd5845e19",
       "name": "Get Jim2 Jobs",
       "credentials": {
         "oAuth2Api": {
@@ -88,7 +88,7 @@
         720,
         80
       ],
-      "id": "c28d557b-4a22-4a95-926e-bcec97ebf76a",
+      "id": "239e3f2a-f17b-46c5-a229-362a58101b85",
       "name": "Parse Jobs"
     },
     {
@@ -104,7 +104,7 @@
         960,
         80
       ],
-      "id": "fb0c7be9-2b8c-4282-bf7f-577e39d967d1",
+      "id": "b6298a1c-af8e-4000-8935-aa3d63156a3b",
       "name": "Loop Over Jobs"
     },
     {
@@ -135,7 +135,7 @@
         1200,
         80
       ],
-      "id": "3e1aebac-9638-4eb1-a191-bc8d3b844b40",
+      "id": "6d336ab5-3837-4fe5-b87f-d35a9493b2f0",
       "name": "Look Up Job Run Log",
       "alwaysOutputData": true
     },
@@ -150,7 +150,7 @@
           },
           "conditions": [
             {
-              "id": "a96abbea-b383-4a8e-95fc-1e73115795d3",
+              "id": "c2a50594-aa97-40b1-a29d-6431552c7351",
               "leftValue": "={{ String(($json.syncStatus ?? '') === 'SYNC_SUCCESS' && ($json.JobStatus ?? '') === 'FINISH') }}",
               "rightValue": "",
               "operator": {
@@ -171,7 +171,7 @@
         1440,
         80
       ],
-      "id": "d43b3a75-3cc5-41e3-8101-94b1acbb57d1",
+      "id": "a4ff7f2a-3345-4a40-8390-79c90de2c983",
       "name": "Already synced and finished?"
     },
     {
@@ -253,7 +253,7 @@
         1680,
         160
       ],
-      "id": "c89618d2-ad76-4b18-8121-6cde904989da",
+      "id": "871c79ba-1e06-43d2-a66d-2a0352873e9f",
       "name": "Log Job Started"
     },
     {
@@ -261,25 +261,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "416c186f-0c5b-4ede-9cf4-fa0d1b8f902a",
+              "id": "e61486e7-3620-43c3-a385-cf52bde5b935",
               "name": "Jim2 Job ID",
               "value": "={{ parseInt($('Loop Over Jobs').item.json.id) }}",
               "type": "number"
             },
             {
-              "id": "3305562d-7c4f-483e-aee9-5e995dee41e3",
+              "id": "20317a5a-856d-46fa-bdd5-f8ef57354bbb",
               "name": "Jim2 Account Manager",
               "value": "={{ $('Settings').first().json.accountManagerInitials }}",
               "type": "string"
             },
             {
-              "id": "af5fc81a-d01d-444e-8c1a-731ec5a3b0d2",
+              "id": "99c00578-060f-4d66-82f6-2ec7b6edce5f",
               "name": "Deal Pipeline ID",
               "value": "={{ $('Settings').first().json.dealPipelineId }}",
               "type": "string"
             },
             {
-              "id": "1b24dfd6-1d6c-4bbb-91d1-623e3691b9db",
+              "id": "480e00cd-d0a0-4065-a17d-ff6cab676283",
               "name": "Deal Stage ID",
               "value": "={{ $('Settings').first().json.dealStageId }}",
               "type": "string"
@@ -294,7 +294,7 @@
         1920,
         160
       ],
-      "id": "28471ae3-1455-4c22-865c-beaadedbfe34",
+      "id": "d39b79c7-f030-4e68-93b9-a8abb1b6d405",
       "name": "Prepare input: Sync Job"
     },
     {
@@ -313,7 +313,7 @@
         2160,
         160
       ],
-      "id": "84679aa7-33b7-49bc-bfef-cbaeb578489b",
+      "id": "ed125a7e-d4c6-44aa-9986-2feb0f07bce3",
       "name": "Sync Job to HubSpot",
       "onError": "continueErrorOutput"
     },
@@ -396,7 +396,7 @@
         2400,
         80
       ],
-      "id": "f8707805-5bdf-41c3-8fa2-b4a98ec9ebb3",
+      "id": "5f246bbd-c5a4-405c-9f56-e097671b3773",
       "name": "Write Job Result"
     },
     {
@@ -477,7 +477,7 @@
         2400,
         320
       ],
-      "id": "858ea058-6c49-4bb3-9721-debaf671f078",
+      "id": "f65a0518-b939-4a1a-9de8-9e09bfdebd83",
       "name": "Write Job Error"
     },
     {
@@ -493,7 +493,7 @@
         -40,
         -300
       ],
-      "id": "e3f7529d-0a4b-4bfd-8723-5f3b0ec783a1",
+      "id": "76a90576-a036-4d8f-914b-96c6f8b1292d",
       "name": "Note 1: Setup checklist (do once after import)"
     },
     {
@@ -509,7 +509,7 @@
         1160,
         -260
       ],
-      "id": "5d92e242-d7bb-48db-a744-047aeeaaca15",
+      "id": "d101a05a-fffc-4a8d-b2c3-584045c07b1a",
       "name": "Note 2: Which jobs are synced"
     }
   ],

@@ -1254,7 +1254,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "8a9bcb3a-91c6-450d-ac72-ebdec35bff7a",
+              "id": "0f61bfb8-d251-412c-91e5-5871c24e9ec4",
               "name": "jim2Id",
               "value": "={{ $json['Jim2 Quote ID'] }}",
               "type": "number"
@@ -1269,7 +1269,7 @@
         188,
         832
       ],
-      "id": "cb3ae0da-25ac-442a-a538-f9107f41e0b9",
+      "id": "e7e2c8f1-e83f-4afe-9fb5-ab9e65aad40c",
       "name": "Prepare input: Get Jim2 Quote details"
     },
     {
@@ -1277,7 +1277,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "cae2daee-4c41-4239-a5aa-195b79bacd30",
+              "id": "c4893fb9-9a4b-4d7b-af2f-0af8bf9f064e",
               "name": "Jim2 Quote ID",
               "value": "={{ $('Get Jim2 Quote').item.json.return_json.data.id }}",
               "type": "string"
@@ -1292,7 +1292,7 @@
         2652,
         544
       ],
-      "id": "d7022259-6fa7-415c-9985-0f7fbeec2a8c",
+      "id": "3cb02dd2-6bb0-4dd4-bbfb-b236a4da9d27",
       "name": "Prepare input: Get Quote Comments"
     },
     {
@@ -1308,7 +1308,7 @@
         -600,
         -300
       ],
-      "id": "c31a329a-245c-45d2-94bd-ea929ca1baf3",
+      "id": "6c01ee95-d0f6-40bc-9154-fe650ca2da8a",
       "name": "Note 4: Sync one Jim2 quote to HubSpot (v2)"
     },
     {
@@ -1324,7 +1324,7 @@
         1400,
         700
       ],
-      "id": "c06eaba1-5597-4882-b547-0b13c30feb7c",
+      "id": "474315a5-7739-4233-b55e-f5e89dd8e68c",
       "name": "Note 5: Still the live helpers"
     }
   ],

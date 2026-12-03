@@ -27,7 +27,7 @@ All names end in `(v2)`, so they sit next to the live workflows without clashing
    - `Find or Create HubSpot Company` and `Match Contact on Jim2 Company Card` call the **existing live** helpers (IDs kept). Leave them.
 4. **Error workflow.** Settings > Error Workflow = the existing shared error handler, on **every** one of the 9 workflows.
 5. **Data tables.** The dispatchers use the existing tables `Jim2 HubSpot Quote Sync Trackng` and `Jim2 to HS Job Sync Tracking`, and the worker's `Midnight Sync Tracking Errors`. Confirm each table shows after import.
-6. **Settings node** (in each dispatcher): check `accountManagerId`, `accountManagerInitials`, `modifiedSince`, `dealPipelineId`, `dealStageId`, `updateStatusProperty`. `dealStageId` is `1185288086` as confirmed; the live export used `...085`, check it is the Booked/Prospect stage you want.
+6. **Settings node** (in each dispatcher): check `accountManagerId`, `accountManagerInitials`, `modifiedSince`, `dealPipelineId`, `dealStageId`, `updateStatusProperty`. `dealStageId` is `1185288085` (Prospect), the same stage the live sync uses. `1185288086` is Booked.
 7. Publish the helpers and workers first, the dispatchers last. **Do not publish the v2 dispatchers while the live midnight triggers are still on.** Switch the live ones off on cutover day.
 
 ## What changed (and what did not)
@@ -43,7 +43,7 @@ Changed on purpose (all listed so you can veto):
 | 5 | Job dispatcher: the skip test was inverted. Now a job is skipped only when logged SYNC_SUCCESS **and** Jim2 status FINISH. Failed or open jobs retry | Old logic skipped failed jobs forever and resynced successful ones |
 | 6 | Job worker: jobs with **no quote number** return `NO_SYNC / NO_QUOTE_NUMBER` instead of running a search with an empty value that errored and could create a deal with no quote id | Old path was broken |
 | 7 | Job worker: owner check no longer throws when the quote deal has just been created (`results?.[0]`) | Old check failed on brand-new quote deals, marking the job ERROR |
-| 8 | Stage and pipeline IDs come from `Settings`, not hardcoded in the workers | One place to change; stage now `1185288086` |
+| 8 | Stage and pipeline IDs come from `Settings`, not hardcoded in the workers | One place to change; stage `1185288085` (Prospect), as the live sync |
 | 9 | Dead nodes removed: filters that passed everything (`278520`, `144958`, `274999`), empty IFs, orphan nodes, manual test branches, hardcoded test job `144504` | Cleanup |
 | 10 | Company id read from the quote no longer crashes when the quote has no `ship` card; clear error when it has no customer | Robustness |
 | 11 | Execute Workflow `mode: each` replaced by a one-at-a-time loop | Deprecated, hangs on multiple items in recent n8n |
@@ -53,8 +53,8 @@ Not done in this batch (still live and untouched): `Create HubSpot Company`, `Cr
 
 ## Test plan (run from the trigger, in a copy, one known quote and job)
 1. Each helper standalone: pin one input item on `Start` (`jim2Id` = a known quote or job number; owner helper `Jim2 Quote ID`) and run. Confirm the output matches the old helper for the same id.
-2. Quote worker standalone: pin `{ "Jim2 Quote ID": <known quote>, "Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288086" }`. Run twice. Expect one deal, not two (second run returns `NO_SYNC / DEAL_EXISTS` or fills a blank amount).
-3. Job worker standalone: pin `{ "Jim2 Job ID": <known job>, "Jim2 Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288086" }`. Check job id, status, total and deal name `Company - Quote / Job`. Also try a job with no quote number (expect `NO_SYNC`).
+2. Quote worker standalone: pin `{ "Jim2 Quote ID": <known quote>, "Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288085" }`. Run twice. Expect one deal, not two (second run returns `NO_SYNC / DEAL_EXISTS` or fills a blank amount).
+3. Job worker standalone: pin `{ "Jim2 Job ID": <known job>, "Jim2 Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288085" }`. Check job id, status, total and deal name `Company - Quote / Job`. Also try a job with no quote number (expect `NO_SYNC`).
 4. Dispatchers: manual run with `modifiedSince` set to yesterday so only a few records run. Check the log tables (one row per record, statuses sensible), and that a deliberately failing record is logged ERROR while the rest finish.
 5. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
 6. Only then switch the live midnight triggers off and publish the v2 dispatchers.

@@ -20,7 +20,7 @@
         0,
         160
       ],
-      "id": "4862d54f-a15e-4d0a-8df1-933bccc9e6f8",
+      "id": "469d90e4-09ac-4e3c-bd27-9a33ce717025",
       "name": "Schedule: midnight Sydney"
     },
     {
@@ -31,12 +31,12 @@
         0,
         0
       ],
-      "id": "90dedc4f-8f34-410a-a311-38bab32eaee4",
+      "id": "795a571f-d4d8-4d44-b9b3-959211d6cc17",
       "name": "Manual run"
     },
     {
       "parameters": {
-        "jsCode": "// All environment-specific values live here. Everything downstream reads them from this node.\nreturn [{ json: {\n  accountManagerId: 25028,               // Jim2 account manager id. Same filter as the live sync (one person). Change or remove for migration.\n  accountManagerInitials: 'CHEV.JACK',   // written to the deal's jim2_account_manager. Same as the live sync.\n  modifiedSince: '2026-05-01T00:00:00',  // only Jim2 records changed after this. Same as the live sync. Move back for migration.\n  dealPipelineId: '805555820',           // HubSpot Sales Pipeline (confirmed 30 Nov, portal 21306972)\n  dealStageId: '1185288086',             // CONFIRMED 30 Nov. NOTE: the live export used 1185288085. Check once in HubSpot.\n  updateStatusProperty: true             // quote dispatcher only: copy the Jim2 status into the deal's jim2_quote_status text property when it changes\n} }];"
+        "jsCode": "// All environment-specific values live here. Everything downstream reads them from this node.\nreturn [{ json: {\n  accountManagerId: 25028,               // Jim2 account manager id. Same filter as the live sync (one person). Change or remove for migration.\n  accountManagerInitials: 'CHEV.JACK',   // written to the deal's jim2_account_manager. Same as the live sync.\n  modifiedSince: '2026-05-01T00:00:00',  // only Jim2 records changed after this. Same as the live sync. Move back for migration.\n  dealPipelineId: '805555820',           // HubSpot Sales Pipeline (confirmed 3 Dec, portal 21306972)\n  dealStageId: '1185288085',             // Prospect (HubSpot stage list, 3 Dec). Same stage the live sync uses for new quote deals. 1185288086 is Booked.\n  updateStatusProperty: true             // quote dispatcher only: copy the Jim2 status into the deal's jim2_quote_status text property when it changes\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -44,7 +44,7 @@
         240,
         80
       ],
-      "id": "af0c9782-df0b-46d1-bf5e-582b14a32a29",
+      "id": "2a6cbeb5-bfd9-46ff-9bcd-a900aa25fe09",
       "name": "Settings"
     },
     {
@@ -67,7 +67,7 @@
         480,
         80
       ],
-      "id": "0b6e7b8c-930d-4834-894e-9e1c4f9eaff2",
+      "id": "299f34f0-ca44-4efd-abd7-ed3fc6f35db2",
       "name": "Get Jim2 Quotes",
       "credentials": {
         "oAuth2Api": {
@@ -88,7 +88,7 @@
         720,
         80
       ],
-      "id": "ff57d2e4-6eb3-4757-a889-195872817608",
+      "id": "6114187c-0c84-4a56-9b7a-57d702778488",
       "name": "Parse Quotes"
     },
     {
@@ -104,7 +104,7 @@
         960,
         80
       ],
-      "id": "50673345-f968-4efc-b9d6-6278c2d05624",
+      "id": "de7721f6-f578-424d-9498-5ae9ff685c0b",
       "name": "Loop Over Quotes"
     },
     {
@@ -185,7 +185,7 @@
         1200,
         80
       ],
-      "id": "2d0aec46-471f-4844-a5e0-5eaa2c832adc",
+      "id": "b7b36e71-6c1b-449d-8d90-4a673cb7d9dd",
       "name": "Log Quote Started"
     },
     {
@@ -193,25 +193,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "3076dbf4-6127-4366-9a67-e905c8bbc55a",
+              "id": "52c89b9b-c4d2-460e-bc0c-527d0b20bc7a",
               "name": "Jim2 Quote ID",
               "value": "={{ parseInt($('Loop Over Quotes').item.json.id) }}",
               "type": "number"
             },
             {
-              "id": "d4520efd-cf46-4c88-baf3-12f3dabb1983",
+              "id": "aef92a73-75a4-48a0-9cf3-e0b154538b27",
               "name": "Account Manager",
               "value": "={{ $('Settings').first().json.accountManagerInitials }}",
               "type": "string"
             },
             {
-              "id": "c5ae1246-cfa1-4bff-997a-867ac49774e8",
+              "id": "6fa62cf7-b4c9-4251-b248-c49bf311a217",
               "name": "Deal Pipeline ID",
               "value": "={{ $('Settings').first().json.dealPipelineId }}",
               "type": "string"
             },
             {
-              "id": "74d8bc64-3e67-4e21-9d87-4790e4eabbb5",
+              "id": "b90caf5b-8718-478c-8eeb-4b26bf2667b8",
               "name": "Deal Stage ID",
               "value": "={{ $('Settings').first().json.dealStageId }}",
               "type": "string"
@@ -226,7 +226,7 @@
         1440,
         80
       ],
-      "id": "847b24d6-3221-4c50-a81b-3403779483db",
+      "id": "c3f2428b-8841-47f6-ab2c-e175fde0a08b",
       "name": "Prepare input: Sync Quote"
     },
     {
@@ -245,7 +245,7 @@
         1680,
         80
       ],
-      "id": "3c8e5ceb-a985-4e8f-99c5-fdb1b52c3044",
+      "id": "b3b1c159-e2c3-4b87-bcab-94471ffbb14f",
       "name": "Sync Quote to HubSpot",
       "onError": "continueErrorOutput"
     },
@@ -328,7 +328,7 @@
         1920,
         0
       ],
-      "id": "2ddc746f-f7fe-4643-ba8d-3a6ac8b75a65",
+      "id": "8c030a25-a4d4-47ee-a260-b151231f01be",
       "name": "Write Quote Result"
     },
     {
@@ -409,7 +409,7 @@
         1920,
         240
       ],
-      "id": "9439ca7a-dfed-4613-b8e9-85938bb014b8",
+      "id": "5b6cd4f4-eada-4286-af70-ba646ab53f0e",
       "name": "Write Quote Error"
     },
     {
@@ -423,7 +423,7 @@
           },
           "conditions": [
             {
-              "id": "9b7b3509-9c38-4dd9-a710-79f1dc539452",
+              "id": "1d5f2feb-c53d-4be8-9ee5-b139409beb27",
               "leftValue": "={{ String($('Settings').first().json.updateStatusProperty) }}",
               "rightValue": "",
               "operator": {
@@ -444,7 +444,7 @@
         2160,
         0
       ],
-      "id": "75cc7d97-32d9-4ad3-99cc-3fdf612467ec",
+      "id": "14e6ab46-710a-4e42-8ec3-8e95df8c2ed6",
       "name": "Copy status to deal enabled?"
     },
     {
@@ -464,7 +464,7 @@
         2400,
         0
       ],
-      "id": "3db8ba0a-9a23-410b-a39a-5b5dabf2aebf",
+      "id": "1ebcd5e2-e002-4b4b-901b-2c6276b08891",
       "name": "Find Deal for Status Check",
       "credentials": {
         "hubspotAppToken": {
@@ -486,7 +486,7 @@
           },
           "conditions": [
             {
-              "id": "5b5c2fb3-db18-4c26-99c1-15ee014335e3",
+              "id": "4085a7bf-29d5-4307-ada2-b4cd8632d819",
               "leftValue": "={{ String(($('Find Deal for Status Check').first().json.total ?? 0) >= 1 && $('Find Deal for Status Check').first().json.results?.[0]?.properties?.jim2_quote_status !== $('Loop Over Quotes').item.json.attributes.Status) }}",
               "rightValue": "",
               "operator": {
@@ -507,7 +507,7 @@
         2640,
         0
       ],
-      "id": "3211ddf4-3a84-401a-817d-1ea32fbb36cd",
+      "id": "428f0df0-1c62-4f2a-a79d-7aee837d01ba",
       "name": "Jim2 status differs from deal?"
     },
     {
@@ -527,7 +527,7 @@
         2880,
         0
       ],
-      "id": "9539a3e6-bad3-4436-9ed0-d5583acc9b39",
+      "id": "73e323da-ca8b-4454-a4eb-b4ddbdaca3c1",
       "name": "Update Deal Status Property",
       "credentials": {
         "hubspotAppToken": {
@@ -616,7 +616,7 @@
         3120,
         0
       ],
-      "id": "70ac616c-8c68-42e5-b855-c455b0f75dd3",
+      "id": "14805ed7-933c-4ce7-8113-24f908c992af",
       "name": "Log Status Update"
     },
     {
@@ -632,7 +632,7 @@
         -40,
         -300
       ],
-      "id": "e6de6d0c-9508-488e-b510-d8c3429728ef",
+      "id": "a5322a38-42e6-404d-ab74-6f3d9334390d",
       "name": "Note 1: Setup checklist (do once after import)"
     },
     {
@@ -648,7 +648,7 @@
         1160,
         -260
       ],
-      "id": "30c17b6e-3f98-4313-92bc-69e56a842208",
+      "id": "047fba90-3010-4097-9f59-03a26bb66767",
       "name": "Note 2: Per quote (fan-out)"
     }
   ],
