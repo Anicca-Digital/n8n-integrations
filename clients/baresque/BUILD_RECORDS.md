@@ -23,3 +23,17 @@ Resolved IDs and instance facts for this client only. An export in `existing/` w
 - Create the Jim2 OAuth2 credential; rotate the old Jim2 client secret.
 - Which account manager(s) beyond `25028` for go-live and migration.
 - Batch 1b: company and contact helpers, email logging, manual data fixes.
+
+## Decisions (Yeran, 3 Dec 2026)
+| Decision | Detail | Effect on the build |
+|---|---|---|
+| Contact is the **To address** of the quote email (not the Jim2 `attn` name) | Matches workshop 2. CC is the Baresque team. | Contact association stays in the email flow only. The nightly sync does not guess a contact. Email flow to be changed to use To addresses only and to ignore CC and internal domains. |
+| Deal stage **follows the Jim2 status** automatically | Matches the design. Stages are set by Jim2. | New fix in batch 2: Jim2 status to HubSpot stage mapping, written by n8n. Needs the status strings, the stage IDs, and a rule for Closed Lost set in HubSpot. |
+
+### Open questions from these decisions
+- HubSpot Sales Pipeline stage IDs for Prospect, Booked, Sent, Estimate, Est. Comp., ACCEPTED, Closed Won, Finish (if approved, W49), Closed Lost.
+- The real Jim2 quote status strings (read from the API, not assumed).
+- If sales marks a deal Closed Lost in HubSpot, should n8n leave it there? (Recommended: yes.)
+- Internal email domains beyond `@baresque.com.au` (Botton + Gardiner, Func, Zintra).
+- Several external To addresses: associate all, or the first only?
+- Create a HubSpot contact when the To address is not found, or only associate existing contacts?
