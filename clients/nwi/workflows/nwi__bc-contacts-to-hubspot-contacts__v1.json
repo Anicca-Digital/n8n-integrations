@@ -10,7 +10,7 @@
         -760
       ],
       "parameters": {
-        "content": "## NWI - BC Contacts -> HubSpot contacts (daily): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file). Settings -> Timezone: Australia/Sydney.\n3. BC web service **Contact_Card** (page 5050, name set in Workflow Config as bcContactPage) must be published: segment, sub segment and IntegrationCustomerNo (the customer a contact belongs to) are read from it. BC has only a handful of calls per run: one list of changed contacts and one bulk read of the contact card (both paged), never one call per batch.\n4. HubSpot contact property `business_central_record_id` holds the BC contact number and is how a record is matched. Dropdown values must include every BC value or that batch of 100 fails.\n5. **Workflow Config** holds the lookback window (24h before the run) and the BC-field -> HubSpot-property map.\n6. Runs at 01:00, after the company sync, so a customer created today already has its company when its new contacts are created.\n\n**What it does:** lists BC Person contacts changed in the 24 hours before the run (one call) and reads the contact card in bulk (one call), finds the matching HubSpot contacts by `business_central_record_id` (100 per search). Missing in HubSpot -> CREATED and associated to the company of their BC customer (skipped when that customer has no HubSpot company, e.g. blocked). Already in HubSpot -> UPDATED, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Invalid emails are left blank. Safe to re-run.",
+        "content": "## NWI - BC Contacts -> HubSpot contacts (daily): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file). Settings -> Timezone: Australia/Sydney.\n3. BC web service **Contact_Card** (page 5050, name set in Workflow Config as bcContactPage) must be published: IntegrationCustomerNo (the customer a contact belongs to) is read from it. BC has only a handful of calls per run: one list of changed contacts and one bulk read of the contact card (both paged), never one call per batch.\n4. HubSpot contact property `business_central_record_id` holds the BC contact number and is how a record is matched. Dropdown values must include every BC value or that batch of 100 fails.\n5. **Workflow Config** holds the lookback window (24h before the run) and the BC-field -> HubSpot-property map.\n6. Runs at 01:00, after the company sync, so a customer created today already has its company when its new contacts are created.\n\n**What it does:** lists BC Person contacts changed in the 24 hours before the run (one call) and reads the contact card in bulk (one call), finds the matching HubSpot contacts by `business_central_record_id` (100 per search). Missing in HubSpot -> CREATED and associated to the company of their BC customer (skipped when that customer has no HubSpot company, e.g. blocked). Already in HubSpot -> UPDATED, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Invalid emails are left blank. Safe to re-run.",
         "width": 900,
         "height": 540,
         "color": 5
@@ -96,7 +96,7 @@
             {
               "id": "d5bbeb32-66d4-5bf4-84e9-bfe9509e4842",
               "name": "fieldMap",
-              "value": "{\n  \"firstName\": \"firstname\",\n  \"surname\": \"lastname\",\n  \"E_Mail\": \"email\",\n  \"Phone_No\": \"phone\",\n  \"Mobile_Phone_No\": \"mobilephone\",\n  \"Segment\": \"segment\",\n  \"Sub_Segment\": \"sub_segment\"\n}",
+              "value": "{\n  \"firstName\": \"firstname\",\n  \"surname\": \"lastname\",\n  \"E_Mail\": \"email\",\n  \"Phone_No\": \"phone\",\n  \"Mobile_Phone_No\": \"mobilephone\"\n}",
               "type": "object"
             }
           ]
@@ -241,7 +241,7 @@
             },
             {
               "name": "$select",
-              "value": "No,Segment,Sub_Segment,IntegrationCustomerNo"
+              "value": "No,IntegrationCustomerNo"
             }
           ]
         },
@@ -266,7 +266,7 @@
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "ONE bulk read (all pages) of segment, sub segment and customer number for every Person contact. Runs once, only when something changed. Replaces one BC call per batch.",
+      "notes": "ONE bulk read (all pages) of the customer number for every Person contact. Runs once, only when something changed. Replaces one BC call per batch.",
       "id": "36e9fe13-8a61-5227-a2af-a20040f137db",
       "executeOnce": true
     },
@@ -279,10 +279,10 @@
         0
       ],
       "parameters": {
-        "jsCode": "// Joins the changed BC Person contacts (standard API list) with the contact card data (segment, sub segment,\n// the customer a contact belongs to), then groups them into batches of 100 - the HubSpot search limit.\n// No changed contacts = no output, so the run ends here.\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst card = {};\nfor (const page of $('Read BC Contact Card').all()) {\n  for (const c of page.json.value || []) card[norm(c.No)] = c;\n}\nconst contacts = $('List Changed BC Contacts').all()\n  .flatMap((i) => i.json.value || [])\n  .filter((c) => norm(c.number))\n  .map((c) => {\n    const extra = card[norm(c.number)] || {};\n    return {                                   // same field names as the BC contact card page\n      No: norm(c.number),\n      Name: c.displayName,\n      E_Mail: c.email,\n      Phone_No: c.phoneNumber,\n      Mobile_Phone_No: c.mobilePhoneNumber,\n      Segment: extra.Segment,\n      Sub_Segment: extra.Sub_Segment,\n      IntegrationCustomerNo: extra.IntegrationCustomerNo,\n    };\n  });\nconst out = [];\nfor (let i = 0; i < contacts.length; i += 100) {\n  const batch = contacts.slice(i, i + 100);\n  out.push({ json: { numbers: batch.map((c) => c.No), contacts: batch } });\n}\nreturn out;"
+        "jsCode": "// Joins the changed BC Person contacts (standard API list) with the contact card data (the customer a contact\n// belongs to), then groups them into batches of 100 - the HubSpot search limit.\n// No changed contacts = no output, so the run ends here.\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst card = {};\nfor (const page of $('Read BC Contact Card').all()) {\n  for (const c of page.json.value || []) card[norm(c.No)] = c;\n}\nconst contacts = $('List Changed BC Contacts').all()\n  .flatMap((i) => i.json.value || [])\n  .filter((c) => norm(c.number))\n  .map((c) => {\n    const extra = card[norm(c.number)] || {};\n    return {                                   // same field names as the BC contact card page\n      No: norm(c.number),\n      Name: c.displayName,\n      E_Mail: c.email,\n      Phone_No: c.phoneNumber,\n      Mobile_Phone_No: c.mobilePhoneNumber,\n      IntegrationCustomerNo: extra.IntegrationCustomerNo,\n    };\n  });\nconst out = [];\nfor (let i = 0; i < contacts.length; i += 100) {\n  const batch = contacts.slice(i, i + 100);\n  out.push({ json: { numbers: batch.map((c) => c.No), contacts: batch } });\n}\nreturn out;"
       },
       "notesInFlow": true,
-      "notes": "Joins the changed contacts with their contact card data and groups them into batches of 100 (the HubSpot search limit).",
+      "notes": "Joins the changed contacts with their customer number and groups them into batches of 100 (the HubSpot search limit).",
       "id": "8547ddf5-3803-5862-b93f-ae3b32ef9b34"
     },
     {

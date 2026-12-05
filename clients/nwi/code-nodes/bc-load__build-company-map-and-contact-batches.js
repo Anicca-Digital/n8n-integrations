@@ -32,17 +32,11 @@ for (const page of $('Read BC Company Contacts').all()) {
   }
 }
 
-// Segment / Sub_Segment live on the BC contact card page, keyed by contact number.
-const pageFields = {};
-for (const page of $('Read BC Contact Segments').all()) {
-  for (const c of page.json.value || []) pageFields[norm(c.No)] = c;
-}
-
 const rows = [];
 const dropped = [];
 for (const page of $('Read BC Person Contacts').all()) {
   for (const person of page.json.value || []) {
-    const p = { ...person, ...(pageFields[norm(person.number)] || {}) };
+    const p = { ...person };
     // The BC contacts API has no first name / surname fields: split the display name at the first space.
     // "Yeran Hettiarachchy" -> first "Yeran", last "Hettiarachchy"; a one-word name ("ACCOUNTS") is the first name.
     const full = norm(p.displayName);
