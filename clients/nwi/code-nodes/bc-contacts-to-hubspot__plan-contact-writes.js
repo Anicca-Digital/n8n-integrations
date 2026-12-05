@@ -1,7 +1,7 @@
 // Daily contact sync, step 1. For each batch of changed BC Person contacts:
 //  - already in HubSpot (matched on business_central_record_id) -> UPDATE, only properties that differ
-//  - not in HubSpot -> a "plan" item with the new contacts and the BC customers they belong to
-//    (companies are looked up next, so each new contact can be associated to its company)
+//  - a "plan" item with the new contacts AND the existing ones, plus the BC customers they belong to
+//    (companies are looked up next, so every contact can be associated to its company)
 // BC wins; blanks are never sent. First name / surname are taken from the BC contact name.
 const cfg = $('Workflow Config').first().json;
 const map = typeof cfg.fieldMap === 'string' ? JSON.parse(cfg.fieldMap) : cfg.fieldMap; // BC field -> HubSpot property
@@ -16,7 +16,7 @@ const batches = $('Build Search Batches').all();
 return $input.all().flatMap((item, i) => {
   const found = {};
   for (const r of item.json.results || []) found[norm(r.properties[cfg.matchProperty])] = r;
-  const updates = [], candidates = [];
+  const updates = [], candidates = [], links = [];
   for (const bc of batches[i].json.contacts) {
     const number = norm(bc.No);
     const hs = found[number];
@@ -35,6 +35,7 @@ return $input.all().flatMap((item, i) => {
       candidates.push({ number, customerNumber: norm(bc.IntegrationCustomerNo), properties: { [cfg.matchProperty]: number, ...properties } });
       continue;
     }
+    if (norm(bc.IntegrationCustomerNo)) links.push({ number, hsId: hs.id, customerNumber: norm(bc.IntegrationCustomerNo) });
     const changed = {};
     for (const [prop, value] of Object.entries(properties)) {
       const cur = norm(hs.properties[prop]);
@@ -46,8 +47,9 @@ return $input.all().flatMap((item, i) => {
   const withCustomer = candidates.filter((c) => c.customerNumber);   // only contacts we can link to a customer
   const out = [];
   if (updates.length) out.push({ json: { op: 'update', inputs: updates } });
-  if (withCustomer.length) {
-    out.push({ json: { op: 'plan', candidates: withCustomer, customerNumbers: [...new Set(withCustomer.map((c) => c.customerNumber))] } });
+  if (withCustomer.length || links.length) {
+    const customerNumbers = [...new Set([...withCustomer, ...links].map((c) => c.customerNumber))];
+    out.push({ json: { op: 'plan', candidates: withCustomer, links, customerNumbers } });
   }
   return out;
 });
