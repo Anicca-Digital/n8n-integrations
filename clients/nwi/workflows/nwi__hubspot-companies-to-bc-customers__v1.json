@@ -2,20 +2,68 @@
   "name": "[NWI] HubSpot Companies -> BC Customers (daily, update only)",
   "nodes": [
     {
-      "name": "Setup Checklist",
+      "name": "READ ME - How this works",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -250,
-        -720
+        -860
       ],
       "parameters": {
-        "content": "## NWI - HubSpot Companies -> BC Customers (daily, UPDATE ONLY): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file). Settings -> Timezone: Australia/Sydney. Runs at 03:00, after the BC -> HubSpot syncs, so HubSpot wins when both changed.\n3. BC web service **Customer_Card** must be published and writable.\n4. Only HubSpot companies that already have `business_central_id` are synced. Nothing is ever created in BC.\n5. HubSpot values must be valid in BC (segment, sub segment, responsibility center, location code, ABN, country). A record BC rejects is skipped and the run carries on, so check the execution list for failed *Update BC* items.\n6. **Workflow Config** holds the lookback window (24h before the run), batch size and the BC-field -> HubSpot-property map.\n\n**What it does:** finds HubSpot companies modified in the 24 hours before the run, reads their BC customers (50 per call), and updates only the BC fields whose value differs. HubSpot wins. A blank in HubSpot never clears BC. Blocked customers are skipped. Posting groups, payment terms and the primary contact are never touched. Safe to re-run.",
-        "width": 900,
-        "height": 500,
+        "content": "## HubSpot Companies -> BC Customers (daily, update only)\n**What it does, every night at 03:00:** finds HubSpot companies modified in the last 24 hours that already have a BC customer number (`business_central_id`), reads their BC customers (50 per call) and **updates** the BC customer, sending only the fields whose value differs. HubSpot wins. A blank in HubSpot never clears BC. Blocked customers are skipped. Nothing is ever created in BC; posting groups, payment terms and the primary contact are never touched.\n\n### Three places you may edit\n1. **Settings**: the 24-hour window, the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (on the Customer Card web service `Customer_Card`, for example `Sub_Segment`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot company property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- Country: HubSpot shows the name (Australia), BC needs the code (AU). The names are in **Settings**; an unknown country is skipped.\n- A record BC rejects (for example an invalid ABN or segment) is skipped and the run carries on: check the execution list for failed *Update BC Customer* items.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.",
+        "width": 1000,
+        "height": 580,
         "color": 5
       },
-      "id": "fe316be4-1022-5e21-82c7-7f4aafd0e9e3"
+      "id": "2bd9e608-d226-55c2-8e5c-2146a2513863"
+    },
+    {
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        408,
+        -140
+      ],
+      "parameters": {
+        "content": "## 1. Find changed HubSpot companies\nModified in the last 24 hours, with a BC number.",
+        "width": 284,
+        "height": 420,
+        "color": 7
+      },
+      "id": "009e78fa-18af-54a0-8b0a-1561e9515819"
+    },
+    {
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        856,
+        -140
+      ],
+      "parameters": {
+        "content": "## 2. Compare with BC\nCurrent BC values, 50 per call; only real differences are kept.",
+        "width": 508,
+        "height": 420,
+        "color": 4
+      },
+      "id": "72095520-0818-5694-9e8d-bde190c64d0d"
+    },
+    {
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1304,
+        -140
+      ],
+      "parameters": {
+        "content": "## 3. Update BC\nOne PATCH per changed record (BC has no multi-record update).",
+        "width": 284,
+        "height": 420,
+        "color": 6
+      },
+      "id": "21e52d1e-e1c0-5b75-b88a-e47c3336d5af"
     },
     {
       "name": "Every Day",
@@ -41,7 +89,7 @@
       "id": "b48aa7bb-f2e7-5fdb-9f56-ad1e9e079443"
     },
     {
-      "name": "Workflow Config",
+      "name": "Settings",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
@@ -51,6 +99,18 @@
       "parameters": {
         "assignments": {
           "assignments": [
+            {
+              "id": "cc4d7e9a-2220-5a54-a8f1-30dcfba364b7",
+              "name": "lookbackHours",
+              "value": "24",
+              "type": "number"
+            },
+            {
+              "id": "c87d5dda-3b23-5d4f-a857-93698d95f31b",
+              "name": "batchSize",
+              "value": "50",
+              "type": "number"
+            },
             {
               "id": "32575422-e05f-5889-aa96-d22e117e150d",
               "name": "bcBase",
@@ -70,18 +130,6 @@
               "type": "string"
             },
             {
-              "id": "cc4d7e9a-2220-5a54-a8f1-30dcfba364b7",
-              "name": "lookbackHours",
-              "value": "24",
-              "type": "number"
-            },
-            {
-              "id": "c87d5dda-3b23-5d4f-a857-93698d95f31b",
-              "name": "batchSize",
-              "value": "50",
-              "type": "number"
-            },
-            {
               "id": "41897241-c167-5cf7-8e47-d977276dc4a6",
               "name": "matchProperty",
               "value": "business_central_id",
@@ -94,12 +142,6 @@
               "type": "string"
             },
             {
-              "id": "0ed45342-0831-5bae-b416-ed35d9c108e5",
-              "name": "fieldMap",
-              "value": "{\n  \"Name\": \"name\",\n  \"Address\": \"address\",\n  \"City\": \"city\",\n  \"County\": \"state\",\n  \"Post_Code\": \"zip\",\n  \"Country_Region_Code\": \"country\",\n  \"Phone_No\": \"phone\",\n  \"E_Mail\": \"email\",\n  \"Invoice_Email\": \"invoice_email\",\n  \"Home_Page\": \"website\",\n  \"ABN\": \"abn\",\n  \"Segment\": \"segment\",\n  \"Sub_Segment\": \"sub_segement\",\n  \"Responsibility_Center\": \"responsibility_center\",\n  \"Location_Code\": \"location_code\"\n}",
-              "type": "object"
-            },
-            {
               "id": "9afc23b3-9ef4-50c9-9cfb-881e09a539f8",
               "name": "countryMap",
               "value": "{\"australia\":\"AU\",\"new zealand\":\"NZ\",\"united states\":\"US\",\"united kingdom\":\"GB\",\"singapore\":\"SG\"}",
@@ -110,15 +152,124 @@
         "options": {}
       },
       "notesInFlow": true,
-      "notes": "lookbackHours: how far back from the run time to look (24 = the last 24 hours). matchProperty: HubSpot property holding the BC number. fieldMap: BC field -> HubSpot property.",
-      "id": "9c25c295-a720-55ff-9d78-487c13a7eef7"
+      "notes": "lookbackHours: look this far back from the run time. batchSize: records per BC read. bcBase / bcCompanyId / bcCompanyName: the BC connection. matchProperty: HubSpot property holding the BC number. modifiedProperty: HubSpot \"last modified\" property. countryMap: country name -> BC code.",
+      "id": "d61c5a6a-9784-5565-a891-6b43b95cddd8"
+    },
+    {
+      "name": "Fields To Sync",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9b2c32ce-f651-5244-8479-e652de5a24a1",
+              "name": "Name",
+              "value": "name",
+              "type": "string"
+            },
+            {
+              "id": "26cd347b-efe5-50b3-9609-9ee0e3dbc759",
+              "name": "Address",
+              "value": "address",
+              "type": "string"
+            },
+            {
+              "id": "a3b96f4b-d3e7-5c39-9b66-5aedb991e7ee",
+              "name": "City",
+              "value": "city",
+              "type": "string"
+            },
+            {
+              "id": "e68e8ae7-8d24-527f-b615-ccbc594db8bd",
+              "name": "County",
+              "value": "state",
+              "type": "string"
+            },
+            {
+              "id": "6b991bf5-9b7b-5591-9484-cf49217de345",
+              "name": "Post_Code",
+              "value": "zip",
+              "type": "string"
+            },
+            {
+              "id": "8d3dfb42-0a31-53c9-ba1c-fe6079da71a2",
+              "name": "Country_Region_Code",
+              "value": "country",
+              "type": "string"
+            },
+            {
+              "id": "8cbcd946-941d-5bd7-982d-7aebdc4d8d01",
+              "name": "Phone_No",
+              "value": "phone",
+              "type": "string"
+            },
+            {
+              "id": "da703b83-8b3f-5f63-ab7c-b4f33abfe219",
+              "name": "E_Mail",
+              "value": "email",
+              "type": "string"
+            },
+            {
+              "id": "d0991a3f-0268-53b6-a1f9-9c8dac465ec6",
+              "name": "Invoice_Email",
+              "value": "invoice_email",
+              "type": "string"
+            },
+            {
+              "id": "718ebe70-bba0-5ea2-9210-f1141361acba",
+              "name": "Home_Page",
+              "value": "website",
+              "type": "string"
+            },
+            {
+              "id": "79729d54-69fb-53ac-9607-e2af68136048",
+              "name": "ABN",
+              "value": "abn",
+              "type": "string"
+            },
+            {
+              "id": "3c19c051-0000-5e24-a118-d8c4352fde82",
+              "name": "Segment",
+              "value": "segment",
+              "type": "string"
+            },
+            {
+              "id": "98527c30-65cc-5933-a6a8-0a88d8776d25",
+              "name": "Sub_Segment",
+              "value": "sub_segement",
+              "type": "string"
+            },
+            {
+              "id": "13e2013c-9cba-5f18-8dd7-8834ad0dc054",
+              "name": "Responsibility_Center",
+              "value": "responsibility_center",
+              "type": "string"
+            },
+            {
+              "id": "85dc81de-67be-5971-a433-f852ee4ff37d",
+              "name": "Location_Code",
+              "value": "location_code",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "ADD OR REMOVE PROPERTIES HERE. One row per property. Name = BC field (Customer_Card web service). Value = HubSpot company property internal name.",
+      "id": "d3d7182c-6baa-5cbd-9b1b-3f64cce04d5c"
     },
     {
       "name": "Find Changed HubSpot Companies",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        224,
+        448,
         0
       ],
       "parameters": {
@@ -128,7 +279,7 @@
         "nodeCredentialType": "hubspotAppToken",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [\n    { \"propertyName\": $('Workflow Config').first().json.modifiedProperty, \"operator\": \"GTE\", \"value\": String($now.minus({ hours: Number($('Workflow Config').first().json.lookbackHours) }).toMillis()) },\n    { \"propertyName\": $('Workflow Config').first().json.matchProperty, \"operator\": \"HAS_PROPERTY\" }\n  ] }],\n  \"properties\": [$('Workflow Config').first().json.matchProperty, ...Object.keys($('Workflow Config').first().json.fieldMap).map((k) => $('Workflow Config').first().json.fieldMap[k])],\n  \"limit\": 100\n}) }}",
+        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [\n    { \"propertyName\": $('Settings').first().json.modifiedProperty, \"operator\": \"GTE\", \"value\": String($now.minus({ hours: Number($('Settings').first().json.lookbackHours) }).toMillis()) },\n    { \"propertyName\": $('Settings').first().json.matchProperty, \"operator\": \"HAS_PROPERTY\" }\n  ] }],\n  \"properties\": [$('Settings').first().json.matchProperty, ...Object.values($('Fields To Sync').first().json)],\n  \"limit\": 100\n}) }}",
         "options": {
           "pagination": {
             "pagination": {
@@ -159,7 +310,7 @@
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "Read-only search (POST is only the HubSpot search convention): every company modified in the window that has a BC number, 100 per page (all pages are read).",
+      "notes": "Read-only search (POST is only the HubSpot search convention): every company modified in the window that has a BC number, 100 per page (all pages are read, paced at 4 calls a second).",
       "id": "eaa50cf5-8233-5b78-8b84-09d50efad714"
     },
     {
@@ -167,11 +318,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        448,
+        672,
         0
       ],
       "parameters": {
-        "jsCode": "// All HubSpot records changed in the window (every search page) -> batches for one BC read each.\n// Only records that already have a BC number are kept (this sync never creates anything in BC).\nconst cfg = $('Workflow Config').first().json;\nconst size = Number(cfg.batchSize) || 50;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst records = $input.all()\n  .flatMap((i) => i.json.results || [])\n  .map((r) => ({ id: r.id, number: norm(r.properties[cfg.matchProperty]), properties: r.properties }))\n  .filter((r) => r.number);\nconst batches = [];\nfor (let i = 0; i < records.length; i += size) {\n  const chunk = records.slice(i, i + size);\n  batches.push({ json: { records: chunk, filter: chunk.map((r) => `No eq '${r.number.replace(/'/g, \"''\")}'`).join(' or ') } });\n}\nreturn batches;"
+        "jsCode": "// All HubSpot records changed in the window (every search page) -> batches for one BC read each.\n// Only records that already have a BC number are kept (this sync never creates anything in BC).\nconst cfg = $('Settings').first().json;\nconst size = Number(cfg.batchSize) || 50;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst records = $input.all()\n  .flatMap((i) => i.json.results || [])\n  .map((r) => ({ id: r.id, number: norm(r.properties[cfg.matchProperty]), properties: r.properties }))\n  .filter((r) => r.number);\nconst batches = [];\nfor (let i = 0; i < records.length; i += size) {\n  const chunk = records.slice(i, i + size);\n  batches.push({ json: { records: chunk, filter: chunk.map((r) => `No eq '${r.number.replace(/'/g, \"''\")}'`).join(' or ') } });\n}\nreturn batches;"
       },
       "notesInFlow": true,
       "notes": "Groups the changed records into batches (batchSize each). No changed records = no output, so the run ends here.",
@@ -182,26 +333,13 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        672,
+        896,
         0
       ],
       "parameters": {
-        "url": "={{ $('Workflow Config').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Workflow Config').first().json.bcCompanyName) }}')/Customer_Card",
+        "url": "={{ $('Settings').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Settings').first().json.bcCompanyName) }}')/Customer_Card",
         "authentication": "genericCredentialType",
         "genericAuthType": "oAuth2Api",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "$filter",
-              "value": "={{ $json.filter }}"
-            },
-            {
-              "name": "$select",
-              "value": "No,Blocked,Name,Address,City,County,Post_Code,Country_Region_Code,Phone_No,E_Mail,Invoice_Email,Home_Page,ABN,Segment,Sub_Segment,Responsibility_Center,Location_Code"
-            }
-          ]
-        },
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -211,7 +349,27 @@
             }
           ]
         },
-        "options": {}
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$filter",
+              "value": "={{ $json.filter }}"
+            },
+            {
+              "name": "$select",
+              "value": "={{ [...new Set(['No', 'Blocked', 'Name', ...Object.keys($('Fields To Sync').first().json)])].join(',') }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
       },
       "credentials": {
         "oAuth2Api": {
@@ -219,10 +377,10 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "One call per batch: the current BC values, so only real differences are written.",
+      "notes": "One call per batch: the current BC values of the fields listed in Fields To Sync, so only real differences are written. Paced at about 3 calls a second.",
       "id": "be329023-4f32-5b8e-9e7b-7d36e4ee2714"
     },
     {
@@ -230,11 +388,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
+        1120,
         0
       ],
       "parameters": {
-        "jsCode": "// HubSpot company -> BC customer. Compares each changed company with its BC customer and returns one\n// item per customer that needs an update, with ONLY the differing fields. HubSpot wins.\n// Never sent: blank HubSpot values, anything for blocked customers, posting groups, payment terms.\nconst cfg = $('Workflow Config').first().json;\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst map = asObj(cfg.fieldMap);            // BC Customer_Card field -> HubSpot company property\nconst countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || ''); };\nconst batches = $('Build BC Read Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const bc = {};\n  for (const c of item.json.value || []) bc[norm(c.No)] = c;\n  const out = [];\n  for (const rec of batches[i].json.records) {\n    const cur = bc[rec.number];\n    if (!cur || norm(cur.Blocked)) continue;                     // not in BC, or blocked: skip\n    const body = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      const value = norm(rec.properties[hsProp]);\n      if (!value) continue;                                      // blank in HubSpot: never clears BC\n      if (bcField === 'Country_Region_Code') {\n        const code = toCode(value);\n        if (code && code !== norm(cur[bcField]).toUpperCase()) body[bcField] = code;\n      } else if (value !== norm(cur[bcField])) {\n        body[bcField] = value;\n      }\n    }\n    if (Object.keys(body).length) out.push({ json: { number: rec.number, body } });\n  }\n  return out;\n});"
+        "jsCode": "// HubSpot company -> BC customer. Compares each changed company with its BC customer and returns one\n// item per customer that needs an update, with ONLY the differing fields. HubSpot wins.\n// Never sent: blank HubSpot values, anything for blocked customers, posting groups, payment terms.\nconst cfg = $('Settings').first().json;\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst map = $('Fields To Sync').first().json;   // BC Customer_Card field -> HubSpot company property (one row per property)\nconst countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || ''); };\nconst batches = $('Build BC Read Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const bc = {};\n  for (const c of item.json.value || []) bc[norm(c.No)] = c;\n  const out = [];\n  for (const rec of batches[i].json.records) {\n    const cur = bc[rec.number];\n    if (!cur || norm(cur.Blocked)) continue;                     // not in BC, or blocked: skip\n    const body = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      const value = norm(rec.properties[hsProp]);\n      if (!value) continue;                                      // blank in HubSpot: never clears BC\n      if (bcField === 'Country_Region_Code') {\n        const code = toCode(value);\n        if (code && code !== norm(cur[bcField]).toUpperCase()) body[bcField] = code;\n      } else if (value !== norm(cur[bcField])) {\n        body[bcField] = value;\n      }\n    }\n    if (Object.keys(body).length) out.push({ json: { number: rec.number, body } });\n  }\n  return out;\n});"
       },
       "notesInFlow": true,
       "notes": "One item per BC record that needs an update, with only the differing fields. HubSpot wins; blanks are never sent.",
@@ -245,12 +403,12 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
+        1344,
         0
       ],
       "parameters": {
+        "url": "={{ $('Settings').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Settings').first().json.bcCompanyName) }}')/Customer_Card('{{ $json.number }}')",
         "method": "PATCH",
-        "url": "={{ $('Workflow Config').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Workflow Config').first().json.bcCompanyName) }}')/Customer_Card('{{ $json.number }}')",
         "authentication": "genericCredentialType",
         "genericAuthType": "oAuth2Api",
         "sendHeaders": true,
@@ -277,60 +435,12 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
       "notesInFlow": true,
-      "notes": "One PATCH per changed record (BC has no multi-record update). Update only: never creates. If BC rejects a value the record is skipped and the run carries on.",
+      "notes": "One PATCH per changed record. Update only: never creates. If BC rejects a value the record is skipped and the run carries on.",
       "id": "8e35d3db-038f-567b-a1f9-701553e85f6e"
-    },
-    {
-      "name": "Section 1",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        184,
-        -140
-      ],
-      "parameters": {
-        "content": "## 1. Find changed HubSpot companies\nModified in the 24 hours before the run, with a BC number.",
-        "width": 508,
-        "height": 420,
-        "color": 7
-      },
-      "id": "009e78fa-18af-54a0-8b0a-1561e9515819"
-    },
-    {
-      "name": "Section 2",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        632,
-        -140
-      ],
-      "parameters": {
-        "content": "## 2. Compare with BC\nCurrent BC values, 50 per call; only real differences are kept.",
-        "width": 508,
-        "height": 420,
-        "color": 4
-      },
-      "id": "72095520-0818-5694-9e8d-bde190c64d0d"
-    },
-    {
-      "name": "Section 3",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1080,
-        -140
-      ],
-      "parameters": {
-        "content": "## 3. Update BC\nOne PATCH per changed record.",
-        "width": 284,
-        "height": 420,
-        "color": 6
-      },
-      "id": "21e52d1e-e1c0-5b75-b88a-e47c3336d5af"
     }
   ],
   "connections": {
@@ -338,14 +448,25 @@
       "main": [
         [
           {
-            "node": "Workflow Config",
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Workflow Config": {
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Fields To Sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fields To Sync": {
       "main": [
         [
           {

@@ -1,6 +1,6 @@
 // All HubSpot records changed in the window (every search page) -> batches for one BC read each.
 // Only records that already have a BC number are kept (this sync never creates anything in BC).
-const cfg = $('Workflow Config').first().json;
+const cfg = $('Settings').first().json;
 const size = Number(cfg.batchSize) || 50;
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
 const records = $input.all()

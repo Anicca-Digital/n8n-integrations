@@ -1,6 +1,6 @@
 // For each batch: products missing in HubSpot (matched on hs_sku) are CREATED; products already there are
 // UPDATED, but only the properties whose value differs. BC wins; blanks are never sent.
-const numeric = new Set(['price', 'hs_cost_of_goods_sold']);
+const isNum = (s) => /^-?\d+(\.\d+)?$/.test(String(s).trim());   // numbers compare as numbers: "50" equals "50.0"
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
 const batches = $('Build Product Batches').all();
 
@@ -18,7 +18,7 @@ return $input.all().flatMap((item, i) => {
     for (const [prop, value] of Object.entries(p.properties)) {
       if (prop === 'hs_sku') continue;
       const cur = hs.properties[prop];
-      const same = numeric.has(prop) ? Number(value) === Number(cur) && norm(cur) !== '' : value === norm(cur);
+      const same = isNum(value) && isNum(cur) ? Number(value) === Number(cur) : value === norm(cur);
       if (!same) changed[prop] = value;
     }
     if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });

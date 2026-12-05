@@ -1,9 +1,9 @@
 // HubSpot company -> BC customer. Compares each changed company with its BC customer and returns one
 // item per customer that needs an update, with ONLY the differing fields. HubSpot wins.
 // Never sent: blank HubSpot values, anything for blocked customers, posting groups, payment terms.
-const cfg = $('Workflow Config').first().json;
+const cfg = $('Settings').first().json;
 const asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
-const map = asObj(cfg.fieldMap);            // BC Customer_Card field -> HubSpot company property
+const map = $('Fields To Sync').first().json;   // BC Customer_Card field -> HubSpot company property (one row per property)
 const countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
 const toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || ''); };

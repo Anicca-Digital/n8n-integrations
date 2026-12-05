@@ -38,3 +38,6 @@ Run after the BC -> HubSpot syncs, so HubSpot wins when both sides changed the s
 ## BC items -> HubSpot products (`nwi__bc-items-to-hubspot-products__v1.json`)
 Daily at 02:00 plus a manual *Full Load* trigger for the first run. Non-blocked BC items become HubSpot products, matched on SKU (`hs_sku` = BC item number): missing ones are created, existing ones updated with only the properties that differ. BC wins; blanks never clear HubSpot. Name = item name, price = unit price, cost = unit cost, description = BC Description 2, product type mapped (Inventory / Service / Non-Inventory -> inventory / service / non_inventory). Nothing is deleted or archived.
 
+
+## Adding or removing a synced property
+Every sync workflow has the same layout: a **Settings** node (window, BC connection, matching property) and a **Fields To Sync** node with one row per property (BC field name -> HubSpot internal property name). To add a property, add a row; to remove one, delete its row. Nothing else needs editing, and each workflow has a READ ME sticky explaining it. Special handling stays in code and Settings: country names (companies), the first/last name split (contacts), the item type map (products).

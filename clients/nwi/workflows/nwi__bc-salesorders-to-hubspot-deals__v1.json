@@ -2,71 +2,71 @@
   "name": "[NWI] BC Sales Orders -> HubSpot Deals (daily)",
   "nodes": [
     {
-      "name": "Setup Checklist",
+      "name": "READ ME - How this works",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -250,
-        -760
+        -820
       ],
       "parameters": {
-        "content": "## NWI - BC Sales Orders -> HubSpot Deals (daily): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** (deals read/write) and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning remains on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file).\n3. Settings -> Timezone is Australia/Sydney, so *Every Day At Midnight* means midnight Sydney. Check it.\n4. BC web service **SalesOrder** (page 42) must stay published. Standard API `salesOrders` is used to find changed orders.\n5. HubSpot dropdown `product_category` must hold the same text as BC. A BC value HubSpot does not accept fails that batch (the error handler alerts; the run is safe to repeat).\n6. **Workflow Config** holds: lookback window (24h before the run), batch size, and the BC-field -> HubSpot-property map.\n\n**What it does:** finds BC sales orders created or changed in the 24 hours before the run, reads them in batches, finds the matching deals by `bc_order_id`, and updates only the properties whose value differs. BC wins. A blank in BC never clears HubSpot. Deals are never created.\n**Safe to re-run:** it only writes values that differ.\n**API calls for N changed orders:** 1 BC list + N/50 BC reads + N/50 HubSpot searches + changed deals/100 HubSpot updates.",
-        "width": 760,
-        "height": 520,
+        "content": "## BC Sales Orders -> HubSpot Deals (daily)\n**What it does, every night at 00:00:** finds BC sales orders created or changed in the last 24 hours, finds the matching HubSpot deal (HubSpot property `bc_order_id` = the BC order number) and **updates** only the properties whose value differs. BC wins. A blank in BC never clears HubSpot. Deals are **never created** here: an order with no matching deal is ignored.\n\n### Three places you may edit\n1. **Settings**: the 24-hour window, the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (on the Sales Order page web service `SalesOrder`, for example `Job_Description`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot deal property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- BC sends `0001-01-01` for an empty date and `0` for an empty option: both count as blank.\n- A field whose BC name ends in `Date` is compared as a date (YYYY-MM-DD).\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.",
+        "width": 1000,
+        "height": 560,
         "color": 5
       },
-      "id": "6e11220f-5c69-5b02-8b34-9b1b47679ee8"
+      "id": "6a510d36-afb2-58df-a3b0-5784142527e6"
     },
     {
-      "name": "Section - Find changed orders",
+      "name": "Section 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -250,
+        408,
         -140
       ],
       "parameters": {
-        "content": "## 1. Find changed BC orders\nOne call lists every order created or modified in the lookback window.",
-        "width": 1010,
-        "height": 400,
+        "content": "## 1. Find changed BC orders\nOne call lists every order created or modified in the last 24 hours.",
+        "width": 732,
+        "height": 420,
         "color": 7
       },
-      "id": "47e516f6-73e2-5ae0-aa14-f02d769faea9"
+      "id": "7112c007-5863-5c5f-ac54-74b1a991a105"
     },
     {
-      "name": "Section - Read and match",
+      "name": "Section 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        780,
+        1080,
         -140
       ],
       "parameters": {
-        "content": "## 2. Read details + find deals\nBatches of orders: BC details in one call, matching deals in one HubSpot search.",
-        "width": 1010,
-        "height": 400,
+        "content": "## 2. Read details + find deals\nBatches of 50 orders: BC details in one call, matching deals in one HubSpot search.",
+        "width": 508,
+        "height": 420,
         "color": 4
       },
-      "id": "cf751467-8cef-56c9-9fbf-9747effd485f"
+      "id": "2fa3dc70-a1bb-5a54-9e59-162d2805ccdc"
     },
     {
-      "name": "Section - Update",
+      "name": "Section 3",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1810,
+        1528,
         -140
       ],
       "parameters": {
-        "content": "## 3. Write only what changed\nCompares BC to HubSpot and updates up to 100 deals per call.",
-        "width": 560,
-        "height": 400,
+        "content": "## 3. Update changed deals\n100 deals per call.",
+        "width": 284,
+        "height": 420,
         "color": 6
       },
-      "id": "829a442e-0468-50ba-b7cf-7d9a27559bdd"
+      "id": "7656c6c8-c4fd-5c06-b133-f7872eecfe20"
     },
     {
-      "name": "Every Day At Midnight",
+      "name": "Every Day",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -85,11 +85,11 @@
         }
       },
       "notesInFlow": true,
-      "notes": "Runs once a day at midnight (workflow timezone: Australia/Sydney). Production runs only - publish the workflow.",
-      "id": "cbd001b0-997c-54e2-9cde-253cac9046e4"
+      "notes": "Runs once a day at 00:00 (set the workflow timezone to Australia/Sydney). Production runs only - publish the workflow.",
+      "id": "4938a0ed-ff42-5c28-8bb1-290642bd1707"
     },
     {
-      "name": "Workflow Config",
+      "name": "Settings",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
@@ -100,59 +100,126 @@
         "assignments": {
           "assignments": [
             {
-              "id": "bba94cd9-5743-569c-9e58-2ebd59d0df27",
-              "name": "bcBase",
-              "value": "https://api.businesscentral.dynamics.com/v2.0/0dc6b780-5b9e-4809-afb6-6bc499280f23/Production",
-              "type": "string"
-            },
-            {
-              "id": "eb4930a9-2dff-5d69-8c3e-60d6489de855",
-              "name": "bcCompanyId",
-              "value": "4b4f1461-9f6d-ea11-a813-000d3acaa8ce",
-              "type": "string"
-            },
-            {
-              "id": "bfeb9932-2cba-518a-95e8-96e0c018540d",
-              "name": "bcCompanyName",
-              "value": "National Weighing & Instrument",
-              "type": "string"
-            },
-            {
-              "id": "06d24516-85b3-588a-9a2a-bb06ea673a8a",
+              "id": "99c4b1b5-2e4f-5bfa-9d09-d8bfc2e667d1",
               "name": "lookbackHours",
               "value": "24",
               "type": "number"
             },
             {
-              "id": "05028c6f-9106-56ba-86ff-46b54b3a2a44",
+              "id": "01154b1c-d7a4-546b-b56c-f06c2b9bea60",
               "name": "batchSize",
               "value": "50",
               "type": "number"
             },
             {
-              "id": "4f711e06-d127-5293-8e13-3aa773fa2a38",
-              "name": "fieldMap",
-              "value": "{\n  \"Order_Date\": \"order_date\",\n  \"Posting_Date\": \"posting_date\",\n  \"Requested_Delivery_Date\": \"requested_delivery_date\",\n  \"Document_Date\": \"document_date\",\n  \"Due_Date\": \"due_date\",\n  \"Product_Category\": \"product_category\",\n  \"WorkDescription\": \"description\",\n  \"Job_Description\": \"job_description\"\n}",
-              "type": "object"
+              "id": "e23d3c08-a5f1-5c04-b699-eab43b533c5a",
+              "name": "bcBase",
+              "value": "https://api.businesscentral.dynamics.com/v2.0/0dc6b780-5b9e-4809-afb6-6bc499280f23/Production",
+              "type": "string"
+            },
+            {
+              "id": "94235ada-94c4-5ca5-a359-d1efa95f2b19",
+              "name": "bcCompanyId",
+              "value": "4b4f1461-9f6d-ea11-a813-000d3acaa8ce",
+              "type": "string"
+            },
+            {
+              "id": "8f82d5c2-7339-57a4-831c-97bd4fec9a7a",
+              "name": "bcCompanyName",
+              "value": "National Weighing & Instrument",
+              "type": "string"
+            },
+            {
+              "id": "b6f9d4a5-888d-5fab-9d53-e941614f3b10",
+              "name": "matchProperty",
+              "value": "bc_order_id",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "notesInFlow": true,
-      "notes": "lookbackHours: how far back to look for changed orders (24 = the last 24 hours before the run). batchSize: orders per BC read / HubSpot search. fieldMap: BC sales order page field -> HubSpot deal property.",
-      "id": "41eac3a4-b616-513c-bac4-c542a3ad3296"
+      "notes": "lookbackHours: look this far back from the run time. batchSize: orders per BC read. bcBase / bcCompanyId / bcCompanyName: the BC connection. matchProperty: HubSpot deal property holding the BC order number.",
+      "id": "860e23ff-96ea-58de-8a99-f740911024f3"
+    },
+    {
+      "name": "Fields To Sync",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ffbfd38-7918-54e0-80a5-9c6830a5d987",
+              "name": "Order_Date",
+              "value": "order_date",
+              "type": "string"
+            },
+            {
+              "id": "745dd752-bdcf-58a7-9171-7c011c01789f",
+              "name": "Posting_Date",
+              "value": "posting_date",
+              "type": "string"
+            },
+            {
+              "id": "cfe2de37-c1d3-536b-9369-da5bdda21415",
+              "name": "Requested_Delivery_Date",
+              "value": "requested_delivery_date",
+              "type": "string"
+            },
+            {
+              "id": "f896063f-1be3-52f8-8ddd-0579ede880a1",
+              "name": "Document_Date",
+              "value": "document_date",
+              "type": "string"
+            },
+            {
+              "id": "108b174d-4181-50ae-8daa-96850aa443d0",
+              "name": "Due_Date",
+              "value": "due_date",
+              "type": "string"
+            },
+            {
+              "id": "b29aac7a-5f02-54ce-8b6b-f0688a3d9661",
+              "name": "Product_Category",
+              "value": "product_category",
+              "type": "string"
+            },
+            {
+              "id": "99ce627b-d82f-558a-9dc7-598fe2738102",
+              "name": "WorkDescription",
+              "value": "description",
+              "type": "string"
+            },
+            {
+              "id": "9f82f47e-1bda-5f51-a3a4-53002fd64866",
+              "name": "Job_Description",
+              "value": "job_description",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "ADD OR REMOVE PROPERTIES HERE. One row per property. Name = BC field (SalesOrder web service). Value = HubSpot deal property internal name.",
+      "id": "3eb68046-ce5f-5019-a923-8491b3adf2be"
     },
     {
       "name": "List Changed BC Orders",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        224,
+        448,
         0
       ],
       "parameters": {
-        "url": "={{ $('Workflow Config').first().json.bcBase }}/api/v2.0/companies({{ $('Workflow Config').first().json.bcCompanyId }})/salesOrders",
+        "url": "={{ $('Settings').first().json.bcBase }}/api/v2.0/companies({{ $('Settings').first().json.bcCompanyId }})/salesOrders",
         "authentication": "genericCredentialType",
         "genericAuthType": "oAuth2Api",
         "sendHeaders": true,
@@ -169,7 +236,7 @@
           "parameters": [
             {
               "name": "$filter",
-              "value": "={{ \"lastModifiedDateTime ge \" + $now.minus({ hours: Number($('Workflow Config').first().json.lookbackHours) }).toUTC().toISO() }}"
+              "value": "={{ \"lastModifiedDateTime ge \" + $now.minus({ hours: Number($('Settings').first().json.lookbackHours) }).toUTC().toISO() }}"
             },
             {
               "name": "$select",
@@ -185,18 +252,18 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "One call: every sales order created or modified in the window (created in n8n or directly in BC).",
-      "id": "4bd7000a-8406-56ae-869d-c8aaeee54b1a"
+      "notes": "One call: every sales order created or modified in the lookback window (created in n8n or directly in BC).",
+      "id": "892162ca-28ae-5c9d-bc7d-58fe4d0c6349"
     },
     {
       "name": "Any Changed Orders",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        448,
+        672,
         0
       ],
       "parameters": {
@@ -209,7 +276,7 @@
           },
           "conditions": [
             {
-              "id": "150ebce2-479f-5762-9dbc-a774ec01fb50",
+              "id": "4ac9eb69-a00d-5742-96fe-f61392d6a5ad",
               "leftValue": "={{ String($json.value.length > 0) }}",
               "rightValue": "",
               "operator": {
@@ -224,44 +291,44 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "90958ac0-7fa2-58be-bf44-8b62693b1fe2"
+      "id": "5785ccf5-deb9-5d7f-9f3d-b9002bad1667"
     },
     {
       "name": "No Changes To Sync",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        448,
+        672,
         200
       ],
       "parameters": {},
-      "id": "9f359618-179a-5fa6-9633-e8af241e471e"
+      "id": "627f541a-706d-5807-8011-4933159d2593"
     },
     {
       "name": "Build BC Read Batches",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        672,
+        896,
         0
       ],
       "parameters": {
-        "jsCode": "// Splits the changed BC order numbers into batches so each BC read and each HubSpot search\n// covers many orders in one call. Batch size comes from Workflow Config (batchSize).\nconst size = Number($('Workflow Config').first().json.batchSize) || 50;\nconst numbers = ($input.first().json.value || []).map((o) => o.number);\nconst batches = [];\nfor (let i = 0; i < numbers.length; i += size) {\n  const chunk = numbers.slice(i, i + size);\n  batches.push({ json: {\n    numbers: chunk,\n    filter: `Document_Type eq 'Order' and (${chunk.map((n) => `No eq '${n}'`).join(' or ')})`,\n  } });\n}\nreturn batches;"
+        "jsCode": "// Splits the changed BC order numbers into batches so each BC read and each HubSpot search\n// covers many orders in one call. Batch size comes from Workflow Config (batchSize).\nconst size = Number($('Settings').first().json.batchSize) || 50;\nconst numbers = ($input.first().json.value || []).map((o) => o.number);\nconst batches = [];\nfor (let i = 0; i < numbers.length; i += size) {\n  const chunk = numbers.slice(i, i + size);\n  batches.push({ json: {\n    numbers: chunk,\n    filter: `Document_Type eq 'Order' and (${chunk.map((n) => `No eq '${n}'`).join(' or ')})`,\n  } });\n}\nreturn batches;"
       },
       "notesInFlow": true,
       "notes": "Splits the order numbers into batches (batchSize each). One item per batch.",
-      "id": "a82b5744-9ce8-5bad-85d8-7c6d3bc1358f"
+      "id": "3aeb580d-4404-5311-b7db-90eaf3eea9f9"
     },
     {
       "name": "Read BC Order Details",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        896,
+        1120,
         0
       ],
       "parameters": {
-        "url": "={{ $('Workflow Config').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Workflow Config').first().json.bcCompanyName) }}')/SalesOrder",
+        "url": "={{ $('Settings').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Settings').first().json.bcCompanyName) }}')/SalesOrder",
         "authentication": "genericCredentialType",
         "genericAuthType": "oAuth2Api",
         "sendHeaders": true,
@@ -282,11 +349,18 @@
             },
             {
               "name": "$select",
-              "value": "No,Order_Date,Posting_Date,Requested_Delivery_Date,Document_Date,Due_Date,Product_Category,WorkDescription,Job_Description"
+              "value": "={{ [...new Set(['No', ...Object.keys($('Fields To Sync').first().json)])].join(',') }}"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
       },
       "credentials": {
         "oAuth2Api": {
@@ -294,18 +368,18 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "One call per batch: all the fields we sync, for up to batchSize orders.",
-      "id": "f7e35a34-b728-5302-a217-36c938f8e6ea"
+      "notes": "One call per batch: the BC fields listed in Fields To Sync. Paced at about 3 calls a second.",
+      "id": "5c95a1a3-912d-5467-8a01-b0df18990f47"
     },
     {
       "name": "Find Matching Deals",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
+        1344,
         0
       ],
       "parameters": {
@@ -315,7 +389,7 @@
         "nodeCredentialType": "hubspotAppToken",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"bc_order_id\", \"operator\": \"IN\", \"values\": $('Build BC Read Batches').item.json.numbers }] }],\n  \"properties\": [\"bc_order_id\", ...Object.keys($('Workflow Config').first().json.fieldMap).map((k) => $('Workflow Config').first().json.fieldMap[k])],\n  \"limit\": 100\n}) }}",
+        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": $('Settings').first().json.matchProperty, \"operator\": \"IN\", \"values\": $('Build BC Read Batches').item.json.numbers }] }],\n  \"properties\": [$('Settings').first().json.matchProperty, ...Object.values($('Fields To Sync').first().json)],\n  \"limit\": 100\n}) }}",
         "options": {
           "batching": {
             "batch": {
@@ -334,30 +408,30 @@
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "Read-only search (POST is only the HubSpot search convention): one call finds the deals for a whole batch of orders.",
-      "id": "183ebf71-6c13-566f-86c7-8dec6c8169f7"
+      "notes": "Read-only search (POST is only the HubSpot search convention): one call per batch, with the deals' current values. Paced at 4 calls a second.",
+      "id": "797d11d8-5914-595d-b541-0807269cdf3b"
     },
     {
       "name": "Compare And Build Updates",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
+        1568,
         0
       ],
       "parameters": {
-        "jsCode": "// Joins BC order details with the matching HubSpot deals (by bc_order_id) and keeps ONLY the\n// properties whose value differs. BC wins; a blank BC value never overwrites a HubSpot value.\n// Output: one item per HubSpot batch-update call (up to 100 deals each). No changes = no items.\nconst cfg = $('Workflow Config').first().json;\nconst map = typeof cfg.fieldMap === 'string' ? JSON.parse(cfg.fieldMap) : cfg.fieldMap; // BC page field -> HubSpot property\n\n// BC sends 0001-01-01 for an empty date and 0 for an empty option: both count as blank.\nconst norm = (bcField, v) => {\n  if (v === null || v === undefined) return '';\n  let s = String(v).replace(/\\r\\n/g, '\\n').trim();\n  if (s === '0' || s === '0001-01-01') return '';\n  if (/Date$/.test(bcField)) s = s.slice(0, 10);\n  return s;\n};\n\nconst orders = {};\nfor (const item of $('Read BC Order Details').all()) {\n  for (const o of item.json.value || []) orders[String(o.No)] = o;\n}\n\nconst inputs = [];\nfor (const item of $input.all()) {\n  for (const deal of item.json.results || []) {\n    const order = orders[String(deal.properties.bc_order_id || '').trim()];\n    if (!order) continue;\n    const properties = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      const bcValue = norm(bcField, order[bcField]);\n      if (!bcValue) continue;                                   // blank in BC: leave the deal alone\n      if (bcValue !== norm(bcField, deal.properties[hsProp])) properties[hsProp] = bcValue;\n    }\n    if (Object.keys(properties).length) inputs.push({ id: deal.id, properties });\n  }\n}\n\nconst out = [];\nfor (let i = 0; i < inputs.length; i += 100) {\n  out.push({ json: { inputs: inputs.slice(i, i + 100) } });\n}\nreturn out;"
+        "jsCode": "// Joins BC order details with the matching HubSpot deals (by bc_order_id) and keeps ONLY the\n// properties whose value differs. BC wins; a blank BC value never overwrites a HubSpot value.\n// Output: one item per HubSpot batch-update call (up to 100 deals each). No changes = no items.\nconst cfg = $('Settings').first().json;\nconst map = $('Fields To Sync').first().json;   // BC sales order page field -> HubSpot deal property (one row per property)\n\n// BC sends 0001-01-01 for an empty date and 0 for an empty option: both count as blank.\nconst norm = (bcField, v) => {\n  if (v === null || v === undefined) return '';\n  let s = String(v).replace(/\\r\\n/g, '\\n').trim();\n  if (s === '0' || s === '0001-01-01') return '';\n  if (/Date$/.test(bcField)) s = s.slice(0, 10);\n  return s;\n};\n\nconst orders = {};\nfor (const item of $('Read BC Order Details').all()) {\n  for (const o of item.json.value || []) orders[String(o.No)] = o;\n}\n\nconst inputs = [];\nfor (const item of $input.all()) {\n  for (const deal of item.json.results || []) {\n    const order = orders[String(deal.properties[cfg.matchProperty] || '').trim()];\n    if (!order) continue;\n    const properties = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      const bcValue = norm(bcField, order[bcField]);\n      if (!bcValue) continue;                                   // blank in BC: leave the deal alone\n      if (bcValue !== norm(bcField, deal.properties[hsProp])) properties[hsProp] = bcValue;\n    }\n    if (Object.keys(properties).length) inputs.push({ id: deal.id, properties });\n  }\n}\n\nconst out = [];\nfor (let i = 0; i < inputs.length; i += 100) {\n  out.push({ json: { inputs: inputs.slice(i, i + 100) } });\n}\nreturn out;"
       },
       "notesInFlow": true,
-      "notes": "Keeps only properties that differ. Blank BC values are ignored. No changes = no output, so the next node does not run.",
-      "id": "b6db794b-1637-5eb1-97a8-348f88c53a83"
+      "notes": "Keeps only the properties that differ. Blank BC values are ignored. No changes = no output, so the next node does not run.",
+      "id": "36541a68-11a3-5c4f-89ea-11aca6e7424a"
     },
     {
       "name": "Update HubSpot Deals",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2144,
+        1792,
         0
       ],
       "parameters": {
@@ -386,23 +460,34 @@
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "Batch update, up to 100 deals per call. Updates only: deals are never created. Setting the same value twice is harmless, so retry is safe.",
-      "id": "08296d5a-25c3-503a-b2e8-b40c29b29502"
+      "notes": "Batch update, up to 100 deals per call. Updates only: deals are never created. Setting the same value twice is harmless.",
+      "id": "b2bb6866-5b24-58f5-aa38-ac70d440fb17"
     }
   ],
   "connections": {
-    "Every Day At Midnight": {
+    "Every Day": {
       "main": [
         [
           {
-            "node": "Workflow Config",
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Workflow Config": {
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Fields To Sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fields To Sync": {
       "main": [
         [
           {

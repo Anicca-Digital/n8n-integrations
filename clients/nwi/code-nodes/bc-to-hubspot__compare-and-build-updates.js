@@ -1,8 +1,8 @@
 // Joins BC order details with the matching HubSpot deals (by bc_order_id) and keeps ONLY the
 // properties whose value differs. BC wins; a blank BC value never overwrites a HubSpot value.
 // Output: one item per HubSpot batch-update call (up to 100 deals each). No changes = no items.
-const cfg = $('Workflow Config').first().json;
-const map = typeof cfg.fieldMap === 'string' ? JSON.parse(cfg.fieldMap) : cfg.fieldMap; // BC page field -> HubSpot property
+const cfg = $('Settings').first().json;
+const map = $('Fields To Sync').first().json;   // BC sales order page field -> HubSpot deal property (one row per property)
 
 // BC sends 0001-01-01 for an empty date and 0 for an empty option: both count as blank.
 const norm = (bcField, v) => {
@@ -21,7 +21,7 @@ for (const item of $('Read BC Order Details').all()) {
 const inputs = [];
 for (const item of $input.all()) {
   for (const deal of item.json.results || []) {
-    const order = orders[String(deal.properties.bc_order_id || '').trim()];
+    const order = orders[String(deal.properties[cfg.matchProperty] || '').trim()];
     if (!order) continue;
     const properties = {};
     for (const [bcField, hsProp] of Object.entries(map)) {
