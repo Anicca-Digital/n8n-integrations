@@ -251,7 +251,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"hs_sku\", \"operator\": \"IN\", \"values\": $json.skus }] }],\n  \"properties\": [\"hs_sku\", ...Object.keys($('Workflow Config').first().json.productFieldMap).map((k) => $('Workflow Config').first().json.productFieldMap[k])],\n  \"limit\": 100\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -259,8 +266,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Read-only search (POST is only the HubSpot search convention): one call per batch of 100 SKUs, with the current values.",
       "id": "899e3d98-6c7f-57cc-9a06-e1ca56e483b1"
@@ -363,7 +370,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -390,7 +404,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -398,8 +419,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Batch update, up to 100 products per call. Only differing properties are sent. Setting the same value twice is harmless.",
       "id": "33d9de49-18c6-5b42-a216-7f36d0d3260a"

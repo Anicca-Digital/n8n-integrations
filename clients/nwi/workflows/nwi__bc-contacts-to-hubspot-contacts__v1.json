@@ -286,7 +286,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": $('Workflow Config').first().json.matchProperty, \"operator\": \"IN\", \"values\": $('Build BC Read Batches').item.json.numbers }] }],\n  \"properties\": [$('Workflow Config').first().json.matchProperty, ...Object.keys($('Workflow Config').first().json.fieldMap).map((k) => $('Workflow Config').first().json.fieldMap[k])],\n  \"limit\": 100\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -294,8 +301,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Read-only search (POST is only the HubSpot search convention): one call finds the HubSpot records for a whole batch, with their current values.",
       "id": "3ad0d030-8f1f-53dd-b3df-2c1aafca5dfd"
@@ -398,7 +405,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -406,8 +420,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Batch update, up to 100 contacts per call. Only differing properties are sent.",
       "id": "b4183d97-dc22-511a-b7b8-3dac68f49201"
@@ -428,7 +442,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": $('Workflow Config').first().json.companyMatchProperty, \"operator\": \"IN\", \"values\": $json.customerNumbers }] }],\n  \"properties\": [$('Workflow Config').first().json.companyMatchProperty],\n  \"limit\": 100\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -436,8 +457,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Read-only search: the HubSpot companies of the new contacts' BC customers, one call per batch.",
       "id": "38d692e0-ddf0-57fc-aee9-7b96cb6e8a92"
@@ -473,7 +494,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -515,7 +543,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -523,8 +558,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Default association (the company becomes the contact's primary company), up to 100 per call. Safe to repeat.",
       "id": "f741b785-6aca-56ca-96cd-34d4ed022e85"

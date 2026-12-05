@@ -422,8 +422,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Read-only search (POST is only the HubSpot search convention): one call per batch of 100 customers. Returns the current values so differences can be detected. Paced at 4 calls a second to stay under HubSpot's search limit.",
       "id": "d033b02a-3013-5b50-ac9a-21153f575316"
@@ -565,8 +565,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Batch update of companies already in HubSpot, up to 100 per call. Only differing properties are sent. Setting the same value twice is harmless.",
       "id": "71f331a7-30f7-570b-b0e4-f2b55542a801"
@@ -666,8 +666,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Read-only search: one call per batch of 100 contacts. Returns the current values so differences can be detected. Paced at 4 calls a second to stay under HubSpot's search limit.",
       "id": "fa574535-b3e9-5603-861b-3d13a1f72cd5"
@@ -785,8 +785,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Batch update of contacts already in HubSpot, up to 100 per call. Only differing properties are sent.",
       "id": "ef1b37e0-5631-5c80-8cd1-125598a44d21"

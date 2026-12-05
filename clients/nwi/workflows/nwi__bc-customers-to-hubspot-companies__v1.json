@@ -280,7 +280,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": $('Workflow Config').first().json.matchProperty, \"operator\": \"IN\", \"values\": $('Build BC Read Batches').item.json.numbers }] }],\n  \"properties\": [$('Workflow Config').first().json.matchProperty, ...Object.keys($('Workflow Config').first().json.fieldMap).map((k) => $('Workflow Config').first().json.fieldMap[k])],\n  \"limit\": 100\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -288,8 +295,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Read-only search (POST is only the HubSpot search convention): one call finds the HubSpot records for a whole batch, with their current values.",
       "id": "5309470e-256b-5540-b6bc-be55c29e762b"
@@ -392,7 +399,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -419,7 +433,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -427,8 +448,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Batch update, up to 100 companies per call. Only differing properties are sent. Setting the same value twice is harmless.",
       "id": "da4bfa0f-b392-55ab-be7b-09842c72babb"

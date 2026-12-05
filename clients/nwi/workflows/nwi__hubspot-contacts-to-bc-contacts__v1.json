@@ -144,6 +144,7 @@
               },
               "paginationCompleteWhen": "other",
               "completeExpression": "={{ !$response.body.paging?.next?.after }}",
+              "requestInterval": 250,
               "limitPagesFetched": false
             }
           }
@@ -155,8 +156,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Read-only search (POST is only the HubSpot search convention): every contact modified in the window that has a BC number, 100 per page (all pages are read).",
       "id": "f934d0e6-8a07-5fcc-8286-bb3469eac29e"

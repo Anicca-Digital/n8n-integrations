@@ -316,7 +316,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"bc_order_id\", \"operator\": \"IN\", \"values\": $('Build BC Read Batches').item.json.numbers }] }],\n  \"properties\": [\"bc_order_id\", ...Object.keys($('Workflow Config').first().json.fieldMap).map((k) => $('Workflow Config').first().json.fieldMap[k])],\n  \"limit\": 100\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -324,8 +331,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Read-only search (POST is only the HubSpot search convention): one call finds the deals for a whole batch of orders.",
       "id": "183ebf71-6c13-566f-86c7-8dec6c8169f7"
@@ -361,7 +368,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -369,8 +383,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
       "notes": "Batch update, up to 100 deals per call. Updates only: deals are never created. Setting the same value twice is harmless, so retry is safe.",
       "id": "08296d5a-25c3-503a-b2e8-b40c29b29502"
