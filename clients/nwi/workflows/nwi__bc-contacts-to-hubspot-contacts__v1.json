@@ -10,7 +10,7 @@
         -760
       ],
       "parameters": {
-        "content": "## NWI - BC Contacts -> HubSpot contacts (daily): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file). Settings -> Timezone: Australia/Sydney.\n3. BC web service **Contact_Card** (page 5050, name set in Workflow Config as bcContactPage) must be published. It supplies everything in ONE paged call (name, email, phone, mobile, segment, sub segment, and IntegrationCustomerNo = the customer a contact belongs to).\n4. HubSpot contact property `business_central_record_id` holds the BC contact number and is how a record is matched. Dropdown values must include every BC value or that batch of 100 fails.\n5. **Workflow Config** holds the lookback window (24h before the run) and the BC-field -> HubSpot-property map.\n6. Runs at 01:00, after the company sync, so a customer created today already has its company when its new contacts are created.\n\n**What it does:** reads BC Person contacts changed in the 24 hours before the run (one call, not one per batch), finds the matching HubSpot contacts by `business_central_record_id` (100 per search). Missing in HubSpot -> CREATED and associated to the company of their BC customer (skipped when that customer has no HubSpot company, e.g. blocked). Already in HubSpot -> UPDATED, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Invalid emails are left blank. Safe to re-run.",
+        "content": "## NWI - BC Contacts -> HubSpot contacts (daily): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file). Settings -> Timezone: Australia/Sydney.\n3. BC web service **Contact_Card** (page 5050, name set in Workflow Config as bcContactPage) must be published: segment, sub segment and IntegrationCustomerNo (the customer a contact belongs to) are read from it. BC has only a handful of calls per run: one list of changed contacts and one bulk read of the contact card (both paged), never one call per batch.\n4. HubSpot contact property `business_central_record_id` holds the BC contact number and is how a record is matched. Dropdown values must include every BC value or that batch of 100 fails.\n5. **Workflow Config** holds the lookback window (24h before the run) and the BC-field -> HubSpot-property map.\n6. Runs at 01:00, after the company sync, so a customer created today already has its company when its new contacts are created.\n\n**What it does:** lists BC Person contacts changed in the 24 hours before the run (one call) and reads the contact card in bulk (one call), finds the matching HubSpot contacts by `business_central_record_id` (100 per search). Missing in HubSpot -> CREATED and associated to the company of their BC customer (skipped when that customer has no HubSpot company, e.g. blocked). Already in HubSpot -> UPDATED, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Invalid emails are left blank. Safe to re-run.",
         "width": 900,
         "height": 540,
         "color": 5
@@ -108,7 +108,7 @@
       "id": "d83c56c9-bf6f-52b1-8ab5-f8e88fd4932b"
     },
     {
-      "name": "Read Changed BC Contacts",
+      "name": "List Changed BC Contacts",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -116,7 +116,7 @@
         0
       ],
       "parameters": {
-        "url": "={{ $('Workflow Config').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Workflow Config').first().json.bcCompanyName) }}')/{{ $('Workflow Config').first().json.bcContactPage }}",
+        "url": "={{ $('Workflow Config').first().json.bcBase }}/api/v2.0/companies({{ $('Workflow Config').first().json.bcCompanyId }})/contacts",
         "authentication": "genericCredentialType",
         "genericAuthType": "oAuth2Api",
         "sendHeaders": true,
@@ -133,11 +133,11 @@
           "parameters": [
             {
               "name": "$filter",
-              "value": "={{ \"Type eq 'Person' and LastDateTimeModified ge \" + $now.minus({ hours: Number($('Workflow Config').first().json.lookbackHours) }).toUTC().toISO() }}"
+              "value": "={{ \"type eq 'Person' and lastModifiedDateTime ge \" + $now.minus({ hours: Number($('Workflow Config').first().json.lookbackHours) }).toUTC().toISO() }}"
             },
             {
               "name": "$select",
-              "value": "No,Name,E_Mail,Phone_No,Mobile_Phone_No,Segment,Sub_Segment,IntegrationCustomerNo"
+              "value": "number,displayName,email,phoneNumber,mobilePhoneNumber"
             }
           ]
         },
@@ -162,22 +162,127 @@
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "ONE call (all pages) for every Person contact changed in the window, with every field we need. This replaces the old list + one-read-per-50 pattern that tripped BC's rate limit.",
-      "id": "a670e708-3c90-5644-9998-f056b4ea3519"
+      "notes": "ONE call (all pages): every Person contact created or modified in the window.",
+      "id": "30163fa3-91da-5b5c-aaab-6041aaf25413"
+    },
+    {
+      "name": "Any Changed Contacts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7ecda255-3ec1-56e8-a2f9-c6a1d3b79705",
+              "leftValue": "={{ String($json.value.length > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0267cd1c-b7b6-588b-bf54-e8cf865d3b79"
+    },
+    {
+      "name": "No Changes To Sync",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        448,
+        200
+      ],
+      "parameters": {},
+      "id": "33383c2e-7c95-5aae-951d-e56a3c52e0d0"
+    },
+    {
+      "name": "Read BC Contact Card",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Workflow Config').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Workflow Config').first().json.bcCompanyName) }}')/{{ $('Workflow Config').first().json.bcContactPage }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$filter",
+              "value": "Type eq 'Person'"
+            },
+            {
+              "name": "$select",
+              "value": "No,Segment,Sub_Segment,IntegrationCustomerNo"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body['@odata.nextLink'] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body['@odata.nextLink'] }}",
+              "limitPagesFetched": false
+            }
+          }
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Business Central – NWI Group (client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "ONE bulk read (all pages) of segment, sub segment and customer number for every Person contact. Runs once, only when something changed. Replaces one BC call per batch.",
+      "id": "36e9fe13-8a61-5227-a2af-a20040f137db",
+      "executeOnce": true
     },
     {
       "name": "Build Search Batches",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        448,
+        896,
         0
       ],
       "parameters": {
-        "jsCode": "// All BC Person contacts changed in the window (one paged BC read) -> batches of 100, the HubSpot\n// search limit, so one search call covers 100 contacts. No contacts = no output, so the run ends here.\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst contacts = $input.all().flatMap((i) => i.json.value || []).filter((c) => norm(c.No));\nconst out = [];\nfor (let i = 0; i < contacts.length; i += 100) {\n  const batch = contacts.slice(i, i + 100);\n  out.push({ json: { numbers: batch.map((c) => norm(c.No)), contacts: batch } });\n}\nreturn out;"
+        "jsCode": "// Joins the changed BC Person contacts (standard API list) with the contact card data (segment, sub segment,\n// the customer a contact belongs to), then groups them into batches of 100 - the HubSpot search limit.\n// No changed contacts = no output, so the run ends here.\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst card = {};\nfor (const page of $('Read BC Contact Card').all()) {\n  for (const c of page.json.value || []) card[norm(c.No)] = c;\n}\nconst contacts = $('List Changed BC Contacts').all()\n  .flatMap((i) => i.json.value || [])\n  .filter((c) => norm(c.number))\n  .map((c) => {\n    const extra = card[norm(c.number)] || {};\n    return {                                   // same field names as the BC contact card page\n      No: norm(c.number),\n      Name: c.displayName,\n      E_Mail: c.email,\n      Phone_No: c.phoneNumber,\n      Mobile_Phone_No: c.mobilePhoneNumber,\n      Segment: extra.Segment,\n      Sub_Segment: extra.Sub_Segment,\n      IntegrationCustomerNo: extra.IntegrationCustomerNo,\n    };\n  });\nconst out = [];\nfor (let i = 0; i < contacts.length; i += 100) {\n  const batch = contacts.slice(i, i + 100);\n  out.push({ json: { numbers: batch.map((c) => c.No), contacts: batch } });\n}\nreturn out;"
       },
       "notesInFlow": true,
-      "notes": "Groups the contacts into batches of 100 (the HubSpot search limit). No changed contacts = no output, so the run ends here.",
+      "notes": "Joins the changed contacts with their contact card data and groups them into batches of 100 (the HubSpot search limit).",
       "id": "8547ddf5-3803-5862-b93f-ae3b32ef9b34"
     },
     {
@@ -185,7 +290,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        672,
+        1120,
         0
       ],
       "parameters": {
@@ -222,7 +327,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
+        1344,
         0
       ],
       "parameters": {
@@ -237,7 +342,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        1120,
+        1568,
         0
       ],
       "parameters": {
@@ -304,7 +409,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1344,
+        1792,
         -170
       ],
       "parameters": {
@@ -341,7 +446,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1344,
+        1792,
         170
       ],
       "parameters": {
@@ -378,7 +483,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1568,
+        2016,
         170
       ],
       "parameters": {
@@ -393,7 +498,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1792,
+        2240,
         170
       ],
       "parameters": {
@@ -427,7 +532,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2016,
+        2464,
         170
       ],
       "parameters": {
@@ -442,7 +547,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2240,
+        2688,
         170
       ],
       "parameters": {
@@ -479,7 +584,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        184,
+        632,
         -140
       ],
       "parameters": {
@@ -495,7 +600,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        632,
+        1080,
         -140
       ],
       "parameters": {
@@ -511,7 +616,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1080,
+        1528,
         -330
       ],
       "parameters": {
@@ -539,14 +644,43 @@
       "main": [
         [
           {
-            "node": "Read Changed BC Contacts",
+            "node": "List Changed BC Contacts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read Changed BC Contacts": {
+    "List Changed BC Contacts": {
+      "main": [
+        [
+          {
+            "node": "Any Changed Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Changed Contacts": {
+      "main": [
+        [
+          {
+            "node": "Read BC Contact Card",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Changes To Sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read BC Contact Card": {
       "main": [
         [
           {
