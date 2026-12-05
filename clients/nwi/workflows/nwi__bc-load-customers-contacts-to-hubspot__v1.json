@@ -58,8 +58,8 @@
         -150
       ],
       "parameters": {
-        "content": "## 3. Contacts + associations\nFind existing (by business_central_record_id): create the missing ones, update the changed ones, then associate every contact to its company.",
-        "width": 1628,
+        "content": "## 3. Contacts (+ company association)\nFind existing (by business_central_record_id): create the missing ones already associated to their company, update the changed ones. 100 per call.",
+        "width": 1180,
         "height": 440,
         "color": 6
       },
@@ -407,7 +407,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": $('Workflow Config').first().json.companyMatchProperty, \"operator\": \"IN\", \"values\": $json.numbers }] }],\n  \"properties\": [$('Workflow Config').first().json.companyMatchProperty, ...Object.keys($('Workflow Config').first().json.companyFieldMap).map((k) => $('Workflow Config').first().json.companyFieldMap[k])],\n  \"limit\": 100\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -418,7 +425,7 @@
       "maxTries": 3,
       "waitBetweenTries": 3000,
       "notesInFlow": true,
-      "notes": "Read-only search (POST is only the HubSpot search convention): one call per batch of 100 customers. Returns the current values so differences can be detected.",
+      "notes": "Read-only search (POST is only the HubSpot search convention): one call per batch of 100 customers. Returns the current values so differences can be detected. Paced at 4 calls a second to stay under HubSpot's search limit.",
       "id": "d033b02a-3013-5b50-ac9a-21153f575316"
     },
     {
@@ -543,7 +550,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -573,7 +587,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -630,7 +651,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": $('Workflow Config').first().json.contactMatchProperty, \"operator\": \"IN\", \"values\": $json.numbers }] }],\n  \"properties\": [$('Workflow Config').first().json.contactMatchProperty, ...Object.keys($('Workflow Config').first().json.contactFieldMap).map((k) => $('Workflow Config').first().json.contactFieldMap[k])],\n  \"limit\": 100\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -641,7 +669,7 @@
       "maxTries": 3,
       "waitBetweenTries": 3000,
       "notesInFlow": true,
-      "notes": "Read-only search: one call per batch of 100 contacts. Returns the current values so differences can be detected.",
+      "notes": "Read-only search: one call per batch of 100 contacts. Returns the current values so differences can be detected. Paced at 4 calls a second to stay under HubSpot's search limit.",
       "id": "fa574535-b3e9-5603-861b-3d13a1f72cd5"
     },
     {
@@ -653,7 +681,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// For each batch of 100 contacts: contacts missing in HubSpot are CREATED; contacts already there\n// (matched on business_central_record_id) are UPDATED, but only the properties whose value differs\n// (BC wins, blanks are never sent). Emits up to three items per batch: create, update, and a marker with\n// the existing id map and the contact -> company pairs (so the next step always runs).\nconst cfg = $('Workflow Config').first().json;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst batches = $('Build Company Map And Contact Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const batch = batches[i].json;\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties[cfg.contactMatchProperty])] = r;\n\n  const existing = {}, creates = [], updates = [];\n  for (const c of batch.contacts) {\n    const hs = found[c.number];\n    if (!hs) { creates.push({ properties: c.properties }); continue; }\n    existing[c.number] = hs.id;\n    const properties = {};\n    for (const [prop, value] of Object.entries(c.properties)) {\n      if (prop === cfg.contactMatchProperty) continue;\n      const same = prop === 'email' ? norm(value).toLowerCase() === norm(hs.properties[prop]).toLowerCase() : norm(value) === norm(hs.properties[prop]);\n      if (!same) properties[prop] = value;\n    }\n    if (Object.keys(properties).length) updates.push({ id: hs.id, properties });\n  }\n  const pairs = batch.contacts.map((c) => ({ number: c.number, companyId: c.companyId }));\n  const out = [];\n  if (creates.length) out.push({ json: { op: 'create', inputs: creates } });\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  out.push({ json: { op: 'none', existing, pairs } });\n  return out;\n});"
+        "jsCode": "// For each batch of 100 contacts: contacts missing in HubSpot are CREATED, already associated to their\n// company in the same call (so no separate association calls are needed); contacts already there\n// (matched on business_central_record_id) are UPDATED, but only the properties whose value differs.\n// BC wins; blanks are never sent.\nconst cfg = $('Workflow Config').first().json;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst batches = $('Build Company Map And Contact Batches').all();\n// HUBSPOT_DEFINED type 1 = contact -> company (primary), so the company becomes the contact's primary company.\nconst primaryCompany = (id) => ({ to: { id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 1 }] });\n\nreturn $input.all().flatMap((item, i) => {\n  const batch = batches[i].json;\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties[cfg.contactMatchProperty])] = r;\n\n  const creates = [], updates = [];\n  for (const c of batch.contacts) {\n    const hs = found[c.number];\n    if (!hs) { creates.push({ properties: c.properties, associations: [primaryCompany(c.companyId)] }); continue; }\n    const properties = {};\n    for (const [prop, value] of Object.entries(c.properties)) {\n      if (prop === cfg.contactMatchProperty) continue;\n      const same = prop === 'email' ? norm(value).toLowerCase() === norm(hs.properties[prop]).toLowerCase() : norm(value) === norm(hs.properties[prop]);\n      if (!same) properties[prop] = value;\n    }\n    if (Object.keys(properties).length) updates.push({ id: hs.id, properties });\n  }\n  const out = [];\n  if (creates.length) out.push({ json: { op: 'create', inputs: creates } });\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  return out;\n});"
       },
       "notesInFlow": true,
       "notes": "Missing contacts -> create payload. Existing contacts -> update payload with only the properties that differ.",
@@ -717,37 +745,13 @@
               },
               "renameOutput": true,
               "outputKey": "update"
-            },
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 3
-                },
-                "conditions": [
-                  {
-                    "id": "7e75c667-e858-56c1-b9b8-5771c5aeddb5",
-                    "leftValue": "={{ $json.op }}",
-                    "rightValue": "none",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals"
-                    }
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "none"
             }
           ]
         },
         "options": {}
       },
       "notesInFlow": true,
-      "notes": "Routes each item: create, update or none (nothing to write; keeps the flow moving).",
+      "notes": "Routes each item: create (new contacts, associated to their company in the same call) or update (existing ones that changed).",
       "id": "3f65576f-5cb8-5734-b9e8-3366dca85913"
     },
     {
@@ -766,7 +770,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -796,7 +807,14 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
       },
       "credentials": {
         "hubspotAppToken": {
@@ -806,66 +824,6 @@
       "notesInFlow": true,
       "notes": "Batch create, up to 100 contacts per call. Create call: no retry, by design. A contact whose email already exists in HubSpot is rejected: the run stops with the details.",
       "id": "333160cd-f47e-5c61-948d-c14571f9c6fe"
-    },
-    {
-      "name": "Wait For Contact Step",
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3.2,
-      "position": [
-        3584,
-        0
-      ],
-      "parameters": {
-        "numberInputs": 3
-      },
-      "notesInFlow": true,
-      "notes": "All paths meet here so the association step starts once, after every contact exists.",
-      "id": "1ad1b93e-5e19-52ca-9825-a1c0028157ef"
-    },
-    {
-      "name": "Build Associations",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        3808,
-        0
-      ],
-      "parameters": {
-        "jsCode": "// Builds the contact -> company associations (default association, so the company becomes the\n// contact's primary company). Runs for every contact, new or existing: it is idempotent.\nconst cfg = $('Workflow Config').first().json;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst contactId = {};\nfor (const item of $('Build Contact Writes').all()) Object.assign(contactId, item.json.existing || {});   // already in HubSpot\nfor (const item of $input.all()) {                                                                    // just created\n  if (item.json.errors && item.json.errors.length) {\n    throw new Error(`HubSpot rejected some contact creates: ${JSON.stringify(item.json.errors).slice(0, 500)}`);\n  }\n  for (const r of item.json.results || []) { const n = norm(r.properties && r.properties[cfg.contactMatchProperty]); if (n) contactId[n] = r.id; }\n}\nconst pairs = $('Build Contact Writes').all().flatMap((i) => i.json.pairs || []);\nconst missing = pairs.filter((p) => !contactId[p.number]);\nif (missing.length) throw new Error(`${missing.length} contacts have no HubSpot id after the create step, e.g. ${missing.slice(0, 5).map((p) => p.number).join(', ')}`);\n\nconst inputs = pairs.map((p) => ({ from: { id: contactId[p.number] }, to: { id: p.companyId } }));\nconst out = [];\nfor (let i = 0; i < inputs.length; i += 100) out.push({ json: { inputs: inputs.slice(i, i + 100) } });\nreturn out;"
-      },
-      "notesInFlow": true,
-      "notes": "Pairs every contact with its company, in batches of 100. Runs for new and existing contacts: association is idempotent.",
-      "id": "9121a751-9aca-555a-bdfe-71bb6f3b0a06"
-    },
-    {
-      "name": "Associate Contacts To Companies",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        4032,
-        0
-      ],
-      "parameters": {
-        "url": "=https://api.hubapi.com/crm/v4/associations/contacts/companies/batch/associate/default",
-        "method": "POST",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "hubspotAppToken",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
-        "options": {}
-      },
-      "credentials": {
-        "hubspotAppToken": {
-          "name": "HubSpot Service Key account"
-        }
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
-      "notesInFlow": true,
-      "notes": "Default association (the company becomes the contact's primary company), up to 100 per call. Safe to repeat.",
-      "id": "8cd0faa3-c244-510c-8081-7262d65db456"
     }
   ],
   "connections": {
@@ -1071,57 +1029,6 @@
         [
           {
             "node": "Update Contacts",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Wait For Contact Step",
-            "type": "main",
-            "index": 2
-          }
-        ]
-      ]
-    },
-    "Create Contacts": {
-      "main": [
-        [
-          {
-            "node": "Wait For Contact Step",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update Contacts": {
-      "main": [
-        [
-          {
-            "node": "Wait For Contact Step",
-            "type": "main",
-            "index": 1
-          }
-        ]
-      ]
-    },
-    "Wait For Contact Step": {
-      "main": [
-        [
-          {
-            "node": "Build Associations",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build Associations": {
-      "main": [
-        [
-          {
-            "node": "Associate Contacts To Companies",
             "type": "main",
             "index": 0
           }
