@@ -1,0 +1,538 @@
+{
+  "name": "[NWI] HubSpot Company Domain Fill (manual)",
+  "nodes": [
+    {
+      "name": "READ ME - How this works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -250,
+        -820
+      ],
+      "parameters": {
+        "content": "## HubSpot: fill company domain from contact / company email (manual)\n**Run it by hand** (Execute workflow). It goes through **every company** and, for each one that has no domain, works out the domain:\n1. From its **associated contacts**: the most common email domain that is **not a free email** (gmail, outlook, ...).\n2. If no contact gives one: from the **company's own email field**, if it is known and not a free email.\n3. Otherwise nothing is written.\nOnly the HubSpot `domain` property is changed. Nothing in Business Central is touched.\n\n### Settings you may edit (node **Settings**)\n- `freeEmailDomains`: the list of free email providers to ignore (comma separated). **Add or remove providers here.**\n- `overwriteExistingDomain`: `false` (default) = only companies with a blank domain. `true` = replace existing domains too.\n- `maxContactsPerCompany`: how many contacts per company are checked (default 10).\n\n### Good to know\n- A company with several contacts uses the most common business domain among them.\n- HubSpot treats company domains as identifying: giving two companies the same domain can make HubSpot flag them as duplicates.\n- Safe to re-run: companies that already have a domain are skipped.\n- API calls are batched (100 companies per page, 500 per association read, 100 contacts per read, 100 updates per call) and paced for HubSpot's limits. To go live: connect the HubSpot credential, set Settings -> Timezone to Australia/Sydney, then run.",
+        "width": 1000,
+        "height": 560,
+        "color": 5
+      },
+      "id": "7527bee1-84d8-5997-8d64-a3f6d311c996"
+    },
+    {
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        184,
+        -140
+      ],
+      "parameters": {
+        "content": "## 1. Read every company\n100 per page, all pages.",
+        "width": 508,
+        "height": 420,
+        "color": 7
+      },
+      "id": "4b3299ba-49b4-5c10-a3c5-2b34127b96e0"
+    },
+    {
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        632,
+        -140
+      ],
+      "parameters": {
+        "content": "## 2. Find the contacts and their emails\nAssociations 500 companies per call, contact emails 100 per call.",
+        "width": 1180,
+        "height": 420,
+        "color": 4
+      },
+      "id": "eba0f5fc-67ba-5851-8c90-c14135a04ea2"
+    },
+    {
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1752,
+        -140
+      ],
+      "parameters": {
+        "content": "## 3. Work out and write the domain\n100 companies per call.",
+        "width": 508,
+        "height": 420,
+        "color": 6
+      },
+      "id": "e3054912-830c-5166-adc2-46113054838b"
+    },
+    {
+      "name": "Start (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        0
+      ],
+      "parameters": {},
+      "notesInFlow": true,
+      "notes": "Click Execute workflow to run.",
+      "id": "b6ab800f-810f-5268-b1a7-26eea0160d2b"
+    },
+    {
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1896f5ec-960c-5012-a24b-3ec5e80da786",
+              "name": "freeEmailDomains",
+              "value": "gmail.com,googlemail.com,outlook.com,outlook.com.au,hotmail.com,hotmail.com.au,hotmail.co.uk,hotmail.co.nz,live.com,live.com.au,msn.com,yahoo.com,yahoo.com.au,yahoo.co.uk,yahoo.co.nz,ymail.com,y7mail.com,rocketmail.com,icloud.com,me.com,mac.com,aol.com,proton.me,protonmail.com,gmx.com,gmx.net,mail.com,zoho.com,bigpond.com,bigpond.net.au,optusnet.com.au,tpg.com.au,iinet.net.au,internode.on.net,westnet.com.au,dodo.com.au,aapt.net.au,xtra.co.nz,btinternet.com,sky.com",
+              "type": "string"
+            },
+            {
+              "id": "b8a341a2-dbf8-5207-a15a-9d9930008a9d",
+              "name": "overwriteExistingDomain",
+              "value": "false",
+              "type": "boolean"
+            },
+            {
+              "id": "ecf3bdc0-91ac-542c-b41e-095dbd89ef9b",
+              "name": "maxContactsPerCompany",
+              "value": "10",
+              "type": "number"
+            },
+            {
+              "id": "79c6442d-7f48-5963-8599-83cb3a95aa25",
+              "name": "associationBatchSize",
+              "value": "500",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "freeEmailDomains: email providers that never count as a company domain (comma separated). overwriteExistingDomain: false = only fill blanks. maxContactsPerCompany: contacts checked per company. associationBatchSize: companies per association read.",
+      "id": "3a8fda1c-a753-533f-ad4c-f4e2ff5e6b6c"
+    },
+    {
+      "name": "Read All Companies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/companies",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "100"
+            },
+            {
+              "name": "properties",
+              "value": "domain,email,name"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body.paging?.next?.link }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.paging?.next?.link }}",
+              "requestInterval": 150,
+              "limitPagesFetched": false
+            }
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Every company with its domain and email, 100 per page. All pages are read (paced at about 6 calls a second).",
+      "id": "d86a9259-d592-5d81-b79b-57b3e3effc77"
+    },
+    {
+      "name": "Build Association Batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Every HubSpot company (all pages) -> the ones that still need a domain, in batches for the association read.\n// With overwriteExistingDomain = false (default) only companies with a blank domain are looked at.\nconst cfg = $('Settings').first().json;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst need = $input.all()\n  .flatMap((i) => i.json.results || [])\n  .filter((c) => cfg.overwriteExistingDomain || !norm(c.properties.domain));\nconst size = Number(cfg.associationBatchSize) || 500;\nconst out = [];\nfor (let i = 0; i < need.length; i += size) out.push({ json: { ids: need.slice(i, i + size).map((c) => c.id) } });\nreturn out;"
+      },
+      "notesInFlow": true,
+      "notes": "Keeps the companies that still need a domain and groups them in batches of 500 for one association read each.",
+      "id": "7b2bb92e-c922-5972-b1cb-889fd9116fb2"
+    },
+    {
+      "name": "Read Company Contacts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v4/associations/companies/contacts/batch/read",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"inputs\": $json.ids.map((id) => ({ \"id\": id }))\n}) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Read-only (POST is only the HubSpot batch convention): the contacts associated with up to 500 companies in ONE call.",
+      "id": "921bee1d-e6c8-5fb1-a255-a871fb022ee3"
+    },
+    {
+      "name": "Build Contact Batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// The contacts associated with each company (up to maxContactsPerCompany each) -> batches of 100 contact ids\n// for one email read each. A \"none\" item is always added so the flow carries on even when no contact is found\n// (the company's own email field is still checked in the last step).\nconst cfg = $('Settings').first().json;\nconst max = Number(cfg.maxContactsPerCompany) || 10;\nconst ids = new Set();\nfor (const item of $input.all()) {\n  for (const row of item.json.results || []) {\n    for (const to of (row.to || []).slice(0, max)) ids.add(String(to.toObjectId));\n  }\n}\nconst list = [...ids];\nconst out = [];\nfor (let i = 0; i < list.length; i += 100) out.push({ json: { op: 'read', ids: list.slice(i, i + 100) } });\nout.push({ json: { op: 'none' } });\nreturn out;"
+      },
+      "notesInFlow": true,
+      "notes": "The contact ids to read (max per company set in Settings), in batches of 100. A \"none\" item is always added so the flow carries on to the company-email fallback.",
+      "id": "a9acc407-4cf7-5d61-96ca-5c6dd1b0eb64"
+    },
+    {
+      "name": "Contact Read Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "be7d3043-6376-529b-ac05-06ebd70f6f52",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "read",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "read"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "256cf8ca-898c-502e-b38f-67883c550e1a",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "none",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "none"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "read = fetch the emails of these contacts. none = nothing to fetch; keeps the flow moving.",
+      "id": "72e6aa67-8381-5fb8-86ff-545fabe6e307"
+    },
+    {
+      "name": "Read Contact Emails",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        -170
+      ],
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/batch/read",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"properties\": [\"email\"],\n  \"inputs\": $json.ids.map((id) => ({ \"id\": id }))\n}) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Read-only batch read: the email of 100 contacts per call.",
+      "id": "b93fc4c9-8f73-57b9-8170-9da4933303ad"
+    },
+    {
+      "name": "Wait For Contact Emails",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "numberInputs": 2
+      },
+      "notesInFlow": true,
+      "notes": "Both paths meet here so the next step runs once, after every contact email has been read.",
+      "id": "a46ca9d3-37e1-5c59-ad2e-82d648740a15"
+    },
+    {
+      "name": "Build Domain Updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Picks the domain for each company that still needs one, then groups the updates in batches of 100.\n//  1. The most common NON-free email domain among the company's associated contacts.\n//  2. Otherwise the domain of the company's own email field, if it is known and not a free email.\n//  3. Otherwise nothing is written.\nconst cfg = $('Settings').first().json;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst free = new Set(String(cfg.freeEmailDomains || '').split(/[\\s,;]+/).map((d) => d.trim().toLowerCase()).filter(Boolean));\nconst domainOf = (email) => {\n  const m = norm(email).toLowerCase().match(/^[^\\s@]+@([a-z0-9-]+(?:\\.[a-z0-9-]+)+)$/);\n  return m ? m[1] : '';\n};\nconst useful = (email) => { const d = domainOf(email); return d && !free.has(d) ? d : ''; };\n\nconst emailById = {};                                       // contact id -> email\nfor (const item of $input.all()) for (const r of item.json.results || []) emailById[String(r.id)] = r.properties && r.properties.email;\nconst contactsOf = {};                                      // company id -> its contact ids\nfor (const item of $('Read Company Contacts').all()) {\n  for (const row of item.json.results || []) contactsOf[String(row.from.id)] = (row.to || []).slice(0, Number(cfg.maxContactsPerCompany) || 10).map((t) => String(t.toObjectId));\n}\n\nconst updates = [];\nfor (const page of $('Read All Companies').all()) {\n  for (const c of page.json.results || []) {\n    if (!cfg.overwriteExistingDomain && norm(c.properties.domain)) continue;\n    const counts = {};\n    for (const id of contactsOf[String(c.id)] || []) { const d = useful(emailById[id]); if (d) counts[d] = (counts[d] || 0) + 1; }\n    let domain = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];\n    domain = domain ? domain[0] : useful(c.properties.email);   // fall back to the company's own email field\n    if (domain && domain !== norm(c.properties.domain).toLowerCase()) updates.push({ id: c.id, properties: { domain } });\n  }\n}\nconst out = [];\nfor (let i = 0; i < updates.length; i += 100) out.push({ json: { inputs: updates.slice(i, i + 100) } });\nreturn out;"
+      },
+      "notesInFlow": true,
+      "notes": "Picks each company's domain (contacts first, then the company email), skipping free emails. Output: batches of 100 updates. No domains found = no output.",
+      "id": "7381f52e-16c0-5981-9e9e-db4702c97339"
+    },
+    {
+      "name": "Update Company Domains",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/companies/batch/update",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"inputs\": $json.inputs\n}) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Batch update of the domain property, up to 100 companies per call. Setting the same value twice is harmless.",
+      "id": "2a3afee7-6b7c-52a1-b820-ee54d971a3ac"
+    }
+  ],
+  "connections": {
+    "Start (manual)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read All Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read All Companies": {
+      "main": [
+        [
+          {
+            "node": "Build Association Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Association Batches": {
+      "main": [
+        [
+          {
+            "node": "Read Company Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Company Contacts": {
+      "main": [
+        [
+          {
+            "node": "Build Contact Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Contact Batches": {
+      "main": [
+        [
+          {
+            "node": "Contact Read Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Read Type": {
+      "main": [
+        [
+          {
+            "node": "Read Contact Emails",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait For Contact Emails",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Read Contact Emails": {
+      "main": [
+        [
+          {
+            "node": "Wait For Contact Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Contact Emails": {
+      "main": [
+        [
+          {
+            "node": "Build Domain Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Domain Updates": {
+      "main": [
+        [
+          {
+            "node": "Update Company Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney"
+  },
+  "pinData": {}
+}
