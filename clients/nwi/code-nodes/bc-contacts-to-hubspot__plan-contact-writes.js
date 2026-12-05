@@ -7,8 +7,10 @@ const cfg = $('Workflow Config').first().json;
 const map = typeof cfg.fieldMap === 'string' ? JSON.parse(cfg.fieldMap) : cfg.fieldMap; // BC field -> HubSpot property
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
 // HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses
-// ("a@x.io; b@x.io") or free text, so keep the first valid address and drop anything else.
-const cleanEmail = (v) => (String(v || '').split(/[;,\s]+/).find((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) || '');
+// ("a@x.io; b@x.io"), free text or invisible characters, so keep the first strictly valid ASCII address
+// (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.
+const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+const cleanEmail = (v) => (String(v || '').split(/[;,\s]+/).find((e) => EMAIL.test(e) && !e.includes('..') && !e.startsWith('.') && !e.split('@')[0].endsWith('.')) || '');
 const batches = $('Build BC Read Batches').all();
 const details = $('Read BC Contact Details').all();
 const list = {};

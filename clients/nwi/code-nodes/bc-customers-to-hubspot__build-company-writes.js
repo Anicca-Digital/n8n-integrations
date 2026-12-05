@@ -10,8 +10,10 @@ const title = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 const countryName = Object.fromEntries(Object.entries(countries).map(([n, c]) => [c, title(n)]));
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
 // HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses
-// ("a@x.io; b@x.io") or free text, so keep the first valid address and drop anything else.
-const cleanEmail = (v) => (String(v || '').split(/[;,\s]+/).find((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) || '');
+// ("a@x.io; b@x.io"), free text or invisible characters, so keep the first strictly valid ASCII address
+// (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.
+const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+const cleanEmail = (v) => (String(v || '').split(/[;,\s]+/).find((e) => EMAIL.test(e) && !e.includes('..') && !e.startsWith('.') && !e.split('@')[0].endsWith('.')) || '');
 const toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || s); };
 const details = $('Read BC Customer Details').all();
 
