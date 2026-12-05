@@ -2,9 +2,9 @@
 //  - not in HubSpot yet (no company with that business_central_id) -> CREATE (skips blocked / nameless customers)
 //  - already in HubSpot -> UPDATE, but only the properties whose value differs
 // BC wins; a blank BC value is never sent, so it never clears HubSpot.
-const cfg = $('Workflow Config').first().json;
+const cfg = $('Settings').first().json;
 const asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
-const map = asObj(cfg.fieldMap);            // BC Customer_Card field -> HubSpot company property
+const map = $('Fields To Sync').first().json;   // BC Customer_Card field -> HubSpot company property (one row per property)
 const countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'
 const title = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 const countryName = Object.fromEntries(Object.entries(countries).map(([n, c]) => [c, title(n)]));
@@ -26,7 +26,7 @@ return $input.all().flatMap((item, i) => {
     const properties = {};
     for (const [bcField, hsProp] of Object.entries(map)) {
       let v = norm(c[bcField]);
-      if (hsProp === 'email' || hsProp === 'invoice_email') v = cleanEmail(v);
+      if (/email/i.test(hsProp)) v = cleanEmail(v);   // any mapped HubSpot property with "email" in its name
       if (!v) continue;                                          // blank in BC: not sent
       if (bcField === 'Country_Region_Code') v = countryName[v.toUpperCase()] || v;
       properties[hsProp] = v;

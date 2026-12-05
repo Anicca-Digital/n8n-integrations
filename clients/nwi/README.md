@@ -27,7 +27,7 @@ The order is created through the standard API (header + lines, with Order / Post
 ## Daily BC -> HubSpot syncs (update only, never create)
 Three scheduled workflows run overnight (Australia/Sydney). Each finds BC records changed in the 24 hours before the run and matches the HubSpot record by its BC number. The deals sync only updates; the company and contact syncs create missing records and update existing ones, writing only properties that differ. BC wins; a blank BC value never clears HubSpot.
 - `nwi__bc-salesorders-to-hubspot-deals__v1.json`: sales orders -> deals (match `bc_order_id`).
-- `nwi__bc-customers-to-hubspot-companies__v1.json` (00:00): customers -> companies (match `business_central_id`). Creates missing companies (not blocked, with a name) and updates changed ones.
+- `nwi__bc-customers-to-hubspot-companies__v1.json` (00:00): customers -> companies (match `business_central_id`). Creates missing companies (not blocked, with a name) and updates changed ones. The properties synced are one row each in the **Fields To Sync** node (BC field -> HubSpot property): add or delete rows there, nothing else needs editing.
 - `nwi__bc-contacts-to-hubspot-contacts__v1.json` (01:00, after the company sync): Person contacts -> contacts (match `business_central_record_id`). Creates missing contacts and associates them to the company of their BC customer (`IntegrationCustomerNo` on the BC contact card); updates changed ones.
 
 ## One-off load: BC -> HubSpot (`nwi__bc-load-customers-contacts-to-hubspot__v1.json`)
