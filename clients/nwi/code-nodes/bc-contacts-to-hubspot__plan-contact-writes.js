@@ -3,8 +3,8 @@
 //  - a "plan" item with the new contacts AND the existing ones, plus the BC customers they belong to
 //    (companies are looked up next, so every contact can be associated to its company)
 // BC wins; blanks are never sent. First name / surname are taken from the BC contact name.
-const cfg = $('Workflow Config').first().json;
-const map = typeof cfg.fieldMap === 'string' ? JSON.parse(cfg.fieldMap) : cfg.fieldMap; // BC field -> HubSpot property
+const cfg = $('Settings').first().json;
+const map = $('Fields To Sync').first().json;   // BC contact card field -> HubSpot contact property (one row per property)
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
 // HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses
 // ("a@x.io; b@x.io"), free text or invisible characters, so keep the first strictly valid ASCII address
@@ -20,17 +20,19 @@ return $input.all().flatMap((item, i) => {
   for (const bc of batches[i].json.contacts) {
     const number = norm(bc.No);
     const hs = found[number];
-    // The BC contact card has only a full name: split it at the first space.
-    // "Yeran Hettiarachchy" -> first "Yeran", last "Hettiarachchy"; a one-word name ("ACCOUNTS") is the first name.
-    const full = norm(bc.Name);
-    const space = full.indexOf(' ');
-    const view = { ...bc, firstName: space < 0 ? full : full.slice(0, space), surname: space < 0 ? '' : full.slice(space + 1).trim() };
     const properties = {};
     for (const [bcField, hsProp] of Object.entries(map)) {
-      let v = norm(view[bcField]);
-      if (hsProp === 'email') v = cleanEmail(v);
+      let v = norm(bc[bcField]);
+      if (/email/i.test(hsProp)) v = cleanEmail(v);   // any mapped HubSpot property with "email" in its name
       if (v) properties[hsProp] = v;
     }
+    // The BC contact card has only a full name: split it at the first space into first / last name
+    // ("Yeran Hettiarachchy" -> Yeran / Hettiarachchy; a one-word name like "ACCOUNTS" is the first name).
+    // Leave nameFirstProperty / nameLastProperty blank in Settings to skip names.
+    const full = norm(bc.Name);
+    const space = full.indexOf(' ');
+    if (cfg.nameFirstProperty && full) properties[cfg.nameFirstProperty] = space < 0 ? full : full.slice(0, space);
+    if (cfg.nameLastProperty && space >= 0) properties[cfg.nameLastProperty] = full.slice(space + 1).trim();
     if (!hs) {
       candidates.push({ number, customerNumber: norm(bc.IntegrationCustomerNo), properties: { [cfg.matchProperty]: number, ...properties } });
       continue;

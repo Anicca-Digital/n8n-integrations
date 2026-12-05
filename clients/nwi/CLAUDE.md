@@ -5,11 +5,11 @@ Read this before editing anything in `clients/nwi/`. Full detail is in `README.m
 ## Systems
 - **HubSpot**: CRM (deals, companies, contacts, line items). Credential: `HubSpot Service Key account` (`hubspotAppToken`).
 - **Business Central (BC)**: master for customers, quotes, inventory, finance. API v2.0. Credential: `Business Central – NWI Group (client credentials)` (`oAuth2Api`, client credentials grant). Name taken from a screenshot; the dash is an en dash.
-- BC's native HubSpot connector already syncs Contacts and Products. Do not duplicate that.
+- BC's native HubSpot connector (which syncs Contacts and Products) is OFF, confirmed by the client. n8n owns these syncs.
 
 ## Folders
 - `workflows/`: workflow JSON, one workflow per file.
-- `code-nodes/`: Code node JS extracted from the workflows. The Deal -> BC workflow has no Code nodes; the BC -> HubSpot daily workflow has two (batching, compare).
+- `code-nodes/`: Code node JS extracted from the workflows. The Deal -> BC workflow has no Code nodes; the daily and sync workflows have a few (batching, compare/plan).
 
 ## Instance facts
 Read these before building or editing. An export in this folder always wins over a recorded value here. Do not copy facts to or from other clients.

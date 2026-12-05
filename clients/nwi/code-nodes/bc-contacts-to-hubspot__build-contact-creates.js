@@ -2,7 +2,7 @@
 //  - NEW contacts are created already associated to their company (primary company), in the same call
 //  - EXISTING contacts are associated to their company (default association: safe to repeat)
 // Contacts whose BC customer has no HubSpot company (blocked / not yet synced) are skipped.
-const cfg = $('Workflow Config').first().json;
+const cfg = $('Settings').first().json;
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
 const plans = $('Plan Contact Writes').all().filter((i) => i.json.op === 'plan');
 // HUBSPOT_DEFINED type 1 = contact -> company (primary), so the company becomes the contact's primary company.
