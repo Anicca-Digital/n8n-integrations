@@ -10,7 +10,7 @@
         -760
       ],
       "parameters": {
-        "content": "## NWI - BC Contacts -> HubSpot contacts (daily): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file). Settings -> Timezone: Australia/Sydney, so the schedule means Sydney time.\n3. BC web service **Contact_Card** (page 5050, name set in Workflow Config as bcContactPage) must be published: Segment, Sub Segment and IntegrationCustomerNo (the customer a contact belongs to) are read from it.\n4. HubSpot contact property `business_central_record_id` holds the BC number and is how a record is matched. Dropdown values must include every BC value or that batch of 100 fails.\n5. **Workflow Config** holds the lookback window (24h = from the moment the workflow runs back to 24 hours earlier), batch size and the BC-field -> HubSpot-property map.\n6. Runs at 01:00, after the company sync, so a customer created today already has its company when its new contacts are created.\n\n**What it does:** finds BC contacts created or changed in the 24 hours before the run. Missing in HubSpot (matched on `business_central_record_id`) -> CREATED and associated to the company of their BC customer (skipped when that customer has no HubSpot company, e.g. blocked). Already in HubSpot -> UPDATED, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Safe to re-run.",
+        "content": "## NWI - BC Contacts -> HubSpot contacts (daily): set up before publishing\n1. Connect credentials: **HubSpot Service Key account** and **Business Central – NWI Group (client credentials)**. Confirm no \"not connected\" warning on any node.\n2. Settings -> Error Workflow: set the shared error handler (not set in this file). Settings -> Timezone: Australia/Sydney.\n3. BC web service **Contact_Card** (page 5050, name set in Workflow Config as bcContactPage) must be published. It supplies everything in ONE paged call (name, email, phone, mobile, segment, sub segment, and IntegrationCustomerNo = the customer a contact belongs to).\n4. HubSpot contact property `business_central_record_id` holds the BC contact number and is how a record is matched. Dropdown values must include every BC value or that batch of 100 fails.\n5. **Workflow Config** holds the lookback window (24h before the run) and the BC-field -> HubSpot-property map.\n6. Runs at 01:00, after the company sync, so a customer created today already has its company when its new contacts are created.\n\n**What it does:** reads BC Person contacts changed in the 24 hours before the run (one call, not one per batch), finds the matching HubSpot contacts by `business_central_record_id` (100 per search). Missing in HubSpot -> CREATED and associated to the company of their BC customer (skipped when that customer has no HubSpot company, e.g. blocked). Already in HubSpot -> UPDATED, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Invalid emails are left blank. Safe to re-run.",
         "width": 900,
         "height": 540,
         "color": 5
@@ -76,22 +76,10 @@
               "type": "number"
             },
             {
-              "id": "5891c373-2b6c-5bee-91ac-8af50fd1eb3c",
-              "name": "batchSize",
-              "value": "50",
-              "type": "number"
-            },
-            {
               "id": "ca36aabf-ce6a-5ae8-8ade-f7142aff7880",
               "name": "matchProperty",
               "value": "business_central_record_id",
               "type": "string"
-            },
-            {
-              "id": "d5bbeb32-66d4-5bf4-84e9-bfe9509e4842",
-              "name": "fieldMap",
-              "value": "{\n  \"firstName\": \"firstname\",\n  \"surname\": \"lastname\",\n  \"email\": \"email\",\n  \"phoneNumber\": \"phone\",\n  \"mobilePhoneNumber\": \"mobilephone\",\n  \"Segment\": \"segment\",\n  \"Sub_Segment\": \"sub_segment\"\n}",
-              "type": "object"
             },
             {
               "id": "9f031020-ba66-5b10-ad1a-69f6988f73bc",
@@ -104,130 +92,27 @@
               "name": "bcContactPage",
               "value": "Contact_Card",
               "type": "string"
+            },
+            {
+              "id": "d5bbeb32-66d4-5bf4-84e9-bfe9509e4842",
+              "name": "fieldMap",
+              "value": "{\n  \"firstName\": \"firstname\",\n  \"surname\": \"lastname\",\n  \"E_Mail\": \"email\",\n  \"Phone_No\": \"phone\",\n  \"Mobile_Phone_No\": \"mobilephone\",\n  \"Segment\": \"segment\",\n  \"Sub_Segment\": \"sub_segment\"\n}",
+              "type": "object"
             }
           ]
         },
         "options": {}
       },
       "notesInFlow": true,
-      "notes": "lookbackHours: how far back from the run time to look (24 = the last 24 hours). matchProperty: HubSpot property holding the BC number. fieldMap: BC field -> HubSpot property.",
+      "notes": "lookbackHours: how far back from the run time to look (24 = the last 24 hours). matchProperty: HubSpot property holding the BC contact number. fieldMap: BC field -> HubSpot property (firstName / surname are taken from the BC Name).",
       "id": "d83c56c9-bf6f-52b1-8ab5-f8e88fd4932b"
     },
     {
-      "name": "List Changed BC Contacts",
+      "name": "Read Changed BC Contacts",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         224,
-        0
-      ],
-      "parameters": {
-        "url": "={{ $('Workflow Config').first().json.bcBase }}/api/v2.0/companies({{ $('Workflow Config').first().json.bcCompanyId }})/contacts",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "$filter",
-              "value": "={{ \"type eq 'Person' and lastModifiedDateTime ge \" + $now.minus({ hours: Number($('Workflow Config').first().json.lookbackHours) }).toUTC().toISO() }}"
-            },
-            {
-              "name": "$select",
-              "value": "number,displayName,email,phoneNumber,mobilePhoneNumber"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "credentials": {
-        "oAuth2Api": {
-          "name": "Business Central – NWI Group (client credentials)"
-        }
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
-      "notesInFlow": true,
-      "notes": "One call: every contact created or modified in the window.",
-      "id": "30163fa3-91da-5b5c-aaab-6041aaf25413"
-    },
-    {
-      "name": "Any Changed Contacts",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        448,
-        0
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "7ecda255-3ec1-56e8-a2f9-c6a1d3b79705",
-              "leftValue": "={{ String($json.value.length > 0) }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "0267cd1c-b7b6-588b-bf54-e8cf865d3b79"
-    },
-    {
-      "name": "No Changes To Sync",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "position": [
-        448,
-        200
-      ],
-      "parameters": {},
-      "id": "33383c2e-7c95-5aae-951d-e56a3c52e0d0"
-    },
-    {
-      "name": "Build BC Read Batches",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        672,
-        0
-      ],
-      "parameters": {
-        "jsCode": "// Splits the changed BC contact numbers into batches so each BC page read and each HubSpot search\n// covers many contacts in one call. Batch size comes from Workflow Config (batchSize).\nconst size = Number($('Workflow Config').first().json.batchSize) || 50;\nconst numbers = ($input.first().json.value || []).map((c) => c.number);\nconst batches = [];\nfor (let i = 0; i < numbers.length; i += size) {\n  const chunk = numbers.slice(i, i + size);\n  batches.push({ json: { numbers: chunk, filter: chunk.map((n) => `No eq '${n}'`).join(' or ') } });\n}\nreturn batches;"
-      },
-      "notesInFlow": true,
-      "notes": "Splits the contact numbers into batches (batchSize each). One item per batch.",
-      "id": "b8516e6f-65df-5072-b49d-074400508f4a"
-    },
-    {
-      "name": "Read BC Contact Details",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        896,
         0
       ],
       "parameters": {
@@ -248,15 +133,25 @@
           "parameters": [
             {
               "name": "$filter",
-              "value": "={{ $json.filter }}"
+              "value": "={{ \"Type eq 'Person' and LastDateTimeModified ge \" + $now.minus({ hours: Number($('Workflow Config').first().json.lookbackHours) }).toUTC().toISO() }}"
             },
             {
               "name": "$select",
-              "value": "No,Segment,Sub_Segment,IntegrationCustomerNo"
+              "value": "No,Name,E_Mail,Phone_No,Mobile_Phone_No,Segment,Sub_Segment,IntegrationCustomerNo"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body['@odata.nextLink'] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body['@odata.nextLink'] }}",
+              "limitPagesFetched": false
+            }
+          }
+        }
       },
       "credentials": {
         "oAuth2Api": {
@@ -264,18 +159,33 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "One call per batch: Segment, Sub Segment and the contact's BC customer number, from the BC contact card web service.",
-      "id": "abdf49a6-700a-5959-8a34-283633d3e7e3"
+      "notes": "ONE call (all pages) for every Person contact changed in the window, with every field we need. This replaces the old list + one-read-per-50 pattern that tripped BC's rate limit.",
+      "id": "a670e708-3c90-5644-9998-f056b4ea3519"
+    },
+    {
+      "name": "Build Search Batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// All BC Person contacts changed in the window (one paged BC read) -> batches of 100, the HubSpot\n// search limit, so one search call covers 100 contacts. No contacts = no output, so the run ends here.\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst contacts = $input.all().flatMap((i) => i.json.value || []).filter((c) => norm(c.No));\nconst out = [];\nfor (let i = 0; i < contacts.length; i += 100) {\n  const batch = contacts.slice(i, i + 100);\n  out.push({ json: { numbers: batch.map((c) => norm(c.No)), contacts: batch } });\n}\nreturn out;"
+      },
+      "notesInFlow": true,
+      "notes": "Groups the contacts into batches of 100 (the HubSpot search limit). No changed contacts = no output, so the run ends here.",
+      "id": "8547ddf5-3803-5862-b93f-ae3b32ef9b34"
     },
     {
       "name": "Find Matching Contacts",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
+        672,
         0
       ],
       "parameters": {
@@ -285,7 +195,7 @@
         "nodeCredentialType": "hubspotAppToken",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": $('Workflow Config').first().json.matchProperty, \"operator\": \"IN\", \"values\": $('Build BC Read Batches').item.json.numbers }] }],\n  \"properties\": [$('Workflow Config').first().json.matchProperty, ...Object.keys($('Workflow Config').first().json.fieldMap).map((k) => $('Workflow Config').first().json.fieldMap[k])],\n  \"limit\": 100\n}) }}",
+        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": $('Workflow Config').first().json.matchProperty, \"operator\": \"IN\", \"values\": $json.numbers }] }],\n  \"properties\": [$('Workflow Config').first().json.matchProperty, ...Object.keys($('Workflow Config').first().json.fieldMap).map((k) => $('Workflow Config').first().json.fieldMap[k])],\n  \"limit\": 100\n}) }}",
         "options": {
           "batching": {
             "batch": {
@@ -304,7 +214,7 @@
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "Read-only search (POST is only the HubSpot search convention): one call finds the HubSpot records for a whole batch, with their current values.",
+      "notes": "Read-only search (POST is only the HubSpot search convention): one call finds the HubSpot contacts for 100 BC contacts, with their current values. Paced at 4 calls a second.",
       "id": "3ad0d030-8f1f-53dd-b3df-2c1aafca5dfd"
     },
     {
@@ -312,11 +222,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
+        896,
         0
       ],
       "parameters": {
-        "jsCode": "// Daily contact sync, step 1. For each batch of changed BC Person contacts:\n//  - already in HubSpot (matched on business_central_record_id) -> UPDATE, only properties that differ\n//  - not in HubSpot -> a \"plan\" item with the new contacts and the BC customers they belong to\n//    (companies are looked up next, so each new contact can be associated to its company)\n// BC wins; blanks are never sent. First name / surname are taken from the BC display name.\nconst cfg = $('Workflow Config').first().json;\nconst map = typeof cfg.fieldMap === 'string' ? JSON.parse(cfg.fieldMap) : cfg.fieldMap; // BC field -> HubSpot property\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\n// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses\n// (\"a@x.io; b@x.io\"), free text or invisible characters, so keep the first strictly valid ASCII address\n// (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.\nconst EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$/;\nconst cleanEmail = (v) => (String(v || '').split(/[;,\\s]+/).find((e) => EMAIL.test(e) && !e.includes('..') && !e.startsWith('.') && !e.split('@')[0].endsWith('.')) || '');\nconst batches = $('Build BC Read Batches').all();\nconst details = $('Read BC Contact Details').all();\nconst list = {};\nfor (const c of $('List Changed BC Contacts').first().json.value || []) list[norm(c.number)] = c;\n\nreturn $input.all().flatMap((item, i) => {\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties[cfg.matchProperty])] = r;\n  const page = {};\n  for (const c of details[i].json.value || []) page[norm(c.No)] = c;\n\n  const updates = [], candidates = [];\n  for (const number of batches[i].json.numbers) {\n    if (!list[number]) continue;\n    const bc = { ...list[number], ...(page[number] || {}) };\n    const hs = found[number];\n    // The BC contacts API has no first name / surname fields: split the display name at the first space.\n    // \"Yeran Hettiarachchy\" -> first \"Yeran\", last \"Hettiarachchy\"; a one-word name (\"ACCOUNTS\") is the first name.\n    const full = norm(bc.displayName);\n    const space = full.indexOf(' ');\n    const view = { ...bc, firstName: space < 0 ? full : full.slice(0, space), surname: space < 0 ? '' : full.slice(space + 1).trim() };\n    const properties = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      let v = norm(view[bcField]);\n      if (hsProp === 'email') v = cleanEmail(v);\n      if (v) properties[hsProp] = v;\n    }\n    if (!hs) {\n      candidates.push({ number, customerNumber: norm((page[number] || {}).IntegrationCustomerNo), properties: { [cfg.matchProperty]: number, ...properties } });\n      continue;\n    }\n    const changed = {};\n    for (const [prop, value] of Object.entries(properties)) {\n      const cur = norm(hs.properties[prop]);\n      const same = prop === 'email' ? value.toLowerCase() === cur.toLowerCase() : value === cur;\n      if (!same) changed[prop] = value;\n    }\n    if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });\n  }\n  const withCustomer = candidates.filter((c) => c.customerNumber);   // only contacts we can link to a customer\n  const out = [];\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  if (withCustomer.length) {\n    out.push({ json: { op: 'plan', candidates: withCustomer, customerNumbers: [...new Set(withCustomer.map((c) => c.customerNumber))] } });\n  }\n  return out;\n});"
+        "jsCode": "// Daily contact sync, step 1. For each batch of changed BC Person contacts:\n//  - already in HubSpot (matched on business_central_record_id) -> UPDATE, only properties that differ\n//  - not in HubSpot -> a \"plan\" item with the new contacts and the BC customers they belong to\n//    (companies are looked up next, so each new contact can be associated to its company)\n// BC wins; blanks are never sent. First name / surname are taken from the BC contact name.\nconst cfg = $('Workflow Config').first().json;\nconst map = typeof cfg.fieldMap === 'string' ? JSON.parse(cfg.fieldMap) : cfg.fieldMap; // BC field -> HubSpot property\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\n// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses\n// (\"a@x.io; b@x.io\"), free text or invisible characters, so keep the first strictly valid ASCII address\n// (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.\nconst EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$/;\nconst cleanEmail = (v) => (String(v || '').split(/[;,\\s]+/).find((e) => EMAIL.test(e) && !e.includes('..') && !e.startsWith('.') && !e.split('@')[0].endsWith('.')) || '');\nconst batches = $('Build Search Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties[cfg.matchProperty])] = r;\n  const updates = [], candidates = [];\n  for (const bc of batches[i].json.contacts) {\n    const number = norm(bc.No);\n    const hs = found[number];\n    // The BC contact card has only a full name: split it at the first space.\n    // \"Yeran Hettiarachchy\" -> first \"Yeran\", last \"Hettiarachchy\"; a one-word name (\"ACCOUNTS\") is the first name.\n    const full = norm(bc.Name);\n    const space = full.indexOf(' ');\n    const view = { ...bc, firstName: space < 0 ? full : full.slice(0, space), surname: space < 0 ? '' : full.slice(space + 1).trim() };\n    const properties = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      let v = norm(view[bcField]);\n      if (hsProp === 'email') v = cleanEmail(v);\n      if (v) properties[hsProp] = v;\n    }\n    if (!hs) {\n      candidates.push({ number, customerNumber: norm(bc.IntegrationCustomerNo), properties: { [cfg.matchProperty]: number, ...properties } });\n      continue;\n    }\n    const changed = {};\n    for (const [prop, value] of Object.entries(properties)) {\n      const cur = norm(hs.properties[prop]);\n      const same = prop === 'email' ? value.toLowerCase() === cur.toLowerCase() : value === cur;\n      if (!same) changed[prop] = value;\n    }\n    if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });\n  }\n  const withCustomer = candidates.filter((c) => c.customerNumber);   // only contacts we can link to a customer\n  const out = [];\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  if (withCustomer.length) {\n    out.push({ json: { op: 'plan', candidates: withCustomer, customerNumbers: [...new Set(withCustomer.map((c) => c.customerNumber))] } });\n  }\n  return out;\n});"
       },
       "notesInFlow": true,
       "notes": "Existing contacts -> update payload with only the properties that differ. New contacts -> a plan with the BC customers they belong to.",
@@ -327,7 +237,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        1568,
+        1120,
         0
       ],
       "parameters": {
@@ -394,7 +304,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1792,
+        1344,
         -170
       ],
       "parameters": {
@@ -431,7 +341,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1792,
+        1344,
         170
       ],
       "parameters": {
@@ -468,7 +378,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2016,
+        1568,
         170
       ],
       "parameters": {
@@ -483,7 +393,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2240,
+        1792,
         170
       ],
       "parameters": {
@@ -517,7 +427,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2464,
+        2016,
         170
       ],
       "parameters": {
@@ -532,7 +442,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2688,
+        2240,
         170
       ],
       "parameters": {
@@ -573,8 +483,8 @@
         -140
       ],
       "parameters": {
-        "content": "## 1. Find changed BC contacts\nOne call lists everything created or modified in the lookback window.",
-        "width": 956,
+        "content": "## 1. Read changed BC contacts\nOne call, all pages, every field needed.",
+        "width": 508,
         "height": 420,
         "color": 7
       },
@@ -589,8 +499,8 @@
         -140
       ],
       "parameters": {
-        "content": "## 2. Read details + find HubSpot records\nBatches of 50: BC details in one call, matching HubSpot records in one search.",
-        "width": 732,
+        "content": "## 2. Find HubSpot contacts\n100 per search call.",
+        "width": 508,
         "height": 420,
         "color": 4
       },
@@ -601,12 +511,12 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1304,
+        1080,
         -330
       ],
       "parameters": {
         "content": "## 3. Create new + update changed\nChanged contacts are updated. New contacts are created under their company and associated, 100 per call.",
-        "width": 1628,
+        "width": 1404,
         "height": 700,
         "color": 6
       },
@@ -629,54 +539,25 @@
       "main": [
         [
           {
-            "node": "List Changed BC Contacts",
+            "node": "Read Changed BC Contacts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List Changed BC Contacts": {
+    "Read Changed BC Contacts": {
       "main": [
         [
           {
-            "node": "Any Changed Contacts",
+            "node": "Build Search Batches",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Any Changed Contacts": {
-      "main": [
-        [
-          {
-            "node": "Build BC Read Batches",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "No Changes To Sync",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build BC Read Batches": {
-      "main": [
-        [
-          {
-            "node": "Read BC Contact Details",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Read BC Contact Details": {
+    "Build Search Batches": {
       "main": [
         [
           {
