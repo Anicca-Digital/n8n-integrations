@@ -6,6 +6,9 @@
 const cfg = $('Workflow Config').first().json;
 const map = typeof cfg.fieldMap === 'string' ? JSON.parse(cfg.fieldMap) : cfg.fieldMap; // BC field -> HubSpot property
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
+// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses
+// ("a@x.io; b@x.io") or free text, so keep the first valid address and drop anything else.
+const cleanEmail = (v) => (String(v || '').split(/[;,\s]+/).find((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) || '');
 const batches = $('Build BC Read Batches').all();
 const details = $('Read BC Contact Details').all();
 const list = {};
@@ -29,7 +32,8 @@ return $input.all().flatMap((item, i) => {
     const view = { ...bc, firstName: space < 0 ? full : full.slice(0, space), surname: space < 0 ? '' : full.slice(space + 1).trim() };
     const properties = {};
     for (const [bcField, hsProp] of Object.entries(map)) {
-      const v = norm(view[bcField]);
+      let v = norm(view[bcField]);
+      if (hsProp === 'email') v = cleanEmail(v);
       if (v) properties[hsProp] = v;
     }
     if (!hs) {

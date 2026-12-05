@@ -7,6 +7,9 @@ const countries = asObj(cfg.countryMap);      // 'australia' -> 'AU'
 const title = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 const countryName = Object.fromEntries(Object.entries(countries).map(([n, c]) => [c, title(n)]));
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
+// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses
+// ("a@x.io; b@x.io") or free text, so keep the first valid address and drop anything else.
+const cleanEmail = (v) => (String(v || '').split(/[;,\s]+/).find((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) || '');
 
 let customers = [];
 for (const page of $('Read BC Customers').all()) customers = customers.concat(page.json.value || []);
@@ -16,6 +19,7 @@ const rows = customers.map((c) => {
   const properties = { [cfg.companyMatchProperty]: norm(c.No) };
   for (const [bcField, hsProp] of Object.entries(map)) {
     let v = norm(c[bcField]);
+    if (hsProp === 'email' || hsProp === 'invoice_email') v = cleanEmail(v);
     if (!v) continue;                                            // blank in BC: not sent
     if (bcField === 'Country_Region_Code') v = countryName[v.toUpperCase()] || v;
     properties[hsProp] = v;

@@ -5,6 +5,9 @@ const cfg = $('Workflow Config').first().json;
 const asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
 const map = asObj(cfg.contactFieldMap);       // BC contact field -> HubSpot contact property
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
+// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses
+// ("a@x.io; b@x.io") or free text, so keep the first valid address and drop anything else.
+const cleanEmail = (v) => (String(v || '').split(/[;,\s]+/).find((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) || '');
 
 const companyId = {};                          // BC customer number -> HubSpot company id
 for (const item of $('Build Company Writes').all()) Object.assign(companyId, item.json.existing || {});   // already in HubSpot
@@ -47,7 +50,8 @@ for (const page of $('Read BC Person Contacts').all()) {
     if (!customer) continue;                                     // not linked to an in-scope customer
     const properties = { [cfg.contactMatchProperty]: norm(p.number) };
     for (const [bcField, hsProp] of Object.entries(map)) {
-      const v = norm(p[bcField]);
+      let v = norm(p[bcField]);
+      if (hsProp === 'email') v = cleanEmail(v);
       if (v) properties[hsProp] = v;
     }
     rows.push({ number: norm(p.number), companyId: companyId[customer], properties });
