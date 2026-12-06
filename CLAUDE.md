@@ -16,6 +16,7 @@
 |---|---|---|
 | SPL | `clients/spl-simpro/` | HubSpot ↔ Simpro, 15 workflows |
 | Plasson | `clients/plasson/` | NetSuite → HubSpot quote sync, dispatcher + sub-workflow |
+| Showtime | `clients/showtime/` | HubSpot wedding enquiry → Tripleseat leads (one per venue) + error handler |
 
 ## Export hygiene
 - Strip `pinData` (set to `{}`) from every export before committing. It can hold live bearer tokens (this happened with Plasson's first export). After stripping, search for `eyJ` and `Bearer`.
