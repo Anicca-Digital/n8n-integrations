@@ -25,7 +25,7 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 - **Never commit pinData, the HubSpot client secret, or any token.** `Settings.hubspotClientSecret` is pasted in the n8n editor only. Blank it before every export, then search the export for `eyJ`, `Bearer` and the secret.
 - **No retry on Create Tripleseat Lead.** Retry on the HubSpot GET and PATCH only (idempotent).
 - **Failure state:** on partial or failed leads the form properties and `n8n_trigger` are NOT cleared. A `partial` status blocks the next run for that contact until someone clears `tripleseat_sync_status` (duplicate guard).
-- **Shipped safe:** `validateOnly: true`, `testMode: true` in Config. Both must be switched off deliberately at go-live.
+- **Shipped safe:** `validateOnly: true`, `testMode: true` in Settings. Both must be switched off deliberately at go-live.
 - All IDs, lookup tables and switches live in the **Settings** node.
 
 ## Known deviations (deliberate, raised with the consultant 2026-12-06)

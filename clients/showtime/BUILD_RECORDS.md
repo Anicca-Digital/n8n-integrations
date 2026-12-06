@@ -22,9 +22,9 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 | 4 | `referral_source_id` per "How did you hear" value (7) | Peter Lynch | Settings `referralSourceIds` |
 | 5 | Internal names of the two new custom fields (flexible date, budget per person; event fields, "add to lead object" ticked) | Peter Lynch | Not yet used. Both values go into `additional_information` as text. Switch to the fields in the Lead Fields node |
 | 6 | Tripleseat Lead Form API field names, date format, response shape | **Tripleseat docs page could not be read in this session (403).** Field names (`lead[first_name]`, `location_id`, `lead_source_id` ...), `MM/DD/YYYY` date and the lead-ID field in the response are unverified | Confirm in Lead Fields, Create Tripleseat Lead (body is sent as JSON), Read Lead Result, Settings `tripleseatDateFormat` (Luxon tokens, e.g. MM/dd/yyyy) |
-| 7 | HubSpot internal option values for the venue checkboxes and "How did you hear" (can differ from labels) | HubSpot properties API / Showtime | Config lookup-table keys |
+| 7 | HubSpot internal option values for the venue checkboxes and "How did you hear" (can differ from labels) | HubSpot properties API / Showtime | Settings lookup-table keys (`venueLocationIds`, `referralSourceIds`) |
 | 8 | Error email address (W18) and sender | Showtime | **Build Alert Email** node (error workflow) |
-| 9 | Sync status values (W19) and type of `tripleseat_sync_date` (date vs datetime) | Anicca creates the properties | Settings `syncStatus`, `syncDateType` |
+| 9 | Sync status values (W19) and type of `tripleseat_sync_date` (date vs datetime) | Anicca creates the properties | Status words `synced`, `partial`, `failed` are typed in **All Leads Created?**, **Not Half-Synced?** and the two **Update HubSpot** nodes. Date vs date-time: `$now.toISO()` vs `$now.toISODate()` in **Update HubSpot: Synced** |
 | 10 | One lead per venue confirmed by Sales (W30) | Showtime Sales | Build is per-venue as agreed |
 | 11 | HubSpot project app: client secret, production webhook URL | Anicca / Showtime | Settings `hubspotClientSecret`, `webhookPublicUrl` |
 | 12 | How `n8n_trigger` is set to true on form submit (hidden form field or a HubSpot workflow) | Anicca / Showtime | HubSpot side, see README |
