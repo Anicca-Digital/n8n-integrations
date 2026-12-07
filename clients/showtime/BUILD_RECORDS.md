@@ -5,7 +5,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 ---
 
 ## 1. HubSpot wedding enquiry → Tripleseat leads
-*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (no Code nodes; v1 with Code nodes archived), validate-only. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
+*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (10 nodes, 4 Code nodes), validate-only. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
 
 **Workflow IDs**
 | Workflow | ID |
@@ -13,18 +13,26 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 | Showtime \| HubSpot Wedding Enquiry to Tripleseat Leads | |
 | Showtime \| Error Handler | |
 
-**Open items (all are `TODO` in the Settings node unless noted)**
+**Resolved (Tanuj Gupta, Showtime, email 2026-12-07)**
+- Tripleseat public authentication key: stored by Showtime in n8n as credential `Query Auth account`.
+- Custom fields created by Peter Lynch: Budget Range = `198881` (dropdown), Flexible Wedding Date = `198884` (dropdown Yes/No). In Settings `customFieldMap`.
+- TripleSeat Web Lead source ID = `2`. In Settings `leadSourceId`.
+- Partner's name goes into `additional_information`, followed by the couple's answer to the general information question.
+- Only the first lead ID is written back to HubSpot.
+- Error notification must name the venue whose lead failed, so the team can fix it by hand without duplicating the successful leads (the **Finish** node does this).
+
+**Open items (`TODO` in the Settings node unless noted)**
 | # | Item | Owner / source | Where it goes |
 |---|---|---|---|
-| 1 | Tripleseat lead form endpoint and public key | Peter Lynch (due Mon 7 or Tue 8 Dec) | Settings `tripleseatEndpoint`; key in credential `Showtime Tripleseat Lead Form Key` |
+| 1 | Tripleseat lead form endpoint | Peter Lynch | Settings `tripleseatEndpoint` |
 | 2 | Tripleseat `location_id` per venue (5) | Peter Lynch | Settings `venueLocationIds` |
-| 3 | Web lead source ID | Showtime | Settings `leadSourceId` |
-| 4 | `referral_source_id` per "How did you hear" value (7) | Peter Lynch | Settings `referralSourceIds` |
-| 5 | Internal names of the two new custom fields (flexible date, budget per person; event fields, "add to lead object" ticked) | Peter Lynch | Not yet used. Both values go into `additional_information` as text. Switch to the fields in the Lead Fields node |
-| 6 | Tripleseat Lead Form API field names, date format, response shape | **Tripleseat docs page could not be read in this session (403).** Field names (`lead[first_name]`, `location_id`, `lead_source_id` ...), `MM/DD/YYYY` date and the lead-ID field in the response are unverified | Confirm in Lead Fields, Create Tripleseat Lead (body is sent as JSON), Read Lead Result, Settings `tripleseatDateFormat` (Luxon tokens, e.g. MM/dd/yyyy) |
-| 7 | HubSpot internal option values for the venue checkboxes and "How did you hear" (can differ from labels) | HubSpot properties API / Showtime | Settings lookup-table keys (`venueLocationIds`, `referralSourceIds`) |
-| 8 | Error email address (W18) and sender | Showtime | **Build Alert Email** node (error workflow) |
-| 9 | Sync status values (W19) and type of `tripleseat_sync_date` (date vs datetime) | Anicca creates the properties | Status words `synced`, `partial`, `failed` are typed in **All Leads Created?**, **Not Half-Synced?** and the two **Update HubSpot** nodes. Date vs date-time: `$now.toISO()` vs `$now.toISODate()` in **Update HubSpot: Synced** |
+| 3 | `referral_source_id` per "How did you hear" value (7) | Peter Lynch | Settings `referralSourceIds` |
+| 4 | Tripleseat Lead Form API: field names, `custom_fields` format, date format, JSON vs form body, lead ID in response. **Docs page was unreadable in the build session (403): all unverified** | Tripleseat docs / Peter | Settings (`leadFieldMap`, `customFieldsKey`, `tripleseatDateFormat`), **Build Leads**, **Summarise Results**, **Create Tripleseat Lead** |
+| 5 | Dropdown option text in Tripleseat for Budget Range and Flexible Wedding Date must match what n8n sends (Yes/No, and the HubSpot budget values) | Peter Lynch | Test lead |
+| 6 | Internal name of the HubSpot property that holds the partner's name (if the form collects it) | Showtime | Settings `partnerNameProperty` |
+| 7 | HubSpot internal option values for the venue checkboxes and "How did you hear" (can differ from labels) | HubSpot properties API / Showtime | Settings lookup-table keys |
+| 8 | Error email address (W18) and sender | Showtime | **Email Showtime** node (error workflow) |
+| 9 | Sync status values (W19), type of `tripleseat_sync_date` (date vs date-time) | Anicca creates the properties | Settings `syncStatusValues`; `new Date().toISOString()` in **Summarise Results** (use `.slice(0, 10)` for a date property) |
 | 10 | One lead per venue confirmed by Sales (W30) | Showtime Sales | Build is per-venue as agreed |
 | 11 | HubSpot project app: client secret, production webhook URL | Anicca / Showtime | Settings `hubspotClientSecret`, `webhookPublicUrl` |
 | 12 | How `n8n_trigger` is set to true on form submit (hidden form field or a HubSpot workflow) | Anicca / Showtime | HubSpot side, see README |

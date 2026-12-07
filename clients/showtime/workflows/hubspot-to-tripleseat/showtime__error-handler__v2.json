@@ -3,23 +3,23 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Showtime | Error Handler\nEmails Showtime when the HubSpot to Tripleseat flow fails. Owner: Showtime.\n1. Connect the SMTP credential.\n2. In **Build Alert Email** replace the two TODO addresses (alert address W18, sender).\n3. In the main workflow: Settings > Error Workflow > pick this one.\nFires on production runs only, not manual tests.",
-        "height": 240,
-        "width": 460,
+        "content": "## Showtime | Error Handler\nEmails Showtime when the HubSpot to Tripleseat flow fails. Owner: Showtime.\n1. Connect the SMTP credential on **Email Showtime**.\n2. In **Email Showtime** replace the two TODO addresses (alert address W18, sender; the sender must match the SMTP account).\n3. In the main workflow: Settings > Error Workflow > pick this one.\nThe email names the venue that failed and the leads that already exist.\nFires on production runs only, not manual tests.",
+        "height": 250,
+        "width": 480,
         "color": 3
       },
-      "id": "d93b13c4-e281-5dde-825e-60399b02246c",
+      "id": "2ca3639b-4e1b-59ff-af52-7ddf8f03e905",
       "name": "Sticky: Error Handler",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -200,
-        60
+        40
       ]
     },
     {
       "parameters": {},
-      "id": "74553ed4-e00d-5c92-af0a-b5f85bf6f3e5",
+      "id": "649c1338-26f6-55a5-91b2-51607db13a6c",
       "name": "Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
@@ -30,62 +30,18 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "bda8534f-7348-578c-bf9c-1f510838a38d",
-              "name": "toEmail",
-              "value": "TODO_SHOWTIME_ALERT_EMAIL",
-              "type": "string"
-            },
-            {
-              "id": "3601d268-b72e-5acf-8793-dc91282b4849",
-              "name": "fromEmail",
-              "value": "TODO_SENDER_EMAIL",
-              "type": "string"
-            },
-            {
-              "id": "85aae7b6-55fa-51c9-a973-9d5de5abd322",
-              "name": "subject",
-              "value": "={{ '[Showtime] HubSpot to Tripleseat lead sync failed: ' + ($json.workflow?.name ?? 'workflow') }}",
-              "type": "string"
-            },
-            {
-              "id": "62bd2f58-2e67-5552-b107-8e95518dfe9d",
-              "name": "bodyText",
-              "value": "={{ 'Workflow: ' + ($json.workflow?.name ?? 'unknown') + '\\nFailed at node: ' + ($json.execution?.lastNodeExecuted ?? 'unknown') + '\\n\\n' + ($json.execution?.error?.message ?? 'Unknown error') + '\\n\\nExecution: ' + ($json.execution?.url ?? 'n/a') + '\\n\\nHow to retry a contact: in HubSpot set n8n_trigger to false, save, then set it to true. If the message says leads were created, check Tripleseat first so nothing is created twice.' }}",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": false,
+        "fromEmail": "TODO_SENDER_EMAIL",
+        "toEmail": "TODO_SHOWTIME_ALERT_EMAIL",
+        "subject": "={{ '[Showtime] HubSpot to Tripleseat lead sync failed: ' + ($json.workflow?.name ?? 'workflow') }}",
+        "text": "={{ 'Workflow: ' + ($json.workflow?.name ?? 'unknown') + '\\nFailed at node: ' + ($json.execution?.lastNodeExecuted ?? 'unknown') + '\\n\\n' + ($json.execution?.error?.message ?? 'Unknown error') + '\\n\\nExecution: ' + ($json.execution?.url ?? 'n/a') }}",
         "options": {}
       },
-      "id": "47f7fb40-3b14-51d0-a625-733dcbed589e",
-      "name": "Build Alert Email",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        240,
-        380
-      ],
-      "notesInFlow": true,
-      "notes": "Edit the two addresses here. The sender must match the SMTP account."
-    },
-    {
-      "parameters": {
-        "fromEmail": "={{ $json.fromEmail }}",
-        "toEmail": "={{ $json.toEmail }}",
-        "subject": "={{ $json.subject }}",
-        "text": "={{ $json.bodyText }}",
-        "options": {}
-      },
-      "id": "9db95cf5-f2d7-5e57-a28b-8803b742aa91",
+      "id": "de1953a7-14f8-53a1-87e7-0449127fcc08",
       "name": "Email Showtime",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2,
       "position": [
-        480,
+        240,
         380
       ],
       "credentials": {
@@ -93,22 +49,11 @@
           "name": "Showtime SMTP"
         }
       },
-      "webhookId": "3c57c0ec-b9ec-5d20-aa99-bc9fb5412a56"
+      "webhookId": "1d675c5f-d19b-5d07-aa77-77d387fb0170"
     }
   ],
   "connections": {
     "Error Trigger": {
-      "main": [
-        [
-          {
-            "node": "Build Alert Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build Alert Email": {
       "main": [
         [
           {

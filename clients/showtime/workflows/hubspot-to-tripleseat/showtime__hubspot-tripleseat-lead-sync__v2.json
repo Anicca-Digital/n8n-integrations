@@ -3,12 +3,12 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Showtime Event Group: HubSpot wedding enquiry to Tripleseat leads\n**Purpose:** when `n8n_trigger` changes to true on a HubSpot contact, create one Tripleseat lead per ticked venue, write the first lead ID and sync status back, clear the form properties and reset `n8n_trigger`.\n**Owner:** Showtime Event Group maintains this workflow (built by Anicca Digital).\n**Scope:** leads only. No Tripleseat contacts, no HubSpot companies or deals, no emails to enquirers.\n\n### Before it works (manual steps)\n1. Connect credentials: HubSpot app token, Tripleseat lead form key (Query Auth). Open each node and check the \"not connected\" warning is gone.\n2. Import the error workflow first, then pick it under Settings > Error Workflow.\n3. Open the **Settings** node. Replace every `TODO`.\n4. Copy the Production URL of the **HubSpot Webhook** node into HubSpot's project app and into Settings > webhookPublicUrl.\n5. Test with `validateOnly` = true, then `validateOnly` = false with `testMode` = true.\n6. Go-live: `testMode` = false, `validateOnly` = false, `skipSignatureCheck` = false. Publish.",
-        "height": 520,
-        "width": 760,
+        "content": "## Showtime Event Group: HubSpot wedding enquiry to Tripleseat leads\n**Purpose:** when `n8n_trigger` changes to true on a HubSpot contact, create one Tripleseat lead per ticked venue, write the first lead ID and sync status back, clear the form properties and reset `n8n_trigger`.\n**Owner:** Showtime Event Group maintains this workflow (built by Anicca Digital).\n**Scope:** leads only. No Tripleseat contacts, no HubSpot companies or deals, no emails to enquirers.\n\n### Manual steps before it works\n1. Connect credentials on **Get Contacts** and **Update HubSpot Contacts** (HubSpot app token) and **Create Tripleseat Lead** (`Query Auth account`). Open each node and check the \"not connected\" warning is gone.\n2. Import the error workflow first, then Settings > Error Workflow > pick it.\n3. Open **Settings** and replace every `TODO` (webhook URL, HubSpot client secret, Tripleseat endpoint, venue and referral IDs).\n4. Copy the Production URL of **HubSpot Webhook** into HubSpot's project app and into Settings > webhookPublicUrl.\n5. Test with `validateOnly` = true (the run stops after **Validate Only?**; open its True output to see each lead). Then `validateOnly` = false with `testMode` = true.\n6. Go-live: `testMode` = false, `validateOnly` = false, `skipSignatureCheck` = false. Publish.",
+        "height": 540,
+        "width": 780,
         "color": 5
       },
-      "id": "e94e7077-c109-5c7b-b8f2-39c41e62cdad",
+      "id": "b6b08c24-940e-5eec-9e76-d41181a2437b",
       "name": "Sticky: Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,12 +19,12 @@
     },
     {
       "parameters": {
-        "content": "## How to add or remove a property\n**Read one more property from HubSpot:** add its internal name to `contactProperties` in **Settings**.\n**Send it to Tripleseat:** in **Lead Fields** add a row named `lead.<tripleseat_field>` with the value. Delete the row to stop sending it.\n**Clear it after a successful sync:** in **Update HubSpot: Synced** add or delete a line in the JSON body (`\"property_name\": \"\"`).\n**New venue or referral source:** add a line to `venueLocationIds` or `referralSourceIds` in **Settings**.",
-        "height": 260,
-        "width": 760,
+        "content": "## How to add or remove a property\nAll in the **Settings** node:\n- **Read and send one more field:** add a line to `leadFieldMap`: `\"tripleseat_field\": \"hubspot_property\"`.\n- **Tripleseat custom field:** add a line to `customFieldMap`: `\"<custom field ID>\": \"hubspot_property\"`.\n- **Clear it after a successful sync:** add its name to `propertiesToClear` (comma separated). Remove it to keep it.\n- **New venue or referral source:** add a line to `venueLocationIds` or `referralSourceIds`.\nThe list of properties read from HubSpot is built from Settings automatically.",
+        "height": 230,
+        "width": 780,
         "color": 4
       },
-      "id": "7b3fed92-8719-5fea-a40e-6920d257c797",
+      "id": "0994ce3a-b234-5147-9558-d82267b5999b",
       "name": "Sticky: How To Change Properties",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -35,34 +35,18 @@
     },
     {
       "parameters": {
-        "content": "## Fan-out\n**Split Venues** turns one contact into one item per venue. Everything up to **Combine Venue Results** runs once per venue. After that it is one item per contact again.",
-        "height": 130,
-        "width": 360,
+        "content": "## Fan-out\n**Build Leads** makes one item per venue. **Create Tripleseat Lead** runs once per venue. **Summarise Results** turns it back into one item.",
+        "height": 120,
+        "width": 420,
         "color": 4
       },
-      "id": "16d9ac0f-875a-5143-bcd9-197fde3b94be",
+      "id": "ab1fe359-4295-5abd-9508-c005c42f5ef8",
       "name": "Sticky: Fan-out",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1500,
-        40
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Contact loop\nHubSpot can send several contacts in one request. **Next Contact** handles them one at a time. Every path that ends normally returns here.",
-        "height": 130,
-        "width": 360,
-        "color": 4
-      },
-      "id": "0334f3b0-ca10-5a90-bd0e-e98662c17cb6",
-      "name": "Sticky: Contact Loop",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        880,
-        40
+        1260,
+        320
       ]
     },
     {
@@ -75,7 +59,7 @@
           "rawBody": true
         }
       },
-      "id": "0c1a9cc4-af5c-5ae9-85ae-92392fa0a8cb",
+      "id": "6438c155-aa1d-5042-a816-7365d1a4aa5d",
       "name": "HubSpot Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -83,313 +67,179 @@
         -300,
         760
       ],
-      "webhookId": "4dfd67cb-9fda-5bd5-ae46-84f0d5d92f1a",
+      "webhookId": "2d39c593-1a96-5f22-b030-cf456c4dadbb",
       "notesInFlow": true,
-      "notes": "No n8n auth: HubSpot project-app webhooks cannot send a header. The signature is checked in the next steps. Replies 200 at once."
-    },
-    {
-      "parameters": {
-        "operation": "text",
-        "binaryPropertyName": "data",
-        "destinationKey": "rawBody",
-        "options": {
-          "keepSource": "json"
-        }
-      },
-      "id": "e03de7e4-805c-5ab0-aa0e-e2d226c171e5",
-      "name": "Read Raw Body",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1,
-      "position": [
-        -80,
-        760
-      ],
-      "notesInFlow": true,
-      "notes": "Turns the raw request into text so the signature can be checked."
+      "notes": "No n8n auth: HubSpot project-app webhooks cannot send a header, so the next steps check HubSpot's signature. Replies 200 at once."
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "42567ccb-2b48-5871-bfa9-fac07e10f562",
+              "id": "dcac5563-cc30-5854-9315-dce71bf46ecc",
               "name": "validateOnly",
-              "value": "true",
+              "value": true,
               "type": "boolean"
             },
             {
-              "id": "9cf921ff-94e1-50fc-bcf7-345e9daa0ed1",
+              "id": "d4bf6057-5425-5866-9714-cd7e0e06fcce",
               "name": "testMode",
-              "value": "true",
+              "value": true,
               "type": "boolean"
             },
             {
-              "id": "66fef8ad-c9ce-56ae-8918-5ef7b5d9eea0",
+              "id": "a81006b4-77de-5c22-96b9-023c2351c5f0",
               "name": "skipSignatureCheck",
-              "value": "false",
+              "value": false,
               "type": "boolean"
             },
             {
-              "id": "0a4a482a-28d4-5091-9e2b-a7edf9698587",
+              "id": "6fccca26-4a70-5a79-bbc2-80b6ced30ce8",
               "name": "webhookPublicUrl",
               "value": "TODO_N8N_PRODUCTION_WEBHOOK_URL",
               "type": "string"
             },
             {
-              "id": "713f75ce-6f52-57ca-a212-0f089a000a1a",
+              "id": "f59b9734-a571-5f6f-9778-6c2d6e5c51b8",
               "name": "hubspotClientSecret",
               "value": "TODO_HUBSPOT_APP_CLIENT_SECRET",
               "type": "string"
             },
             {
-              "id": "1418fbf4-0e52-5412-bb23-78f20f384f2b",
+              "id": "2805f629-cbad-56b6-8b5e-cfd23818f139",
               "name": "tripleseatEndpoint",
               "value": "TODO_TRIPLESEAT_LEAD_FORM_ENDPOINT",
               "type": "string"
             },
             {
-              "id": "142f785d-6331-504e-8c4b-a4cfed64f420",
+              "id": "c612669d-fd3a-5914-a5a6-5143b8eb2e09",
               "name": "tripleseatDateFormat",
-              "value": "MM/dd/yyyy",
+              "value": "MM/DD/YYYY",
               "type": "string"
             },
             {
-              "id": "8e2fcd52-c680-5732-bc69-50bdcedf1cf1",
+              "id": "18a6607f-a432-521f-8891-1e9a34b878c1",
               "name": "leadSourceId",
-              "value": "TODO_WEB_LEAD_SOURCE_ID",
+              "value": "2",
               "type": "string"
             },
             {
-              "id": "cd616b0b-4e03-5f99-9be2-6b0bd1450503",
-              "name": "contactProperties",
-              "value": "firstname,lastname,email,phone,n8n_trigger,wedding_enquiry_form__what_are_you_planning,wedding_enquiry_form__which_venues_are_you_interested_in,wedding_enquiry_form__what_is_your_preferred_wedding_date,wedding_enquiry_form__were_flexible_with_our_wedding_date,wedding_enquiry_form__how_many_guests_are_you_expecting,wedding_enquiry_form__what_is_your_estimated_budget_per_person,wedding_enquiry_form__tell_us_a_little_about_yourselves_and_your_wedding_vision,wedding_enquiry_form__how_did_you_hear_about_us,tripleseat_lead_id,tripleseat_sync_date,tripleseat_sync_status",
+              "id": "73ba02ca-6f69-5fae-aa7f-c9ffb05b319c",
+              "name": "leadFieldMap",
+              "value": "{\n  \"first_name\": \"firstname\",\n  \"last_name\": \"lastname\",\n  \"email_address\": \"email\",\n  \"phone_number\": \"phone\",\n  \"event_description\": \"wedding_enquiry_form__what_are_you_planning\",\n  \"event_date\": \"wedding_enquiry_form__what_is_your_preferred_wedding_date\",\n  \"guest_count\": \"wedding_enquiry_form__how_many_guests_are_you_expecting\"\n}",
+              "type": "object"
+            },
+            {
+              "id": "811f18a6-d6f7-581e-ac80-098f21a35999",
+              "name": "venuesProperty",
+              "value": "wedding_enquiry_form__which_venues_are_you_interested_in",
               "type": "string"
             },
             {
-              "id": "0fdd6e23-2a65-5952-ac85-82c09a0ac136",
+              "id": "f4f4f899-ecb8-539e-b6ec-b696dc8a2810",
+              "name": "referralProperty",
+              "value": "wedding_enquiry_form__how_did_you_hear_about_us",
+              "type": "string"
+            },
+            {
+              "id": "603b0764-92a3-534e-9c59-cef71684a8c2",
+              "name": "notesProperty",
+              "value": "wedding_enquiry_form__tell_us_a_little_about_yourselves_and_your_wedding_vision",
+              "type": "string"
+            },
+            {
+              "id": "2824346d-e1a0-55f4-a0ca-e028c674cd27",
+              "name": "partnerNameProperty",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ddb48aeb-4380-5748-ad04-6db1f1f49075",
+              "name": "customFieldsKey",
+              "value": "custom_fields",
+              "type": "string"
+            },
+            {
+              "id": "dc8b639b-f13c-5dd8-a93a-36fb64809a7e",
+              "name": "customFieldMap",
+              "value": "{\n  \"198881\": \"wedding_enquiry_form__what_is_your_estimated_budget_per_person\",\n  \"198884\": \"wedding_enquiry_form__were_flexible_with_our_wedding_date\"\n}",
+              "type": "object"
+            },
+            {
+              "id": "3267dc09-5dfb-5349-862d-8e9f3862f4e1",
               "name": "venueLocationIds",
               "value": "{\n  \"Abbotsford Convent\": \"TODO_LOCATION_ID\",\n  \"Aerial\": \"TODO_LOCATION_ID\",\n  \"Cargo Hall\": \"TODO_LOCATION_ID\",\n  \"Melbourne Town Hall\": \"TODO_LOCATION_ID\",\n  \"Showtime Events Centre\": \"TODO_LOCATION_ID\"\n}",
               "type": "object"
             },
             {
-              "id": "fc1ddb7a-113f-5c4f-9a7b-15f171b2ae51",
+              "id": "bee54446-738a-5b61-8ba3-720c52c8a622",
               "name": "referralSourceIds",
               "value": "{\n  \"Attended Event\": \"TODO_REFERRAL_SOURCE_ID\",\n  \"Attended an Expo\": \"TODO_REFERRAL_SOURCE_ID\",\n  \"Influencer Activity\": \"TODO_REFERRAL_SOURCE_ID\",\n  \"Repeat Client\": \"TODO_REFERRAL_SOURCE_ID\",\n  \"Social Media\": \"TODO_REFERRAL_SOURCE_ID\",\n  \"Word of Mouth\": \"TODO_REFERRAL_SOURCE_ID\",\n  \"Youtube\": \"TODO_REFERRAL_SOURCE_ID\"\n}",
+              "type": "object"
+            },
+            {
+              "id": "a3a410c6-b869-5e49-9c5d-bad7de06b889",
+              "name": "propertiesToClear",
+              "value": "wedding_enquiry_form__what_are_you_planning,wedding_enquiry_form__which_venues_are_you_interested_in,wedding_enquiry_form__what_is_your_preferred_wedding_date,wedding_enquiry_form__were_flexible_with_our_wedding_date,wedding_enquiry_form__how_many_guests_are_you_expecting,wedding_enquiry_form__what_is_your_estimated_budget_per_person,wedding_enquiry_form__tell_us_a_little_about_yourselves_and_your_wedding_vision,wedding_enquiry_form__how_did_you_hear_about_us",
+              "type": "string"
+            },
+            {
+              "id": "6cc934f0-558b-57c2-8e1b-6a1e08f87199",
+              "name": "syncStatusValues",
+              "value": "{\n  \"synced\": \"synced\",\n  \"partial\": \"partial\",\n  \"failed\": \"failed\"\n}",
               "type": "object"
             }
           ]
         },
         "includeOtherFields": true,
-        "options": {}
+        "options": {
+          "stripBinary": false
+        }
       },
-      "id": "e69dfd5b-ef75-52d3-8e76-9e3865004ca6",
+      "id": "d6294778-d546-5131-b6e4-8b8eeff83e16",
       "name": "Settings",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
+      "position": [
+        -80,
+        760
+      ],
+      "notesInFlow": true,
+      "notes": "Everything Showtime edits. validateOnly and testMode are ON. Search for TODO. Paste the client secret here in n8n only."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Verify Signature And Read Events (Code, run once for all items)\n// 1. Checks HubSpot's v3 signature (project-app webhooks cannot send a custom header).\n// 2. Keeps only events where n8n_trigger changed to true, one entry per contact.\n// 3. Works out which HubSpot properties to read, from the Settings node, so Showtime\n//    never keeps a second list.\n// Output: ONE item { ids, properties } for the batch read, or nothing (the run ends).\nconst cfg = $('Settings').first().json;\nconst headers = $input.first().json.headers || {};\n\nconst verifyAndRead = (raw) => {\n  if (!cfg.skipSignatureCheck) {\n    let crypto;\n    try { crypto = require('crypto'); } catch (e) {\n      throw new Error('This Code node cannot load \"crypto\". See the README section \"Signature check\".');\n    }\n    if (String(cfg.hubspotClientSecret).startsWith('TODO') || String(cfg.webhookPublicUrl).startsWith('TODO')) {\n      throw new Error('Settings: hubspotClientSecret and webhookPublicUrl must be filled in.');\n    }\n    const signature = headers['x-hubspot-signature-v3'];\n    const timestamp = headers['x-hubspot-request-timestamp'];\n    if (!signature || !timestamp) throw new Error('Webhook rejected: HubSpot signature headers are missing.');\n    if (Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1000) throw new Error('Webhook rejected: timestamp is older than 5 minutes.');\n    const expected = crypto.createHmac('sha256', cfg.hubspotClientSecret)\n      .update('POST' + cfg.webhookPublicUrl + raw + timestamp).digest('base64');\n    const a = Buffer.from(expected), b = Buffer.from(String(signature));\n    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Webhook rejected: HubSpot signature does not match.');\n  }\n\n  let events;\n  try { events = JSON.parse(raw); } catch (e) { throw new Error('Webhook body is not valid JSON: ' + e.message); }\n  if (!Array.isArray(events)) events = [events];\n  const ids = [...new Set(events\n    .filter(ev => ev.propertyName === 'n8n_trigger' && String(ev.propertyValue) === 'true' && ev.objectId)\n    .map(ev => String(ev.objectId)))];\n  if (!ids.length) return []; // e.g. n8n_trigger reset to false: nothing to do\n\n  const properties = [...new Set([\n    ...Object.values(cfg.leadFieldMap),\n    cfg.venuesProperty, cfg.referralProperty, cfg.notesProperty, cfg.partnerNameProperty,\n    ...Object.values(cfg.customFieldMap),\n    ...String(cfg.propertiesToClear).split(',').map(s => s.trim()),\n    'n8n_trigger', 'tripleseat_lead_id', 'tripleseat_sync_date', 'tripleseat_sync_status',\n  ].filter(Boolean))];\n  return [{ json: { ids, properties } }];\n};\n\n// Promise chain (not top-level await) so the repo validator's plain-JS syntax check passes.\nreturn this.helpers.getBinaryDataBuffer(0, 'data').then(buf => verifyAndRead(buf.toString('utf8')));\n"
+      },
+      "id": "84b3bd24-0786-553e-beb4-d31600c2966c",
+      "name": "Verify Signature And Read Events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         140,
         760
       ],
       "notesInFlow": true,
-      "notes": "All the values Showtime edits. validateOnly and testMode are ON. Search for TODO. Paste the client secret here in n8n only, never in a file."
+      "notes": "Checks the HubSpot signature. Ends the run unless n8n_trigger changed to true."
     },
     {
       "parameters": {
-        "action": "hmac",
-        "type": "SHA256",
-        "value": "={{ 'POST' + $json.webhookPublicUrl + $json.rawBody + $json.headers['x-hubspot-request-timestamp'] }}",
-        "dataPropertyName": "computedSignature",
-        "secret": "={{ $json.hubspotClientSecret }}",
-        "encoding": "base64"
-      },
-      "id": "bf19b825-f3c8-5d49-880f-ee0f640bc4f1",
-      "name": "Sign Request",
-      "type": "n8n-nodes-base.crypto",
-      "typeVersion": 1,
-      "position": [
-        360,
-        760
-      ],
-      "notesInFlow": true,
-      "notes": "HubSpot v3 signature: HMAC SHA-256 of method + URL + body + timestamp."
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "000ee72b-d6e1-5fc9-888a-805492224408",
-              "leftValue": "={{ String($json.skipSignatureCheck) }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "5c44ed71-d133-5885-9f63-f647e1f15685",
-              "leftValue": "={{ String($json.computedSignature === $json.headers['x-hubspot-signature-v3'] && Math.abs(Date.now() - Number($json.headers['x-hubspot-request-timestamp'])) < 300000) }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "or"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "c65cc9c1-fd62-5df3-adaf-db8229d4f422",
-      "name": "Signature Valid?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        580,
-        760
-      ]
-    },
-    {
-      "parameters": {
-        "errorType": "errorMessage",
-        "errorMessage": "Webhook rejected: the HubSpot signature is wrong or older than 5 minutes. Check Settings > hubspotClientSecret and webhookPublicUrl."
-      },
-      "id": "fc240369-584d-5f5e-b85b-643943c88137",
-      "name": "Reject: Bad Signature",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
-      "position": [
-        580,
-        940
-      ]
-    },
-    {
-      "parameters": {
-        "fieldToSplitOut": "body",
-        "include": "noOtherFields",
-        "options": {}
-      },
-      "id": "948d2e88-ba61-5fda-865b-34f23bf900ae",
-      "name": "Split Events",
-      "type": "n8n-nodes-base.splitOut",
-      "typeVersion": 1,
-      "position": [
-        800,
-        760
-      ],
-      "notesInFlow": true,
-      "notes": "HubSpot sends events in a list. One item per event."
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "59792d0a-cce5-5f39-9f73-a83cd74fd6f2",
-              "leftValue": "={{ $json.propertyName }}",
-              "rightValue": "n8n_trigger",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            },
-            {
-              "id": "469b895e-1ced-50e8-8319-b476f551a1ba",
-              "leftValue": "={{ String($json.propertyValue) }}",
-              "rightValue": "true",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "d18c6d39-8580-5855-a73d-8af5ef5dce9d",
-      "name": "Only n8n_trigger Set To True",
-      "type": "n8n-nodes-base.filter",
-      "typeVersion": 2.2,
-      "position": [
-        1020,
-        760
-      ],
-      "notesInFlow": true,
-      "notes": "The reset to false also fires an event. It stops here."
-    },
-    {
-      "parameters": {
-        "operation": "removeDuplicateInputItems",
-        "compare": "selectedFields",
-        "fieldsToCompare": "objectId",
-        "options": {}
-      },
-      "id": "bd519c32-c431-5c01-9ba1-09c5455a146b",
-      "name": "One Item Per Contact",
-      "type": "n8n-nodes-base.removeDuplicates",
-      "typeVersion": 2,
-      "position": [
-        1240,
-        760
-      ]
-    },
-    {
-      "parameters": {
-        "batchSize": 1,
-        "options": {
-          "reset": false
-        }
-      },
-      "id": "0e615f75-945c-5d18-bc94-2d28f1fc3947",
-      "name": "Next Contact",
-      "type": "n8n-nodes-base.splitInBatches",
-      "typeVersion": 3,
-      "position": [
-        1460,
-        760
-      ]
-    },
-    {
-      "parameters": {
-        "method": "GET",
-        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + $json.objectId }}",
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/read",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "hubspotAppToken",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "properties",
-              "value": "={{ $('Settings').first().json.contactProperties }}"
-            }
-          ]
-        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ properties: $json.properties, inputs: $json.ids.map(id => ({ id })) }) }}",
         "options": {}
       },
-      "id": "6bb04918-1f3d-5e60-abc6-4f6dac236f3e",
-      "name": "Get HubSpot Contact",
+      "id": "88d108a0-d066-5091-a487-b0c4b6fff290",
+      "name": "Get Contacts",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1680,
-        880
+        360,
+        760
       ],
       "credentials": {
         "hubspotAppToken": {
@@ -398,7 +248,24 @@
       },
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000
+      "waitBetweenTries": 2000,
+      "notesInFlow": true,
+      "notes": "Reads every contact in the HubSpot batch with one call. Properties come from Settings."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Build Leads (Code, run once for all items)\n// FAN-OUT: one contact becomes one lead per ticked venue. Everything after this node\n// runs once per lead until Summarise Results.\n// Stops the whole run with a clear message on the first problem (missing field, unknown\n// venue, half-synced contact). Contacts in the same HubSpot batch keep n8n_trigger = true.\n// Tripleseat field names and the custom field format are UNVERIFIED: check in validate-only mode.\nconst cfg = $('Settings').first().json;\nconst isTodo = v => String(v ?? '').startsWith('TODO');\nconst out = [];\n\nconst formatDate = v => {\n  const s = String(v ?? '').trim();\n  if (!s) return '';\n  const d = /^\\d{9,}$/.test(s) ? new Date(Number(s)) : new Date(s.slice(0, 10) + 'T00:00:00Z');\n  if (isNaN(d)) throw new Error(`Cannot read the date \"${s}\".`);\n  const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0'), day = String(d.getUTCDate()).padStart(2, '0');\n  return cfg.tripleseatDateFormat === 'YYYY-MM-DD' ? `${y}-${m}-${day}` : `${m}/${day}/${y}`;\n};\nconst yesNo = v => (v === 'true' ? 'Yes' : v === 'false' ? 'No' : v);\n\nfor (const c of ($json.results || [])) {\n  const p = c.properties || {};\n  const get = k => String(k ? (p[k] ?? '') : '').trim();\n  if (get('n8n_trigger') !== 'true') continue; // late or duplicate event\n\n  const who = `Contact ${c.id} (${get('firstname')} ${get('lastname')}, ${get('email')})`;\n  if (get('tripleseat_sync_status') === cfg.syncStatusValues.partial) {\n    throw new Error(`${who}: an earlier run created only some leads (tripleseat_sync_status = \"${cfg.syncStatusValues.partial}\"). Review the leads in Tripleseat, clear tripleseat_sync_status, then retry. Skipped to avoid duplicate leads.`);\n  }\n\n  // Lead fields from the Settings map (Tripleseat field -> HubSpot property)\n  const base = {};\n  for (const [tsField, hsProp] of Object.entries(cfg.leadFieldMap)) {\n    base[tsField] = tsField === 'event_date' ? formatDate(p[hsProp]) : get(hsProp);\n  }\n  const missing = ['first_name', 'last_name', 'email_address', 'phone_number'].filter(f => !base[f]);\n  if (missing.length) throw new Error(`${who}: missing required Tripleseat field(s): ${missing.join(', ')}. Nothing was created or cleared.`);\n  if (cfg.testMode) base.first_name = 'HSS test ' + base.first_name;\n\n  // Referral source\n  const referral = get(cfg.referralProperty);\n  if (referral) {\n    if (!(referral in cfg.referralSourceIds)) throw new Error(`${who}: \"How did you hear\" value \"${referral}\" is not in referralSourceIds (Settings).`);\n    base.referral_source_id = cfg.referralSourceIds[referral];\n  }\n  base.lead_source_id = cfg.leadSourceId;\n\n  // Custom fields (Tripleseat custom field ID -> value). Yes/No for HubSpot checkboxes.\n  const custom = {};\n  for (const [id, hsProp] of Object.entries(cfg.customFieldMap)) {\n    const v = yesNo(get(hsProp));\n    if (v) custom[id] = v;\n  }\n  if (Object.keys(custom).length) base[cfg.customFieldsKey] = custom;\n\n  // Additional information: partner name first, then the couple's own words.\n  const notes = [\n    get(cfg.partnerNameProperty) ? `Partner's name: ${get(cfg.partnerNameProperty)}` : '',\n    get(cfg.notesProperty),\n  ].filter(Boolean).join('\\n\\n');\n  if (notes) base.additional_information = notes;\n\n  const venues = [...new Set(get(cfg.venuesProperty).split(';').map(v => v.trim()).filter(Boolean))];\n  if (!venues.length) throw new Error(`${who}: no venue selected.`);\n\n  for (const venue of venues) {\n    if (!(venue in cfg.venueLocationIds)) throw new Error(`${who}: venue \"${venue}\" is not in venueLocationIds (Settings).`);\n    const lead = { ...base, location_id: cfg.venueLocationIds[venue] };\n    for (const k of Object.keys(lead)) if (lead[k] === '' || lead[k] == null) delete lead[k];\n\n    const todo = [['location_id', lead.location_id], ['referral_source_id', lead.referral_source_id], ['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]\n      .filter(([, v]) => isTodo(v)).map(([k]) => k);\n    if (todo.length && !cfg.validateOnly) throw new Error(`${who}, venue \"${venue}\": Settings still has TODO for ${todo.join(', ')}.`);\n\n    out.push({ json: { contactId: c.id, who, venue, lead, todo } });\n  }\n}\nreturn out;\n"
+      },
+      "id": "92088e48-0bf9-5544-88f3-8ecb7c24fbdc",
+      "name": "Build Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        760
+      ],
+      "notesInFlow": true,
+      "notes": "Checks the contact and builds one lead per venue. Stops with a clear message on any problem."
     },
     {
       "parameters": {
@@ -411,381 +278,7 @@
           },
           "conditions": [
             {
-              "id": "69c118c6-aa0c-5a80-a5f6-b7070f1c1783",
-              "leftValue": "={{ String(($json.properties || {}).n8n_trigger === 'true') }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "9b85f629-bd5a-5193-babb-e2b508c894db",
-      "name": "Still Triggered?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        1900,
-        880
-      ],
-      "notesInFlow": true,
-      "notes": "False = duplicate or late event, nothing to do."
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "84106149-0019-5fc6-8d65-be812f37b731",
-              "leftValue": "={{ String($json.properties.firstname ?? '').trim() }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "6b4a3760-44c7-5631-bad1-3b094969b154",
-              "leftValue": "={{ String($json.properties.lastname ?? '').trim() }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "f5792e36-abba-5614-8886-983cda95887d",
-              "leftValue": "={{ String($json.properties.email ?? '').trim() }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "ddf74d44-79f7-53f0-b257-ce3a196c1053",
-              "leftValue": "={{ String($json.properties.phone ?? '').trim() }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "4d285a7c-536f-5362-90e7-b8d53c5a8766",
-              "leftValue": "={{ String($json.properties.wedding_enquiry_form__which_venues_are_you_interested_in ?? '').trim() }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "212a6833-3ce3-5d11-834f-5b0b901c25ba",
-      "name": "Required Fields Present?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        2120,
-        880
-      ],
-      "notesInFlow": true,
-      "notes": "First name, last name, email, phone (Tripleseat) and at least one venue."
-    },
-    {
-      "parameters": {
-        "errorType": "errorMessage",
-        "errorMessage": "={{ 'Contact ' + $json.id + ': missing ' + ['firstname','lastname','email','phone','wedding_enquiry_form__which_venues_are_you_interested_in'].filter(k => !String($json.properties[k] ?? '').trim()).join(', ') + '. Nothing was created or cleared.' }}"
-      },
-      "id": "7c0b0b66-4290-5d33-ad81-e9f3262c6496",
-      "name": "Stop: Missing Required Field",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
-      "position": [
-        2120,
-        1080
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "cb0f751d-dfbe-55f1-8f47-7fe5cedf297d",
-              "leftValue": "={{ $json.properties.tripleseat_sync_status ?? '' }}",
-              "rightValue": "partial",
-              "operator": {
-                "type": "string",
-                "operation": "notEquals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "b67da37d-b1c0-55a6-9be4-a37149eb060b",
-      "name": "Not Half-Synced?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        2340,
-        880
-      ],
-      "notesInFlow": true,
-      "notes": "Blocks a contact whose earlier run created only some leads, so leads are not duplicated."
-    },
-    {
-      "parameters": {
-        "errorType": "errorMessage",
-        "errorMessage": "={{ 'Contact ' + $json.id + ': an earlier run created only some leads (tripleseat_sync_status = partial). Review the leads in Tripleseat, clear tripleseat_sync_status on the contact, then retry. Skipped to avoid duplicate leads.' }}"
-      },
-      "id": "820f2819-1e4b-5b5c-9730-dcf2e1acb5bc",
-      "name": "Stop: Earlier Run Half-Synced",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
-      "position": [
-        2340,
-        1080
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "5a6fd3a0-e5e4-56a1-b9d8-5cbd5adf01e9",
-              "name": "venues",
-              "value": "={{ String($json.properties.wedding_enquiry_form__which_venues_are_you_interested_in).split(';').map(v => v.trim()).filter(Boolean) }}",
-              "type": "array"
-            }
-          ]
-        },
-        "includeOtherFields": true,
-        "options": {}
-      },
-      "id": "211889f4-23f3-5909-b1cf-8518b0e9c5d1",
-      "name": "List Venues",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        2560,
-        880
-      ],
-      "notesInFlow": true,
-      "notes": "HubSpot stores multiple checkboxes as one text separated by semicolons."
-    },
-    {
-      "parameters": {
-        "fieldToSplitOut": "venues",
-        "include": "allOtherFields",
-        "options": {
-          "destinationFieldName": "venue"
-        }
-      },
-      "id": "242f10e6-e4ee-5938-9243-6be29068de84",
-      "name": "Split Venues",
-      "type": "n8n-nodes-base.splitOut",
-      "typeVersion": 1,
-      "position": [
-        2780,
-        880
-      ],
-      "notesInFlow": true,
-      "notes": "Fan-out: one item per venue."
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "61559380-1b53-5671-b544-e712bfb43713",
-              "name": "contactId",
-              "value": "={{ $json.id }}",
-              "type": "string"
-            },
-            {
-              "id": "f9cf9e86-4b2a-5bad-bbe4-96af14210ef0",
-              "name": "lead.first_name",
-              "value": "={{ ($('Settings').first().json.testMode ? 'HSS test ' : '') + $json.properties.firstname }}",
-              "type": "string"
-            },
-            {
-              "id": "344b2378-6b54-545f-9466-1f081a1fddf4",
-              "name": "lead.last_name",
-              "value": "={{ $json.properties.lastname }}",
-              "type": "string"
-            },
-            {
-              "id": "8a3ad306-7102-5030-a548-8d8d10733aa1",
-              "name": "lead.email_address",
-              "value": "={{ $json.properties.email }}",
-              "type": "string"
-            },
-            {
-              "id": "4380fb5a-e920-5de5-8dd9-d22455424ba4",
-              "name": "lead.phone_number",
-              "value": "={{ $json.properties.phone }}",
-              "type": "string"
-            },
-            {
-              "id": "e05e51e2-ab92-5fac-abc5-590333489d09",
-              "name": "lead.event_description",
-              "value": "={{ $json.properties.wedding_enquiry_form__what_are_you_planning ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "536e4c93-60f7-5923-bf5a-b6c45fffdc56",
-              "name": "lead.event_date",
-              "value": "={{ $json.properties.wedding_enquiry_form__what_is_your_preferred_wedding_date ? DateTime.fromISO(String($json.properties.wedding_enquiry_form__what_is_your_preferred_wedding_date).slice(0, 10)).toFormat($('Settings').first().json.tripleseatDateFormat) : '' }}",
-              "type": "string"
-            },
-            {
-              "id": "be02befd-b141-5d34-b376-01bbc7e63ed8",
-              "name": "lead.guest_count",
-              "value": "={{ $json.properties.wedding_enquiry_form__how_many_guests_are_you_expecting ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "89424fef-37f5-53f2-9f79-7a6d03c46486",
-              "name": "lead.additional_information",
-              "value": "={{ [ $json.properties.wedding_enquiry_form__tell_us_a_little_about_yourselves_and_your_wedding_vision, $json.properties.wedding_enquiry_form__were_flexible_with_our_wedding_date ? 'Flexible wedding date: ' + ($json.properties.wedding_enquiry_form__were_flexible_with_our_wedding_date === 'true' ? 'Yes' : 'No') : '', $json.properties.wedding_enquiry_form__what_is_your_estimated_budget_per_person ? 'Estimated budget per person: ' + $json.properties.wedding_enquiry_form__what_is_your_estimated_budget_per_person : '' ].filter(Boolean).join('\\n\\n') }}",
-              "type": "string"
-            },
-            {
-              "id": "63a5a6df-2cf4-5b61-a920-fc6f65dae6d7",
-              "name": "lead.location_id",
-              "value": "={{ $('Settings').first().json.venueLocationIds[$json.venue] ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "ca9c28b3-6c63-5c53-9dc7-e15300abca3e",
-              "name": "lead.referral_source_id",
-              "value": "={{ $('Settings').first().json.referralSourceIds[$json.properties.wedding_enquiry_form__how_did_you_hear_about_us] ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "897ce91d-0708-5d08-bad3-632cab9a8756",
-              "name": "lead.lead_source_id",
-              "value": "={{ $('Settings').first().json.leadSourceId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": true,
-        "options": {}
-      },
-      "id": "65bd385a-9a99-55ef-9c5f-6f1f2e0f7bf2",
-      "name": "Lead Fields",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        3000,
-        880
-      ],
-      "notesInFlow": true,
-      "notes": "One row per Tripleseat field. Add or delete a row to change what is sent. Blank values are dropped before sending."
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "8436c6bd-2fa1-54c2-a4af-cea5dbf3c27e",
-              "leftValue": "={{ $json.lead.location_id }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            },
-            {
-              "id": "bde2dc91-0f9f-5db0-923c-ce50cb69a726",
-              "leftValue": "={{ String(!$json.properties.wedding_enquiry_form__how_did_you_hear_about_us || !!$json.lead.referral_source_id) }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "855d999f-21b5-54f8-93b6-cbd9ec16f255",
-      "name": "Lookups Mapped?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        3220,
-        880
-      ]
-    },
-    {
-      "parameters": {
-        "errorType": "errorMessage",
-        "errorMessage": "={{ 'Contact ' + $json.contactId + ': venue \"' + $json.venue + '\" or \"How did you hear\" value \"' + ($json.properties.wedding_enquiry_form__how_did_you_hear_about_us ?? '') + '\" is not in the lookup tables in the Settings node. Add it there.' }}"
-      },
-      "id": "973beb9c-c8e7-5288-83b9-c3a32f6155a8",
-      "name": "Stop: Value Not In Lookup Table",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
-      "position": [
-        3220,
-        1080
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "80dbbbec-60f5-5803-9e78-d32d2ffba3d8",
+              "id": "241f9fea-7016-5156-9787-ff344ff962d3",
               "leftValue": "={{ String($('Settings').first().json.validateOnly) }}",
               "rightValue": "",
               "operator": {
@@ -800,102 +293,16 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "936fdc0c-b30e-50e0-9e6c-ea9dba074a95",
-      "name": "Validate Only Mode?",
+      "id": "afbf70ff-65b6-5d55-9c3b-5e56c7782850",
+      "name": "Validate Only?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        3440,
-        880
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "d2c73516-d599-5307-9379-908d403bd519",
-      "name": "Validate Only: Review Leads",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "position": [
-        3660,
+        800,
         760
       ],
       "notesInFlow": true,
-      "notes": "Nothing was sent to Tripleseat or written to HubSpot. Open this node's output to check each lead."
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "317dba53-3d01-52ec-95f9-ddf47d4aa6f9",
-              "leftValue": "={{ $json.lead.location_id }}",
-              "rightValue": "TODO",
-              "operator": {
-                "type": "string",
-                "operation": "notContains"
-              }
-            },
-            {
-              "id": "e81b9bb3-385a-5ff4-b5d5-a0540b7baa60",
-              "leftValue": "={{ String($json.lead.referral_source_id) }}",
-              "rightValue": "TODO",
-              "operator": {
-                "type": "string",
-                "operation": "notContains"
-              }
-            },
-            {
-              "id": "5b155787-1513-5bbc-9610-df663f875d99",
-              "leftValue": "={{ $('Settings').first().json.leadSourceId }}",
-              "rightValue": "TODO",
-              "operator": {
-                "type": "string",
-                "operation": "notContains"
-              }
-            },
-            {
-              "id": "ef348663-c870-5518-b452-96ef3a924453",
-              "leftValue": "={{ $('Settings').first().json.tripleseatEndpoint }}",
-              "rightValue": "TODO",
-              "operator": {
-                "type": "string",
-                "operation": "notContains"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "4ccf99ab-847f-55fd-937d-d76d913b717f",
-      "name": "Settings Filled In?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        3660,
-        1000
-      ]
-    },
-    {
-      "parameters": {
-        "errorType": "errorMessage",
-        "errorMessage": "A TODO is still in the Settings node (location, referral source, lead source or Tripleseat endpoint). Fill it in before turning validateOnly off."
-      },
-      "id": "aa38abe7-64e6-50a8-88a2-fd9940f1ddec",
-      "name": "Stop: Settings Still Has TODO",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
-      "position": [
-        3660,
-        1200
-      ]
+      "notes": "True = validate-only: nothing is sent or written. Open this node's True output to check each lead."
     },
     {
       "parameters": {
@@ -905,7 +312,7 @@
         "genericAuthType": "httpQueryAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ ({ lead: $json.lead.compact() }) }}",
+        "jsonBody": "={{ ({ lead: $json.lead }) }}",
         "options": {
           "response": {
             "response": {
@@ -915,190 +322,55 @@
           }
         }
       },
-      "id": "274b81fa-f601-5918-8bba-3c03d748ce3e",
+      "id": "f4f3a05c-29dd-53ac-8569-4f8233a808ea",
       "name": "Create Tripleseat Lead",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3880,
-        1000
+        1020,
+        880
       ],
       "credentials": {
         "httpQueryAuth": {
-          "name": "Showtime Tripleseat Lead Form Key"
+          "name": "Query Auth account"
         }
       },
       "onError": "continueRegularOutput",
       "notesInFlow": true,
-      "notes": "Creates a lead. NO retry: a retry could duplicate it. Body format (JSON) is unverified against the Tripleseat docs."
+      "notes": "Creates one lead per venue. NO retry: a retry could duplicate it. JSON body format is unverified against the Tripleseat docs."
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "0d7a8870-4dbd-5959-86a6-5ccfd891e77c",
-              "name": "contactId",
-              "value": "={{ $('Lead Fields').item.json.contactId }}",
-              "type": "string"
-            },
-            {
-              "id": "9b7f8cda-5373-523c-a4f5-30a4e08052f9",
-              "name": "venue",
-              "value": "={{ $('Lead Fields').item.json.venue }}",
-              "type": "string"
-            },
-            {
-              "id": "f600c3ae-4dea-5e82-aa10-97bb95d536d4",
-              "name": "leadId",
-              "value": "={{ String($json.body?.lead_id ?? $json.body?.id ?? $json.body?.lead?.id ?? '') }}",
-              "type": "string"
-            },
-            {
-              "id": "ff3a9b16-f6ca-5db7-bbc3-bb00ab0174c3",
-              "name": "ok",
-              "value": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && String($json.body?.lead_id ?? $json.body?.id ?? $json.body?.lead?.id ?? '') !== '' }}",
-              "type": "boolean"
-            },
-            {
-              "id": "3dc8e7fc-e479-5eaa-9f67-15e7ca7f6f26",
-              "name": "error",
-              "value": "={{ ($json.statusCode >= 200 && $json.statusCode < 300 && String($json.body?.lead_id ?? $json.body?.id ?? $json.body?.lead?.id ?? '') !== '') ? '' : ($json.error ? JSON.stringify($json.error) : 'HTTP ' + $json.statusCode + ': ' + JSON.stringify($json.body)).slice(0, 400) }}",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": false,
-        "options": {}
+        "jsCode": "// Node: Summarise Results (Code, run once for all items)\n// Joins each Tripleseat response to its lead, groups by contact and prepares ONE batch\n// update for HubSpot.\n//   synced : write-back + clear the form properties + n8n_trigger = false\n//   partial / failed : write the status (and first lead ID) only. Nothing is cleared, so the\n//                      record can be found and retried.\nconst cfg = $('Settings').first().json;\nconst sent = $('Build Leads').all();\nconst groups = new Map();\n\n$input.all().forEach((it, i) => {\n  const r = it.json, m = sent[i].json;\n  let body = r.body;\n  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { /* keep text */ } }\n  const leadId = body && (body.lead_id ?? body.id ?? (body.lead && body.lead.id) ?? (body.results && body.results.id));\n  const ok = !r.error && r.statusCode >= 200 && r.statusCode < 300 && !!leadId;\n  const error = ok ? '' : String(r.error\n    ? (typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)))\n    : `HTTP ${r.statusCode}: ${typeof body === 'string' ? body : JSON.stringify(body)}`).slice(0, 300);\n  if (!groups.has(m.contactId)) groups.set(m.contactId, { contactId: m.contactId, who: m.who, created: [], failed: [] });\n  const g = groups.get(m.contactId);\n  if (ok) g.created.push({ venue: m.venue, leadId: String(leadId) });\n  else g.failed.push({ venue: m.venue, error });\n});\n\nconst inputs = [], report = [];\nfor (const g of groups.values()) {\n  g.outcome = !g.failed.length ? 'synced' : g.created.length ? 'partial' : 'failed';\n  const props = { tripleseat_sync_status: cfg.syncStatusValues[g.outcome] };\n  if (g.created.length) { // only the first lead ID is recorded (agreed with Showtime)\n    props.tripleseat_lead_id = g.created[0].leadId;\n    props.tripleseat_sync_date = new Date().toISOString();\n  }\n  if (g.outcome === 'synced') {\n    for (const k of String(cfg.propertiesToClear).split(',').map(s => s.trim()).filter(Boolean)) props[k] = '';\n    props.n8n_trigger = 'false';\n  }\n  inputs.push({ id: g.contactId, properties: props });\n  report.push(g);\n}\nreturn [{ json: { inputs, report } }];\n"
       },
-      "id": "235f7a3c-f40f-59b5-9288-1650916be387",
-      "name": "Read Lead Result",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "5be0c3f9-feab-551b-ae1b-2e8bfebea9ef",
+      "name": "Summarise Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        4100,
-        1000
+        1240,
+        880
       ],
       "notesInFlow": true,
-      "notes": "Success or failure, every venue lands here. The lead ID field name in the response is unverified."
+      "notes": "Groups results by contact. Works out synced / partial / failed and prepares one HubSpot batch update."
     },
     {
       "parameters": {
-        "aggregate": "aggregateAllItemData",
-        "destinationFieldName": "results",
-        "include": "allFields",
-        "options": {}
-      },
-      "id": "1ddf22d9-7268-562d-8da2-62e7b6070a60",
-      "name": "Combine Venue Results",
-      "type": "n8n-nodes-base.aggregate",
-      "typeVersion": 1,
-      "position": [
-        4320,
-        1000
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "3e407afc-9035-5aed-ba96-ba69ad052209",
-              "name": "contactId",
-              "value": "={{ $json.results[0].contactId }}",
-              "type": "string"
-            },
-            {
-              "id": "7508e5be-7151-5b35-aadd-8a5297ad78e0",
-              "name": "outcome",
-              "value": "={{ $json.results.every(r => r.ok) ? 'synced' : ($json.results.some(r => r.ok) ? 'partial' : 'failed') }}",
-              "type": "string"
-            },
-            {
-              "id": "ec3f8750-61cf-5f4c-8da8-ea55d6ea7dcf",
-              "name": "firstLeadId",
-              "value": "={{ ($json.results.find(r => r.ok) || {}).leadId ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "e9c37a4d-795b-59df-9148-de3043fa3b28",
-              "name": "leadsText",
-              "value": "={{ $json.results.filter(r => r.ok).map(r => r.venue + '=' + r.leadId).join(', ') || 'none' }}",
-              "type": "string"
-            },
-            {
-              "id": "f7f1ee49-00d1-5ae6-9fa8-4bdefe2b5751",
-              "name": "failuresText",
-              "value": "={{ $json.results.filter(r => !r.ok).map(r => r.venue + ': ' + r.error).join(' | ') }}",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": false,
-        "options": {}
-      },
-      "id": "1ee45eda-9c37-5729-a65a-35b219412636",
-      "name": "Work Out Outcome",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        4540,
-        1000
-      ],
-      "notesInFlow": true,
-      "notes": "synced = every venue created, partial = some, failed = none."
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "4605a130-52bd-58b1-ae60-a053937b5277",
-              "leftValue": "={{ $json.outcome }}",
-              "rightValue": "synced",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "d0f16cb7-e594-56a6-8c83-c3f1b04e7da7",
-      "name": "All Leads Created?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        4760,
-        1000
-      ]
-    },
-    {
-      "parameters": {
-        "method": "PATCH",
-        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + $json.contactId }}",
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/update",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "hubspotAppToken",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"properties\": {\n    \"tripleseat_lead_id\": \"{{ $json.firstLeadId }}\",\n    \"tripleseat_sync_date\": \"{{ $now.toISO() }}\",\n    \"tripleseat_sync_status\": \"synced\",\n    \"n8n_trigger\": \"false\",\n    \"wedding_enquiry_form__what_are_you_planning\": \"\",\n    \"wedding_enquiry_form__which_venues_are_you_interested_in\": \"\",\n    \"wedding_enquiry_form__what_is_your_preferred_wedding_date\": \"\",\n    \"wedding_enquiry_form__were_flexible_with_our_wedding_date\": \"\",\n    \"wedding_enquiry_form__how_many_guests_are_you_expecting\": \"\",\n    \"wedding_enquiry_form__what_is_your_estimated_budget_per_person\": \"\",\n    \"wedding_enquiry_form__tell_us_a_little_about_yourselves_and_your_wedding_vision\": \"\",\n    \"wedding_enquiry_form__how_did_you_hear_about_us\": \"\"\n  }\n}",
+        "jsonBody": "={{ ({ inputs: $json.inputs }) }}",
         "options": {}
       },
-      "id": "bb89e128-b6d4-57cb-81af-77f2d21da17b",
-      "name": "Update HubSpot: Synced",
+      "id": "615166b9-7fc5-58cc-9c68-147def0a5d65",
+      "name": "Update HubSpot Contacts",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4980,
+        1460,
         880
       ],
       "credentials": {
@@ -1109,83 +381,28 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueErrorOutput",
-      "notesInFlow": true,
-      "notes": "Success path. One line per property to clear: add or delete lines. Use $now.toISODate() if tripleseat_sync_date is a date (not date-time) property."
-    },
-    {
-      "parameters": {
-        "errorType": "errorMessage",
-        "errorMessage": "={{ 'Contact ' + $('Work Out Outcome').item.json.contactId + ': leads were created (' + $('Work Out Outcome').item.json.leadsText + ') but the HubSpot update failed. Do NOT retry. Update the contact by hand: lead ID, status synced, clear the form, n8n_trigger = false.' }}"
-      },
-      "id": "28efabf6-9a23-563f-8456-ff374111ed29",
-      "name": "Stop: Leads Created But HubSpot Update Failed",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
-      "position": [
-        5200,
-        1000
-      ]
-    },
-    {
-      "parameters": {
-        "method": "PATCH",
-        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + $json.contactId }}",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "hubspotAppToken",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ ({ properties: { tripleseat_sync_status: $json.outcome, ...($json.firstLeadId ? { tripleseat_lead_id: $json.firstLeadId, tripleseat_sync_date: $now.toISO() } : {}) } }) }}",
-        "options": {}
-      },
-      "id": "2fcefd13-5fdd-56fd-b06d-803e59ee1ee0",
-      "name": "Update HubSpot: Needs Review",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        4980,
-        1160
-      ],
-      "credentials": {
-        "hubspotAppToken": {
-          "name": "Showtime HubSpot App Token"
-        }
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
       "onError": "continueRegularOutput",
       "notesInFlow": true,
-      "notes": "Failure path: records the status only. Form data and n8n_trigger are NOT cleared."
+      "notes": "One call for all contacts. Same values on every try, so retry is safe."
     },
     {
       "parameters": {
-        "errorType": "errorMessage",
-        "errorMessage": "={{ 'Contact ' + $('Work Out Outcome').item.json.contactId + ': ' + $('Work Out Outcome').item.json.outcome.toUpperCase() + '. Leads created: ' + $('Work Out Outcome').item.json.leadsText + '. Failed: ' + $('Work Out Outcome').item.json.failuresText + '. Form data and n8n_trigger were left in place. Check Tripleseat, clear tripleseat_sync_status, then set n8n_trigger to false and back to true to retry.' }}"
+        "jsCode": "// Node: Finish (Code, run once for all items)\n// Success: returns a short summary. Any problem: throws, so the error workflow emails Showtime.\n// The message names the venue that failed and the leads that already exist, so the team can\n// create the missing lead by hand without duplicating the others.\nconst { report } = $('Summarise Results').first().json;\nconst r = $json || {};\nconst updateFailed = !!r.error || (Array.isArray(r.errors) && r.errors.length > 0);\nconst problems = [];\n\nfor (const g of report) {\n  const created = g.created.map(c => `${c.venue} (lead ${c.leadId})`).join(', ') || 'none';\n  if (updateFailed) {\n    problems.push(`${g.who}: leads created: ${created}. The HubSpot update FAILED, so the contact was not updated. Do NOT re-trigger: update the contact by hand (lead ID, status, clear the form, n8n_trigger = false).`);\n  } else if (g.outcome !== 'synced') {\n    const failed = g.failed.map(f => `${f.venue}: ${f.error}`).join('\\n    ');\n    const fix = g.outcome === 'partial'\n      ? 'Create the failed venue(s) by hand in Tripleseat. Then clear tripleseat_sync_status and set n8n_trigger to false on the contact. Do NOT re-trigger: that would duplicate the leads above.'\n      : 'No lead was created. Fix the cause, then on the contact set n8n_trigger to false, save, then true.';\n    problems.push(`${g.who}: ${g.outcome.toUpperCase()}.\\n  Created (do NOT recreate): ${created}\\n  FAILED:\\n    ${failed}\\n  ${fix}`);\n  }\n}\nif (problems.length) throw new Error(problems.join('\\n\\n'));\nreturn report.map(g => ({ json: { contactId: g.contactId, outcome: g.outcome, created: g.created } }));\n"
       },
-      "id": "c8db7625-3977-5706-a2ca-97125037a2f2",
-      "name": "Stop: Some Or All Leads Failed",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "id": "9e1e06fe-b2f5-5960-8f0c-af8d16d6d433",
+      "name": "Finish",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        5200,
-        1160
-      ]
+        1680,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Fails the run (error email) if any lead failed or the HubSpot update failed. Names the venue."
     }
   ],
   "connections": {
     "HubSpot Webhook": {
-      "main": [
-        [
-          {
-            "node": "Read Raw Body",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Read Raw Body": {
       "main": [
         [
           {
@@ -1200,244 +417,52 @@
       "main": [
         [
           {
-            "node": "Sign Request",
+            "node": "Verify Signature And Read Events",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sign Request": {
+    "Verify Signature And Read Events": {
       "main": [
         [
           {
-            "node": "Signature Valid?",
+            "node": "Get Contacts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Signature Valid?": {
+    "Get Contacts": {
       "main": [
         [
           {
-            "node": "Split Events",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Reject: Bad Signature",
+            "node": "Build Leads",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Split Events": {
+    "Build Leads": {
       "main": [
         [
           {
-            "node": "Only n8n_trigger Set To True",
+            "node": "Validate Only?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Only n8n_trigger Set To True": {
-      "main": [
-        [
-          {
-            "node": "One Item Per Contact",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "One Item Per Contact": {
-      "main": [
-        [
-          {
-            "node": "Next Contact",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Next Contact": {
+    "Validate Only?": {
       "main": [
         [],
         [
           {
-            "node": "Get HubSpot Contact",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get HubSpot Contact": {
-      "main": [
-        [
-          {
-            "node": "Still Triggered?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Still Triggered?": {
-      "main": [
-        [
-          {
-            "node": "Required Fields Present?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Next Contact",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Required Fields Present?": {
-      "main": [
-        [
-          {
-            "node": "Not Half-Synced?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Stop: Missing Required Field",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Not Half-Synced?": {
-      "main": [
-        [
-          {
-            "node": "List Venues",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Stop: Earlier Run Half-Synced",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "List Venues": {
-      "main": [
-        [
-          {
-            "node": "Split Venues",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Split Venues": {
-      "main": [
-        [
-          {
-            "node": "Lead Fields",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Lead Fields": {
-      "main": [
-        [
-          {
-            "node": "Lookups Mapped?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Lookups Mapped?": {
-      "main": [
-        [
-          {
-            "node": "Validate Only Mode?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Stop: Value Not In Lookup Table",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Validate Only Mode?": {
-      "main": [
-        [
-          {
-            "node": "Validate Only: Review Leads",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Settings Filled In?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Validate Only: Review Leads": {
-      "main": [
-        [
-          {
-            "node": "Next Contact",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Settings Filled In?": {
-      "main": [
-        [
-          {
             "node": "Create Tripleseat Lead",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Stop: Settings Still Has TODO",
             "type": "main",
             "index": 0
           }
@@ -1448,87 +473,29 @@
       "main": [
         [
           {
-            "node": "Read Lead Result",
+            "node": "Summarise Results",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read Lead Result": {
+    "Summarise Results": {
       "main": [
         [
           {
-            "node": "Combine Venue Results",
+            "node": "Update HubSpot Contacts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Combine Venue Results": {
+    "Update HubSpot Contacts": {
       "main": [
         [
           {
-            "node": "Work Out Outcome",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Work Out Outcome": {
-      "main": [
-        [
-          {
-            "node": "All Leads Created?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "All Leads Created?": {
-      "main": [
-        [
-          {
-            "node": "Update HubSpot: Synced",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Update HubSpot: Needs Review",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update HubSpot: Synced": {
-      "main": [
-        [
-          {
-            "node": "Next Contact",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Stop: Leads Created But HubSpot Update Failed",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update HubSpot: Needs Review": {
-      "main": [
-        [
-          {
-            "node": "Stop: Some Or All Leads Failed",
+            "node": "Finish",
             "type": "main",
             "index": 0
           }
