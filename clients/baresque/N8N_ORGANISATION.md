@@ -20,7 +20,7 @@ One folder per business function, with triggers and their sub-workflows together
 - **Area** (one): `sync`, `email`, `company-contact`, `auth`, `hs-to-jim2`, `migration`
 - New workflows also get `v2`.
 
-Counts (existing 39): ARCHIVE 8, DELETE 9, KEEP 10, REPLACED-BY-V2 9, REVIEW 3 ; plus 9 new v2 KEEP.
+Counts (existing 39): ARCHIVE 8, DELETE 9, KEEP 10, REPLACED-BY-V2 9, REVIEW 3 ; plus 10 new v2 KEEP.
 
 ## Per workflow
 | Folder | n8n workflow name | Status | Role | Area | Why |
@@ -37,6 +37,7 @@ Counts (existing 39): ARCHIVE 8, DELETE 9, KEEP 10, REPLACED-BY-V2 9, REVIEW 3 ;
 | 02 Email logging | BAR001:Baresque \| TRIGGER \| New HubSpot shared Inbox message | `KEEP` | `trigger` | `email` | Live and healthy (506 events, 0 errors). Repair candidate: duplicate and wrong-deal logging. |
 | 02 Email logging | SUB \| Add Inbox attachment to HS Deal | `KEEP` | `sub` | `email` | Used by the shared inbox flow (PDF quote attachments). |
 | 02 Email logging | WEBHOOK \| Get latest email from Contact and log to Deal | `KEEP` | `trigger` | `email` | Live and healthy (about 1,670 events, 0 errors). Repair candidate. |
+| 02 Email logging | BAR001:Baresque \| SUB \| Quote Email to Deal and Contacts (v2) | `KEEP` | `sub` | `email` | New v2 (not yet imported) |
 | 03 Company and contact helpers | BAR001:Baresque \| SUB \| Create HubSpot Company | `KEEP` | `sub` | `company-contact` | Called by the v2 quote worker. Tidy in batch 1b. |
 | 03 Company and contact helpers | BAR001:Baresque \| SUB \| Create HubSpot Contact | `KEEP` | `sub` | `company-contact` | Called by Create HubSpot Company. Uses a shared counter table. Tidy in batch 1b. |
 | 03 Company and contact helpers | BAR001:Baresque \| SUB \| Get Jim2 Card (Company) details | `KEEP` | `sub` | `company-contact` | Called by Create HubSpot Company. Still uses the old read token workflow. |
