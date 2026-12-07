@@ -1,5 +1,3 @@
-// BAR001:Baresque | SUB | Convert HS Quote to HS Job Deal (v2) | node: Build Job Deal Name
-// Source of truth is the workflow JSON; keep this copy in step.
 // 1. Access the current item's data correctly
 const inputData = $input.first().json;
 

@@ -1,0 +1,790 @@
+{
+  "name": "BAR001:Baresque | SUB | Create HubSpot Contact",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Jim2 Contact Card ID"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "5495d1ff-951a-4777-8588-b6c039f92e01",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Jim2 contact ids look like 25028-1: card number, then the contact number.\nconst id = String($('Start').first().json['Jim2 Contact Card ID'] ?? '').trim();\nconst parts = id.split('-');\nconst contactNumber = parts.pop();\nconst companyCardId = parts.join('-');\nif (!/^\\d+$/.test(contactNumber) || !/^\\d+$/.test(companyCardId)) throw new Error('Jim2 Contact Card ID must look like 25028-1, got: ' + id);\nreturn [{ json: { jim2ContactId: id, companyCardId: Number(companyCardId), contactNumber: Number(contactNumber) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ],
+      "id": "9ef89bee-a782-413c-b89e-da46182d0c26",
+      "name": "Split Card and Contact Number"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "kh6R5VUfI9knOq8g",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Card (Contact) details"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jim2 Company ID": "={{ $json.companyCardId }}",
+            "contact number": "={{ $json.contactNumber }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "jim2 Company ID",
+              "displayName": "jim2 Company ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "contact number",
+              "displayName": "contact number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        200
+      ],
+      "id": "69405d0e-cc51-4c91-9a1c-e332b16cf880",
+      "name": "Get Jim2 Card (Contact)",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eb4c3965-049d-45c9-9538-664c1ad09192",
+              "name": "returnVal",
+              "value": "No Contact found in Jim2",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        440
+      ],
+      "id": "e9b59495-dd6c-4fc0-abd1-fb4b72d79a1f",
+      "name": "Result: contact not found in Jim2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read the Jim2 contact and build the HubSpot properties (only non-blank values).\nconst ids = $('Split Card and Contact Number').first().json;\nconst raw = $input.first().json.data;\nconst rec = (typeof raw === 'string' ? JSON.parse(raw) : raw).data ?? {};\nconst a = rec.attributes ?? {};\nconst details = Array.isArray(a.details) ? a.details : [];\nconst pick = (test) => { const d = details.find(x => test(String(x.type ?? '').toLowerCase())); return d ? String(d.value ?? '').trim() : ''; };\nconst email = pick(t => t.includes('email')).toLowerCase();\nconst phone = pick(t => t.includes('phone') && !t.includes('mobile'));\nconst mobile = pick(t => t.includes('mobile'));\nconst contactProps = {};\nif (email) contactProps.email = email;\nif (a.firstName) contactProps.firstname = a.firstName;\nif (a.lastName) contactProps.lastname = a.lastName;\nif (phone) contactProps.phone = phone;\nif (mobile) contactProps.mobilephone = mobile;\nconst jim2Props = { jim2_id: ids.jim2ContactId, jim2_company_card_id: String(ids.companyCardId), jim2_contno: String(ids.contactNumber) };\nreturn [{ json: { email, contactProps, jim2Props } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        200
+      ],
+      "id": "d70ec8e1-f85f-42ae-ba33-69751dffaff9",
+      "name": "Parse Contact"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'jim2_id', operator: 'EQ', value: String($('Split Card and Contact Number').first().json.jim2ContactId) }] }], properties: ['jim2_id'], limit: 1 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        960,
+        200
+      ],
+      "id": "4a930e9c-5c84-403a-a74c-b8c0ee8e9826",
+      "name": "Find HubSpot Contact by Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "42d06eec-1e11-49da-9652-96811c5fe681",
+              "leftValue": "={{ String(($('Find HubSpot Contact by Jim2 ID').first().json.total ?? 0) > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        200
+      ],
+      "id": "3da6fc0d-5d44-4369-adbd-43748a5f91e6",
+      "name": "Contact found by Jim2 ID?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9744bb7b-1f6c-4db4-ae62-cb8417183157",
+              "name": "contactId",
+              "value": "={{ String($('Find HubSpot Contact by Jim2 ID').first().json.results[0].id) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        80
+      ],
+      "id": "ca643f97-79dc-4e36-b565-d411cfdcb609",
+      "name": "Contact ID (by Jim2 ID)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c9bf588b-549f-4162-8191-0fef0416bc94",
+              "leftValue": "={{ String(!!$('Parse Contact').first().json.email) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        320
+      ],
+      "id": "1297bf43-7513-4d0c-95d6-1f8be7ec69ab",
+      "name": "Contact has an email?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5372774e-2272-45a4-91a5-7815ae643518",
+              "name": "returnVal",
+              "value": "No Contact Email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        560
+      ],
+      "id": "df10128b-bfab-45ac-9267-07576fc9125b",
+      "name": "Result: no email on the Jim2 contact"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: String($('Parse Contact').first().json.email) }] }], properties: ['email','jim2_id'], limit: 1 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1680,
+        320
+      ],
+      "id": "bdc0f276-87ed-491d-a824-d5bd91064b9f",
+      "name": "Find HubSpot Contact by Email",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bf60adf1-10d5-44ef-8c2e-4a2ec75f773a",
+              "leftValue": "={{ String(($('Find HubSpot Contact by Email').first().json.total ?? 0) > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        320
+      ],
+      "id": "75bb834c-7b28-4c97-8eb7-22280c3c40ba",
+      "name": "Contact found by email?"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/{{ $('Find HubSpot Contact by Email').first().json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ properties: $('Parse Contact').first().json.jim2Props }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2160,
+        240
+      ],
+      "id": "39419615-4763-44ea-976c-cb5910b75036",
+      "name": "Set Jim2 Properties on Contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ properties: Object.assign({}, $('Parse Contact').first().json.contactProps, $('Parse Contact').first().json.jim2Props) }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2160,
+        420
+      ],
+      "id": "01cfbb1c-5e46-49c1-aed4-d122e888361d",
+      "name": "Create Contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af90f145-b6b7-4c28-8c16-1165d672b039",
+              "name": "contactId",
+              "value": "={{ String($json.contactId ?? $json.id) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2400,
+        200
+      ],
+      "id": "6fd8f1c8-a0d2-4b66-a6e4-a6e8ea0435cf",
+      "name": "Contact Resolved"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'jim2_id', operator: 'EQ', value: String($('Split Card and Contact Number').first().json.companyCardId) }] }], properties: ['jim2_id'], limit: 1 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2640,
+        200
+      ],
+      "id": "c151ef46-1ff0-466a-82ea-818441a419df",
+      "name": "Find HubSpot Company for Contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b3ca58f9-e19c-4e79-a333-b6687bc9a229",
+              "leftValue": "={{ String(($('Find HubSpot Company for Contact').first().json.total ?? 0) > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2880,
+        200
+      ],
+      "id": "6dc5914f-d84c-4e43-9a66-c5d1432d5927",
+      "name": "Company found for the contact?"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/contacts/{{ $('Contact Resolved').first().json.contactId }}/associations/default/companies/{{ $('Find HubSpot Company for Contact').first().json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3120,
+        120
+      ],
+      "id": "58b1a04d-f817-4ad9-a0c7-531e0ed42700",
+      "name": "Associate Contact with Company",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb94ed67-c6c7-4de0-a1f2-ad843475eecc",
+              "name": "HS Contact ID",
+              "value": "={{ $('Contact Resolved').first().json.contactId }}",
+              "type": "string"
+            },
+            {
+              "id": "711e1bfb-c132-44af-83ff-d7d4dbb43822",
+              "name": "returnVal",
+              "value": "OK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3360,
+        120
+      ],
+      "id": "17ab54e7-37a8-4d9d-9379-12fe4a0697d7",
+      "name": "Result: contact linked"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "91eb7d57-ee4e-4e7a-9b69-cc6d15960257",
+              "name": "HS Contact ID",
+              "value": "={{ $('Contact Resolved').first().json.contactId }}",
+              "type": "string"
+            },
+            {
+              "id": "b3f6924b-5394-454c-8b89-4aae4913927f",
+              "name": "returnVal",
+              "value": "Contact saved, HubSpot company not found",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        320
+      ],
+      "id": "0584847c-05ed-43bb-b6dc-938c690cb864",
+      "name": "Result: contact saved, company not found"
+    },
+    {
+      "parameters": {
+        "content": "## Find or create the HubSpot contact for one Jim2 contact\nInput `Jim2 Contact Card ID` like `25028-1` (card number, contact number). Reads the contact from Jim2, finds the HubSpot contact by Jim2 ID, else by email (the first match), else creates it, writes the Jim2 ids on it and links it to the company.\n**No shared counter table and no probing loop any more**: the contact number comes straight from the id.\nReturns `HS Contact ID` and `returnVal`.",
+        "height": 200,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "id": "9e138496-6d79-4f4a-9484-04a4e4055723",
+      "name": "Note 1: Find or create the HubSpot contact for"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Split Card and Contact Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Card and Contact Number": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Card (Contact)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Card (Contact)": {
+      "main": [
+        [
+          {
+            "node": "Parse Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: contact not found in Jim2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Contact": {
+      "main": [
+        [
+          {
+            "node": "Find HubSpot Contact by Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find HubSpot Contact by Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "Contact found by Jim2 ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact found by Jim2 ID?": {
+      "main": [
+        [
+          {
+            "node": "Contact ID (by Jim2 ID)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contact has an email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact has an email?": {
+      "main": [
+        [
+          {
+            "node": "Find HubSpot Contact by Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: no email on the Jim2 contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find HubSpot Contact by Email": {
+      "main": [
+        [
+          {
+            "node": "Contact found by email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact found by email?": {
+      "main": [
+        [
+          {
+            "node": "Set Jim2 Properties on Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID (by Jim2 ID)": {
+      "main": [
+        [
+          {
+            "node": "Contact Resolved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Jim2 Properties on Contact": {
+      "main": [
+        [
+          {
+            "node": "Contact Resolved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Contact": {
+      "main": [
+        [
+          {
+            "node": "Contact Resolved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Resolved": {
+      "main": [
+        [
+          {
+            "node": "Find HubSpot Company for Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find HubSpot Company for Contact": {
+      "main": [
+        [
+          {
+            "node": "Company found for the contact?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company found for the contact?": {
+      "main": [
+        [
+          {
+            "node": "Associate Contact with Company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: contact saved, company not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Associate Contact with Company": {
+      "main": [
+        [
+          {
+            "node": "Result: contact linked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

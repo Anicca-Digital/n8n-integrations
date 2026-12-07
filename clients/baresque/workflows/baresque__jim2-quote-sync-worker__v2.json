@@ -1143,8 +1143,8 @@
             {
               "id": "3f4a0e63-6122-4b68-9c3f-4451403c4ec5",
               "name": "hs_contact_id",
-              "value": "={{ $json.vid }}",
-              "type": "number"
+              "value": "={{ $json.matched_hs_contact_id }}",
+              "type": "string"
             }
           ]
         },

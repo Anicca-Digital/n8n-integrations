@@ -1,5 +1,3 @@
-// BAR001:Baresque | SUB | Get Quote Owner from Quote Comments (v2) | node: Parse Comments
-// Source of truth is the workflow JSON; keep this copy in step.
 var return_json = [];
 
 for (const item of $input.all()) {

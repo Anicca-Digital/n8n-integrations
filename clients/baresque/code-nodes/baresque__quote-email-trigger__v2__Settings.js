@@ -1,5 +1,3 @@
-// BAR001:Baresque | TRIGGER | Quote Email from HubSpot Inbox (v2) | node: Settings
-// Source of truth is the workflow JSON; keep this copy in step.
 // Values for this trigger. The incoming HubSpot body is passed along with them.
 const incoming = $input.first()?.json ?? {};
 return [{ json: {

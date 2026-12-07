@@ -1,5 +1,3 @@
-// BAR001:Baresque | TRIGGER | Sync Jim2 Quotes to HubSpot (v2) | node: Decide Changes
-// Source of truth is the workflow JSON; keep this copy in step.
 // Decide what to write to the HubSpot deal for this Jim2 quote. Writes nothing itself.
 const q = $('Loop Over Quotes').item.json;
 const s = $('Settings').first().json;

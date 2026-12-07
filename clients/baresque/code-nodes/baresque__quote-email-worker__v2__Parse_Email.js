@@ -1,5 +1,3 @@
-// BAR001:Baresque | SUB | Quote Email to Deal and Contacts (v2) | node: Parse Email
-// Source of truth is the workflow JSON; keep this copy in step.
 // Latest email in the thread, its quote or job number, and the contact addresses (To only, external only).
 const s = $('Settings').first().json;
 const msgs = ($input.first().json.results || []).filter(m => m.type === 'MESSAGE');

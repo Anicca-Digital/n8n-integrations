@@ -1,0 +1,968 @@
+{
+  "name": "SUB | Find HubSpot Company",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Jim2 Company ID"
+            },
+            {
+              "name": "Jim2 Company Name"
+            },
+            {
+              "name": "Jim2 ABN"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "12d19a58-66f6-4bfc-b437-07aad11311d7",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'jim2_id', operator: 'EQ', value: String($('Start').first().json['Jim2 Company ID']) }] }], properties: ['name','jim2_id'], limit: 5 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        240,
+        200
+      ],
+      "id": "23288fff-bb91-47f4-a72b-45929a087dc1",
+      "name": "Search by Jim2 ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0df03f3b-cf67-4bdb-a57c-f4dc1ea4d6bd",
+              "leftValue": "={{ String(($('Search by Jim2 ID').first().json.total ?? 0) > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        200
+      ],
+      "id": "021e9c5f-0f1d-4221-ac4e-0ac6cd324675",
+      "name": "Found by Jim2 ID?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "93c539c0-eeb9-46df-af22-71310e75cbbf",
+              "name": "CompanyFound",
+              "value": "true",
+              "type": "boolean"
+            },
+            {
+              "id": "6c7fa496-034b-435d-8bd2-736428319e5a",
+              "name": "HSCompanyID",
+              "value": "={{ String($('Search by Jim2 ID').first().json.results[0].id) }}",
+              "type": "string"
+            },
+            {
+              "id": "2a52035b-b098-41f1-9ffe-204e0f7e95fe",
+              "name": "MatchedBy",
+              "value": "jim2_id",
+              "type": "string"
+            },
+            {
+              "id": "2df59b74-e300-4aab-8a50-9b1d97d5ef9e",
+              "name": "MatchCount",
+              "value": "={{ $('Search by Jim2 ID').first().json.total }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        80
+      ],
+      "id": "0e0db20e-881d-4758-b52f-497bb13657f6",
+      "name": "Company Found (Jim2 ID)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "92fa690d-ec9b-4915-81c3-a20399259fcb",
+              "leftValue": "={{ String(!!String($('Start').first().json['Jim2 ABN'] ?? '').trim()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        320
+      ],
+      "id": "33241c74-8644-4e00-a285-2723b404d344",
+      "name": "ABN given?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'abn', operator: 'EQ', value: String($('Start').first().json['Jim2 ABN']) }] }], properties: ['name','jim2_id'], limit: 5 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        960,
+        240
+      ],
+      "id": "b3e6b7d3-d0cc-448f-8f12-aca248315efc",
+      "name": "Search by ABN",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "73087bf9-3fca-4fbd-8954-8b1498b931db",
+              "leftValue": "={{ String(($('Search by ABN').first().json.total ?? 0) > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        240
+      ],
+      "id": "1266f063-a57c-433e-aac2-d3fe8fe018f6",
+      "name": "Found by ABN?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2d36eef0-177a-47f6-a567-cc37e06d5eca",
+              "name": "CompanyFound",
+              "value": "true",
+              "type": "boolean"
+            },
+            {
+              "id": "8904e9e1-3ce9-4d0a-a897-8a30a1847d9e",
+              "name": "HSCompanyID",
+              "value": "={{ String($('Search by ABN').first().json.results[0].id) }}",
+              "type": "string"
+            },
+            {
+              "id": "221f1716-e86f-44c8-a6b2-d5a339796df5",
+              "name": "MatchedBy",
+              "value": "abn",
+              "type": "string"
+            },
+            {
+              "id": "4dcfce54-22ed-4401-9a9a-d3db825ed7d0",
+              "name": "MatchCount",
+              "value": "={{ $('Search by ABN').first().json.total }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        160
+      ],
+      "id": "270ab242-f7b4-4f79-9697-04a406609f9d",
+      "name": "Company Found (ABN)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4b7bacc1-cf11-43bf-a764-4b10898fe631",
+              "leftValue": "={{ String(!!String($('Start').first().json['Jim2 Company Name'] ?? '').trim()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        400
+      ],
+      "id": "7d8480ed-1e16-4acb-8d21-9a0e7122a592",
+      "name": "Company name given?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'legal_company_name', operator: 'EQ', value: String($('Start').first().json['Jim2 Company Name']) }] }], properties: ['name','jim2_id'], limit: 5 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1680,
+        400
+      ],
+      "id": "9b98244d-0526-4c5e-9399-bac6c96ef251",
+      "name": "Search by Legal Company Name",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5c3d8cdc-2072-4e1e-a5e1-cfdf1fbec728",
+              "leftValue": "={{ String(($('Search by Legal Company Name').first().json.total ?? 0) > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        400
+      ],
+      "id": "a32540b5-e63e-4207-8296-388bc5161326",
+      "name": "Found by legal name?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5a88bf99-3f3d-42d3-8ed7-51012f23f585",
+              "name": "CompanyFound",
+              "value": "true",
+              "type": "boolean"
+            },
+            {
+              "id": "e4dd79e2-9d69-4a18-b304-08e5394e5a4d",
+              "name": "HSCompanyID",
+              "value": "={{ String($('Search by Legal Company Name').first().json.results[0].id) }}",
+              "type": "string"
+            },
+            {
+              "id": "dc861b77-8866-47fc-a93f-f52a192bc9c0",
+              "name": "MatchedBy",
+              "value": "legal_company_name",
+              "type": "string"
+            },
+            {
+              "id": "473040fb-b55e-4ba8-8b25-f5f7f30f18df",
+              "name": "MatchCount",
+              "value": "={{ $('Search by Legal Company Name').first().json.total }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2160,
+        320
+      ],
+      "id": "a06e9f17-ff5d-4b99-b4df-5dd0aaa99db0",
+      "name": "Company Found (legal name)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'name', operator: 'EQ', value: String($('Start').first().json['Jim2 Company Name']) }] }], properties: ['name','jim2_id'], limit: 5 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2160,
+        520
+      ],
+      "id": "e7c7d836-df7c-4531-88bd-15c6d6a6acb2",
+      "name": "Search by Company Name",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4543cb41-03a8-4381-96c8-4359f153d34c",
+              "leftValue": "={{ String(($('Search by Company Name').first().json.total ?? 0) > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2400,
+        520
+      ],
+      "id": "7439654c-6d5a-4f53-94f3-739d9bc24553",
+      "name": "Found by name?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e8135271-0129-419c-be83-c5190fe38842",
+              "name": "CompanyFound",
+              "value": "true",
+              "type": "boolean"
+            },
+            {
+              "id": "0ae65422-1445-41e7-8a10-718b67a92e1b",
+              "name": "HSCompanyID",
+              "value": "={{ String($('Search by Company Name').first().json.results[0].id) }}",
+              "type": "string"
+            },
+            {
+              "id": "e41a7d27-2a08-4e83-b40d-3a87436b6230",
+              "name": "MatchedBy",
+              "value": "name",
+              "type": "string"
+            },
+            {
+              "id": "c7ebcf27-2f01-4fbb-9da7-4df13b6c0f22",
+              "name": "MatchCount",
+              "value": "={{ $('Search by Company Name').first().json.total }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        440
+      ],
+      "id": "71cfab3f-2ed4-442e-8a21-29ce3bfaf16f",
+      "name": "Company Found (name)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c3ac5120-e11a-4e20-90ab-17a3bb47cb50",
+              "name": "CompanyFound",
+              "value": "false",
+              "type": "boolean"
+            },
+            {
+              "id": "97b3d0cb-ac24-4900-af4f-f063fde4cd84",
+              "name": "HSCompanyID",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "c3c61d7d-f95e-4e2f-b88c-555495fc4204",
+              "name": "MatchedBy",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "c3de59b8-4906-427d-9438-b5be983c4b8f",
+              "name": "MatchCount",
+              "value": "0",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        640
+      ],
+      "id": "303b1eb0-52ba-4a78-902c-b98ba2863ea9",
+      "name": "Result: company not found"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9dea01a7-7a9e-4c83-b2fb-e05c127ad1fb",
+              "leftValue": "={{ String($json.MatchCount > 1 && $json.MatchedBy !== 'jim2_id') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2880,
+        240
+      ],
+      "id": "c68e2639-6935-46fc-b8c0-b133e9344b71",
+      "name": "Weak match is ambiguous?"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Company",
+            "errorStatus": "new",
+            "recordID": "={{ String($('Start').first().json['Jim2 Company ID']) }}",
+            "errorNotes": "={{ $json.MatchCount }} HubSpot companies matched on {{ $json.MatchedBy }}; the first was used. Jim2 company: {{ $('Start').first().json['Jim2 Company Name'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3120,
+        160
+      ],
+      "id": "a8583f73-db87-43fc-a81b-1587afe184ca",
+      "name": "Log: ambiguous company match"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "11d003e3-36de-4fd9-8ffe-e1edfcc587ba",
+              "name": "CompanyFound",
+              "value": "true",
+              "type": "boolean"
+            },
+            {
+              "id": "26616181-9c28-41b7-9280-e990a1f673dd",
+              "name": "HSCompanyID",
+              "value": "={{ $('Weak match is ambiguous?').first().json.HSCompanyID }}",
+              "type": "string"
+            },
+            {
+              "id": "79cb9683-472b-4ea7-89ea-c908a1c2876f",
+              "name": "MatchedBy",
+              "value": "={{ $('Weak match is ambiguous?').first().json.MatchedBy }}",
+              "type": "string"
+            },
+            {
+              "id": "4ec89b0f-8a92-463d-bd08-b3001dcaa91c",
+              "name": "MatchCount",
+              "value": "={{ $('Weak match is ambiguous?').first().json.MatchCount }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3360,
+        240
+      ],
+      "id": "6666e2c9-0d91-41a7-b582-2718331f4c57",
+      "name": "Result: company found"
+    },
+    {
+      "parameters": {
+        "content": "## Find a HubSpot company for a Jim2 company\nInputs `Jim2 Company ID`, `Jim2 Company Name`, `Jim2 ABN`. Tries, in order: Jim2 ID, ABN, legal company name, company name. Stops at the first match and uses the **first** result. A match on ABN, legal name or name with more than one result is logged to `ERROR TRACKING`.\nReturns `CompanyFound`, `HSCompanyID`, `MatchedBy`, `MatchCount`.",
+        "height": 200,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "id": "c7a9fb91-36d7-4194-ae6c-774cbab5f12b",
+      "name": "Note 1: Find a HubSpot company for a Jim2 comp"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Search by Jim2 ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search by Jim2 ID": {
+      "main": [
+        [
+          {
+            "node": "Found by Jim2 ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found by Jim2 ID?": {
+      "main": [
+        [
+          {
+            "node": "Company Found (Jim2 ID)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ABN given?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ABN given?": {
+      "main": [
+        [
+          {
+            "node": "Search by ABN",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Company name given?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search by ABN": {
+      "main": [
+        [
+          {
+            "node": "Found by ABN?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found by ABN?": {
+      "main": [
+        [
+          {
+            "node": "Company Found (ABN)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Company name given?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company name given?": {
+      "main": [
+        [
+          {
+            "node": "Search by Legal Company Name",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: company not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search by Legal Company Name": {
+      "main": [
+        [
+          {
+            "node": "Found by legal name?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found by legal name?": {
+      "main": [
+        [
+          {
+            "node": "Company Found (legal name)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search by Company Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search by Company Name": {
+      "main": [
+        [
+          {
+            "node": "Found by name?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found by name?": {
+      "main": [
+        [
+          {
+            "node": "Company Found (name)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: company not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Found (Jim2 ID)": {
+      "main": [
+        [
+          {
+            "node": "Weak match is ambiguous?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Found (ABN)": {
+      "main": [
+        [
+          {
+            "node": "Weak match is ambiguous?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Found (legal name)": {
+      "main": [
+        [
+          {
+            "node": "Weak match is ambiguous?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Found (name)": {
+      "main": [
+        [
+          {
+            "node": "Weak match is ambiguous?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weak match is ambiguous?": {
+      "main": [
+        [
+          {
+            "node": "Log: ambiguous company match",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: company found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: ambiguous company match": {
+      "main": [
+        [
+          {
+            "node": "Result: company found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

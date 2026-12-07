@@ -1,5 +1,3 @@
-// BAR001:Baresque | TRIGGER | Quote Email from HubSpot Inbox (v2) | node: Get Thread IDs
-// Source of truth is the workflow JSON; keep this copy in step.
 // HubSpot sends an array of events (sometimes an object). Keep only new-message events for our portal,
 // pull out the thread id and drop duplicates, so each thread is processed once per call.
 const s = $input.first().json;

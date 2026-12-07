@@ -1,0 +1,128 @@
+{
+  "name": "BAR001:Baresque | SUB | Get Jim2 Card (Company) details",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "jim2Id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "1a26e238-b196-4b58-84c4-c3c0f333d487",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ex3vrRHLcps7hjkm",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        200
+      ],
+      "id": "786dc723-ae9c-4c49-9c5a-eaf33f1d2941",
+      "name": "Get Jim2 Read Token"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/cardfiles/{{ $('Start').item.json.jim2Id }}/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Jim2 Read Token').first().json.access_token }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        480,
+        200
+      ],
+      "id": "1ade0558-ce84-4202-8cbf-2e0d51198707",
+      "name": "Get Jim2 Card",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "content": "## Get one Jim2 card (company or person)\nInput `jim2Id` (card number). Returns the card as text in `data`; the caller parses it. Read only. Used by the quote worker (account manager lookup), Create HubSpot Company and others.",
+        "height": 200,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "id": "81237ae8-bd75-427f-a49e-d19b91ac9520",
+      "name": "Note 1: Get one Jim2 card (company or person)"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Read Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Read Token": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

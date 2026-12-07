@@ -1,5 +1,3 @@
-// BAR001:Baresque | SUB | Get Quote Owner from Quote Comments (v2) | node: Combine Comments and BD Name
-// Source of truth is the workflow JSON; keep this copy in step.
 // 1. Get all input items
 const items = $input.all();
 

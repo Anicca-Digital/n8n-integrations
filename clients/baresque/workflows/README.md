@@ -104,3 +104,17 @@ The main files in this folder use the live token workflow. `alt-oauth2-credentia
 4. Send one real test email to the quote inbox. Confirm one deal, the To contact linked, one email record, thread closed.
 5. Unpublish the old `BAR001:Baresque | TRIGGER | New HubSpot shared Inbox message`. Do not delete it yet.
 6. Treat the new URL like a password. If it leaks, change the path in the `Webhook` node and update the HubSpot Target URL.
+
+## Batch 1b: company and contact helpers, tidied in place (8 Dec)
+These six files keep the **live workflow names, IDs and inputs/outputs**. Paste each over the existing workflow: open the live one, Ctrl+A, Delete, paste, save. Do not create new workflows, so the callers keep working. Files: `jim2-card-company-details`, `jim2-card-contact-details`, `hs-find-company`, `hs-create-company`, `hs-create-contact`, `hs-associate-contacts-single-company`.
+
+| # | Change | Why |
+|---|---|---|
+| 33 | Creating a company no longer creates its contacts in bulk | Contacts are created only when a quote email names them |
+| 34 | Company match order: Jim2 ID, then ABN, then legal name, then name | Most reliable identifier first |
+| 35 | Several matches: the first is used. Ambiguous ABN/legal-name/name matches are logged | Agreed rule; weak matches stay visible |
+| 36 | Contact helper splits `25028-1`, no counter table or probing; finds by Jim2 ID, then email, then creates | Simpler and cheaper |
+| 37 | Associate-contacts helper now returns `matched_hs_contact_id` (the old one never returned it) | Quote worker's "Contact ID (matched on card)" now reads it |
+
+Also changed: `jim2-quote-sync-worker__v2` node "Contact ID (matched on card)" reads `matched_hs_contact_id`. Re-paste that worker too.
+Validator: each helper reports `trigger-zero-field-schema` on its Start node, accepted (defined fields, as the live ones).

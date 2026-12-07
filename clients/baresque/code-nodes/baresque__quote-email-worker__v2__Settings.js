@@ -1,5 +1,3 @@
-// BAR001:Baresque | SUB | Quote Email to Deal and Contacts (v2) | node: Settings
-// Source of truth is the workflow JSON; keep this copy in step.
 // All environment-specific values live here.
 return [{ json: {
   accountManagerInitials: '',             // blank = n8n does not set the account manager (the live flow hardcoded CHEV.JACK)
