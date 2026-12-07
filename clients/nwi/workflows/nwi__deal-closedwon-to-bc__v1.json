@@ -150,7 +150,7 @@
             {
               "id": "4974e1a8-da90-578d-83c3-09749261645d",
               "name": "hsLineItemProperties",
-              "value": "name,hs_sku,quantity,price",
+              "value": "name,hs_sku,quantity,price,hs_product_type",
               "type": "string"
             },
             {
@@ -164,6 +164,15 @@
               "name": "bcContactPage",
               "value": "Contact_Card",
               "type": "string"
+            },
+            {
+              "id": "efeaa9cb-c6fd-5a44-83fe-e658838bb8df",
+              "name": "lineTypeMap",
+              "value": {
+                "item": "Item",
+                "cost": "Charge"
+              },
+              "type": "object"
             }
           ]
         },
@@ -848,7 +857,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ ({\n  \"customerNumber\": $json.customerNumber,\n  \"orderDate\": ($('Get Deal').first().json.properties.order_date || \"\").slice(0, 10) || undefined,\n  \"postingDate\": ($('Get Deal').first().json.properties.posting_date || \"\").slice(0, 10) || undefined,\n  \"requestedDeliveryDate\": ($('Get Deal').first().json.properties.requested_delivery_date || \"\").slice(0, 10) || undefined,\n  \"salesOrderLines\": $('Get Line Items').first().json.results.map((li) => ({\n    \"lineType\": \"Item\",\n    \"lineObjectNumber\": String(li.properties.hs_sku).trim(),\n    \"quantity\": Number(li.properties.quantity),\n    \"unitPrice\": Number(li.properties.price)\n  }))\n}) }}",
+        "jsonBody": "={{ ({\n  \"customerNumber\": $json.customerNumber,\n  \"orderDate\": ($('Get Deal').first().json.properties.order_date || \"\").slice(0, 10) || undefined,\n  \"postingDate\": ($('Get Deal').first().json.properties.posting_date || \"\").slice(0, 10) || undefined,\n  \"requestedDeliveryDate\": ($('Get Deal').first().json.properties.requested_delivery_date || \"\").slice(0, 10) || undefined,\n  \"salesOrderLines\": $('Get Line Items').first().json.results.map((li) => ({\n    \"lineType\": $('Workflow Config').first().json.lineTypeMap[String(li.properties.hs_product_type || \"item\").trim().toLowerCase()] || \"Item\",\n    \"lineObjectNumber\": String(li.properties.hs_sku).trim(),\n    \"quantity\": Number(li.properties.quantity),\n    \"unitPrice\": Number(li.properties.price)\n  }))\n}) }}",
         "options": {}
       },
       "name": "Create BC Sales Order",
