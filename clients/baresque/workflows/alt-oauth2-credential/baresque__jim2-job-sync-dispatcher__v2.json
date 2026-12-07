@@ -50,23 +50,15 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs?filter[AccMngNo][-eq]={{ $('Settings').first().json.accountManagerId }}&filter[Current]=T",
-        "authentication": "none",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs?filter[AccMngNo][-eq]={{ $json.accountManagerId }}&filter[Current]=T",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
         "options": {
           "response": {
             "response": {
               "responseFormat": "text"
             }
           }
-        },
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $('Get Jim2 Read Token').first().json.access_token }}"
-            }
-          ]
         }
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -77,6 +69,11 @@
       ],
       "id": "ef251d15-b343-41db-b0a0-d65b9ed71a05",
       "name": "Get Jim2 Jobs",
+      "credentials": {
+        "oAuth2Api": {
+          "name": "BAR001:Baresque Jim2 (OAuth2 client credentials)"
+        }
+      },
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
@@ -514,45 +511,6 @@
       ],
       "id": "1472373b-387c-4d01-bae5-0e0f8decedd2",
       "name": "Note 2: Which jobs are synced"
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "Ex3vrRHLcps7hjkm",
-          "mode": "list",
-          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
-        },
-        "workflowInputs": {
-          "mappingMode": "defineBelow",
-          "value": {}
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.3,
-      "position": [
-        280,
-        80
-      ],
-      "id": "1bf3c71f-9426-42a0-88a1-df5d264cd5c2",
-      "name": "Get Jim2 Read Token"
-    },
-    {
-      "parameters": {
-        "content": "## Fallback: uses the existing live token workflow\nThis copy gets the Jim2 token from the live workflow `Get Jim2 Read Token` (pick it in `Get Jim2 Read Token`). Use it only if the Jim2 OAuth2 credential version is refused. The old token workflow still holds the old secret.",
-        "height": 170,
-        "width": 520,
-        "color": 3
-      },
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        220,
-        -180
-      ],
-      "id": "ad6cea0e-0810-458d-8a75-7064f4267e0a",
-      "name": "Note Fallback: uses the existing live token w"
     }
   ],
   "connections": {
@@ -582,7 +540,7 @@
       "main": [
         [
           {
-            "node": "Get Jim2 Read Token",
+            "node": "Get Jim2 Jobs",
             "type": "main",
             "index": 0
           }
@@ -708,17 +666,6 @@
         [
           {
             "node": "Loop Over Jobs",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Jim2 Read Token": {
-      "main": [
-        [
-          {
-            "node": "Get Jim2 Jobs",
             "type": "main",
             "index": 0
           }

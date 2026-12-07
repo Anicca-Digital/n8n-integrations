@@ -21,7 +21,7 @@ The email **trigger** (the HubSpot inbox webhook that calls the email worker) is
 All names end in `(v2)`, so they sit next to the live workflows without clashing.
 
 ## Manual steps after import
-1. **Jim2 credential.** Create one n8n credential (type *OAuth2 API*): grant type *Client Credentials*, access token URL `https://baresque.jim2.cloud:28443/Jim_bg/token`, scope `view`, authentication *Body*. Name it `BAR001:Baresque Jim2 (OAuth2 client credentials)` or pick yours on each Jim2 node (the 4 helper `Get Jim2 ...` nodes and the 2 dispatchers' `Get Jim2 Quotes` / `Get Jim2 Jobs`). Client id and secret come from Jim2 (rotate the old secret first: it was in plaintext in the old token workflows).
+1. **Jim2 token.** Helpers 1 to 4 and both dispatchers have a node `Get Jim2 Read Token` that calls the **existing live** workflow `Get Jim2 Read Token` (id kept, it should show already). This is the method the live sync uses and it is proven (tested 7 Dec). No new credential is needed. The old token workflow still holds the old secret, so do not change that secret yet. `alt-oauth2-credential/` has copies that use an n8n OAuth2 credential instead, for later (that version returned 403 on 7 Dec and has not been fixed).
 2. **HubSpot credential.** Nodes use `BAR001:Baresque Prod HubSpot (App Token)`. Open each HubSpot node and confirm no "not connected" warning remains.
 3. **Sub-workflow pickers.** Each Execute Workflow node that calls a v2 workflow shows `PICK_AFTER_IMPORT`. Pick the matching `(v2)` workflow:
    - Quote worker: `Get Jim2 Quote`, `Get Quote Comments and BD`.
@@ -75,5 +75,5 @@ Not done in this batch (still live and untouched): `Create HubSpot Company`, `Cr
 7. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
 8. Only then switch the live midnight triggers off and publish the v2 dispatchers.
 
-## If the Jim2 OAuth2 credential is refused (403 "Not Authorised")
-`fallback-live-token/` holds six copies of the files that call Jim2 (helpers 1 to 4 and the two dispatchers). They get the token from the **existing live** `Get Jim2 Read Token` workflow instead of the OAuth2 credential (the method the live sync uses today). Import those instead of the same-named files above and, in the `Get Jim2 Read Token` node, pick the live workflow. They still depend on the old token workflow, which holds the old secret, so treat them as a stop-gap.
+## Jim2 auth: main files and alternative
+The main files in this folder use the live token workflow. `alt-oauth2-credential/` holds the six Jim2-calling files in an OAuth2-credential version. It got a 403 from Jim2 on 7 Dec; the cause (scope, body or header, client) was not found. Do not import it unless you are working on that.

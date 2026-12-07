@@ -24,16 +24,8 @@
             }
           }
         },
-        "authentication": "none",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $('Get Jim2 Read Token').first().json.access_token }}"
-            }
-          ]
-        }
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
@@ -43,6 +35,11 @@
       ],
       "id": "1162d55b-830d-4be9-9e5f-6de41e1c204c",
       "name": "Get Jim2 Quote Comments",
+      "credentials": {
+        "oAuth2Api": {
+          "name": "BAR001:Baresque Jim2 (OAuth2 client credentials)"
+        }
+      },
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
@@ -88,45 +85,6 @@
       ],
       "id": "7ed7826e-ee15-407f-8888-cf5872a44dbe",
       "name": "Note 1: Quote comments to text and BD name"
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "Ex3vrRHLcps7hjkm",
-          "mode": "list",
-          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
-        },
-        "workflowInputs": {
-          "mappingMode": "defineBelow",
-          "value": {}
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.3,
-      "position": [
-        472,
-        160
-      ],
-      "id": "399b76b2-1999-4435-ada3-d5f6b9bd800c",
-      "name": "Get Jim2 Read Token"
-    },
-    {
-      "parameters": {
-        "content": "## Fallback: uses the existing live token workflow\nThis copy gets the Jim2 token from the live workflow `Get Jim2 Read Token` (pick it in `Get Jim2 Read Token`). Use it only if the Jim2 OAuth2 credential version is refused. The old token workflow still holds the old secret.",
-        "height": 170,
-        "width": 520,
-        "color": 3
-      },
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        412,
-        -100
-      ],
-      "id": "02804f07-c6d9-4ec5-a5ba-eb0321ead25a",
-      "name": "Note Fallback: uses the existing live token w"
     }
   ],
   "connections": {
@@ -134,7 +92,7 @@
       "main": [
         [
           {
-            "node": "Get Jim2 Read Token",
+            "node": "Get Jim2 Quote Comments",
             "type": "main",
             "index": 0
           }
@@ -166,17 +124,6 @@
     "Combine Comments and BD Name": {
       "main": [
         []
-      ]
-    },
-    "Get Jim2 Read Token": {
-      "main": [
-        [
-          {
-            "node": "Get Jim2 Quote Comments",
-            "type": "main",
-            "index": 0
-          }
-        ]
       ]
     }
   },

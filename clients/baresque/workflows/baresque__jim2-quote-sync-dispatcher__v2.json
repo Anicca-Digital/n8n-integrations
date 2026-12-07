@@ -50,15 +50,23 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes?filter[accountManager.id][-eq]={{ $json.accountManagerId }}&filter[lastModified][-gt]={{ $json.modifiedSince }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes?filter[accountManager.id][-eq]={{ $('Settings').first().json.accountManagerId }}&filter[lastModified][-gt]={{ $('Settings').first().json.modifiedSince }}",
+        "authentication": "none",
         "options": {
           "response": {
             "response": {
               "responseFormat": "text"
             }
           }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Jim2 Read Token').first().json.access_token }}"
+            }
+          ]
         }
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -69,11 +77,6 @@
       ],
       "id": "21e84193-bbc1-40f2-82ea-65e7930a916b",
       "name": "Get Jim2 Quotes",
-      "credentials": {
-        "oAuth2Api": {
-          "name": "BAR001:Baresque Jim2 (OAuth2 client credentials)"
-        }
-      },
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
@@ -746,6 +749,45 @@
       ],
       "id": "472e018c-2167-4c29-ad30-ce6fc91533ef",
       "name": "Note 2: Per quote (fan-out)"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ex3vrRHLcps7hjkm",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        280,
+        80
+      ],
+      "id": "3b48ea09-c968-4b5d-9007-35c8e136703a",
+      "name": "Get Jim2 Read Token"
+    },
+    {
+      "parameters": {
+        "content": "## Jim2 token\nThe `Get Jim2 Read Token` node calls the existing live workflow `Get Jim2 Read Token` (id kept). This is the method the live sync uses and it works. Later it can be replaced by an n8n OAuth2 credential: those copies are in `alt-oauth2-credential/`. The live token workflow still holds the old secret.",
+        "height": 170,
+        "width": 520,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        -180
+      ],
+      "id": "92af9abd-e01b-4b75-8b01-c027c01c997a",
+      "name": "Note Jim2 token"
     }
   ],
   "connections": {
@@ -775,7 +817,7 @@
       "main": [
         [
           {
-            "node": "Get Jim2 Quotes",
+            "node": "Get Jim2 Read Token",
             "type": "main",
             "index": 0
           }
@@ -963,6 +1005,17 @@
         [
           {
             "node": "Loop Over Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Read Token": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Quotes",
             "type": "main",
             "index": 0
           }

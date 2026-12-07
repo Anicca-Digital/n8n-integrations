@@ -99,3 +99,14 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 ## Instance facts (from a test run, 7 Dec 2026)
 - n8n **2.0.2, self-hosted**. HTTP Request node version 4.3 confirmed on this instance.
 - First test of helper 1 (`Get Jim2 Quote`) with the OAuth2 credential: **403 Not Authorised** from Jim2 (JSON:API error body). Fallback built in `workflows/fallback-live-token/`.
+
+## Test result and real Jim2 data (7 Dec 2026)
+- Helper 1 with the live token workflow: **works**. The token workflow returns `access_token`, `refresh_token`, `token_type` "Bearer", `expires_in` 1200 (20 minutes). OAuth2-credential version: 403, parked in `alt-oauth2-credential/`. Main files now use the live token workflow.
+- Real quote (id 285885, created that day) shows:
+  - `relationships.accountManager` **is returned** (card id 25028, the id the sync filters on). So Account Manager is available from the API, unlike the SOW says. Mapping this id to a HubSpot owner is now possible.
+  - `BranchCode` is `BT` and `SubBranchCode` `NSW`: the branch field that identifies the brand. The code-to-brand list is needed.
+  - `customer` and `from` are card ids (contractor and designer), and `ship` too.
+  - `totalTF` and `totalTP` are **0** although the quote has two stock lines. It may just be unpriced lines on a brand-new quote. To check on an older priced quote. If it stays 0 on priced quotes, the deal amount has to be summed from the stock lines (as the job total does).
+  - `Priority` is "Normal" and `Type` "Normal", yet the cover comment says "2nd tenderer". So the second-tender flag is not reliably in Priority: the source of the split-tender flag needs confirming with Selina.
+  - Comments carry the history of status changes (status, who, when) as well as the email text. The "BD = Name" line the owner helper looks for was not in this quote's comments (the name appears as "Hi <name>").
+  - The project name is `ItemDesc` here ("project" candidate field, matches the description of the quote).
