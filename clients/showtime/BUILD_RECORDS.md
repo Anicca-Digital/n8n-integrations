@@ -5,7 +5,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 ---
 
 ## 1. HubSpot wedding enquiry → Tripleseat leads
-*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (10 nodes, 4 Code nodes), validate-only. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
+*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (9 nodes, 4 Code nodes), no validate-only or test mode. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
 
 **Workflow IDs**
 | Workflow | ID |
@@ -20,6 +20,8 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 - TripleSeat Web Lead source ID = `2`. In Settings `leadSourceId`.
 - Partner's name goes into `additional_information`, followed by the couple's answer to the general information question.
 - Only the first lead ID is written back to HubSpot.
+- No validate-only or test mode (Showtime decision 2026-12-07): test leads are real, delete them afterwards.
+- The `Query Auth account` credential (created and editable only by Tanuj Gupta) holds the key that authorises lead creation.
 - No webhook signature check (Showtime decision 2026-12-07; no HubSpot client secret needed).
 - Error notification must name the venue whose lead failed, so the team can fix it by hand without duplicating the successful leads (the **Finish** node does this).
 
@@ -40,4 +42,4 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 
 **Findings to tell Showtime**
 - Budget option `#300+ per person` looks like a typo for `$300+ per person`. The flow passes the value through as text, so it works either way.
-- Test leads are created in live Tripleseat and named `HSS test ...`. Sales should ignore them and delete them afterwards (W31).
+- Any test lead is created in live Tripleseat (no test mode). Sales should ignore it and it must be deleted afterwards (W31).

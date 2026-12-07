@@ -13,7 +13,7 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 ## Files
 | Path | What |
 |---|---|
-| `workflows/hubspot-to-tripleseat/showtime__hubspot-tripleseat-lead-sync__v2.json` | Main workflow (10 nodes) |
+| `workflows/hubspot-to-tripleseat/showtime__hubspot-tripleseat-lead-sync__v2.json` | Main workflow (9 nodes) |
 | `workflows/hubspot-to-tripleseat/showtime__error-handler__v2.json` | Error workflow (2 nodes) |
 | `code-nodes/*.js` | JS of the 4 Code nodes (`read-events.js`, `build-leads.js`, `summarise-results.js`, `finish.js`). The workflow JSON is the source of truth; change both in one commit |
 | `workflows/hubspot-to-tripleseat/archive/` | v1 exports and `v1-code-nodes/`, superseded, reference only |
@@ -26,7 +26,7 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 - **Never commit pinData or any token.** The webhook output in pinData can carry request headers and cookies. Strip it before every export, then search the export for `eyJ` and `Bearer`.
 - **No retry on Create Tripleseat Lead.** Retry only on HubSpot batch read and batch update (idempotent).
 - **Failure state:** on `partial` or `failed` the form properties and `n8n_trigger` are NOT cleared. A `partial` status blocks the next run for that contact until `tripleseat_sync_status` is cleared (duplicate guard). For `partial` the team creates the failed venue by hand; re-triggering would duplicate the leads that exist.
-- **Shipped safe:** `validateOnly: true`, `testMode: true` in Settings. Both must be switched off deliberately at go-live.
+- **No validate-only or test mode** (Showtime decision 2026-12-07). Every run creates real leads. Test with a throwaway contact and delete the lead afterwards.
 
 ## Known deviations (deliberate)
 - **Webhook node has `authentication: none`** (validator ERROR `webhook-no-auth`). The agreed trigger is a HubSpot project-app webhook, which cannot send a custom header. No signature check (Showtime decision 2026-12-07): **Build Leads** only acts on contacts whose `n8n_trigger` is `true` in HubSpot, and the contact is re-read from HubSpot, so a forged request cannot inject lead data. Residual risks accepted: a leaked URL can burn executions, and a forged event during a real run could duplicate leads. Keep the URL private; rotate the webhook `path` if it leaks.

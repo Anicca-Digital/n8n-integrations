@@ -2,27 +2,23 @@
 
 A wedding enquiry on the HubSpot form creates one lead per selected venue in Tripleseat. Showtime owns and maintains this flow. Rules for editors: `CLAUDE.md`. Open items: `BUILD_RECORDS.md`.
 
-## How it works (left to right on the canvas, 10 nodes)
+## How it works (left to right on the canvas, 9 nodes)
 1. The enquiry form updates the contact and `n8n_trigger` becomes `true`. A HubSpot project-app webhook posts to **HubSpot Webhook**. n8n answers 200 straight away.
 2. **Settings**: every value Showtime edits, in one table.
 3. **Read Events** keeps only contacts whose `n8n_trigger` changed to `true` (the reset to `false` fires an event too and ends here). It also works out which properties to read from Settings.
 4. **Get Contacts** reads all those contacts with one HubSpot batch call.
 5. **Build Leads** checks each contact (required fields, a venue selected, half-synced guard) and builds one lead per ticked venue. Any problem stops the run with a plain message.
-6. **Validate Only?** If on, the run stops here. Open this node's True output to see every lead.
-7. **Create Tripleseat Lead** posts each lead. No automatic retry.
-8. **Summarise Results** works out `synced`, `partial` or `failed` per contact and prepares one HubSpot batch update:
+6. **Create Tripleseat Lead** posts each lead. No automatic retry.
+7. **Summarise Results** works out `synced`, `partial` or `failed` per contact and prepares one HubSpot batch update:
    - all created: first lead ID, date and status written, form properties cleared, `n8n_trigger` set to `false`
    - some or none created: status (and first lead ID) only. Nothing is cleared.
-9. **Update HubSpot Contacts** writes it in one call.
-10. **Finish** fails the run if any lead failed or the update failed, so the error workflow emails Showtime. The email names the venue that failed and the leads that already exist.
+8. **Update HubSpot Contacts** writes it in one call.
+9. **Finish** fails the run if any lead failed or the update failed, so the error workflow emails Showtime. The email names the venue that failed and the leads that already exist.
 
 Cost: 1 execution per enquiry, plus 1 short one when n8n resets `n8n_trigger`.
 
 ## The Settings node
-| Setting | Testing | Go-live |
-|---|---|---|
-| `validateOnly` | `true` first | `false` |
-| `testMode` | `true` (leads named "HSS test") | `false` |
+One table with every value Showtime edits. Search for `TODO`.
 
 Also: `tripleseatEndpoint`, `tripleseatDateFormat`, `leadSourceId` (2), `leadFieldMap`, `venuesProperty`, `venueTripleseatField`, `referralProperty`, `referralTripleseatField`, `notesProperty`, `partnerNameProperty`, `customFieldsKey`, `customFieldMap`, `propertiesToClear`, `syncStatusValues`. Search for `TODO`.
 
@@ -58,11 +54,13 @@ Free on any HubSpot tier. The file schema is from memory and unverified: check i
 5. Copy the app's **Access token** into the HubSpot credential (the client secret is not needed).
 
 ## Testing
-1. Keep `validateOnly` on. On a test contact fill the required fields, a venue and the form fields. Set `n8n_trigger` to `true` (if already `true`: `false`, save, `true`).
-2. In **Executions** open the run, then **Validate Only?** → True output: one item per venue with the full lead.
-3. Then `validateOnly` off with `testMode` on: leads are named `HSS test <first name>` in live Tripleseat. Tell Sales to ignore and delete them afterwards.
-4. Check the custom fields (budget, flexible date) on the test lead in Tripleseat.
-5. Nothing arrives? Check that the HubSpot app is installed and that its webhook points at the Production URL (not the test URL), and that the workflow is published.
+There is no test mode, so a test creates real leads in live Tripleseat.
+1. Create a HubSpot contact you can delete afterwards, with a test email and the required fields, one venue and the form fields.
+2. Publish the workflow, then set `n8n_trigger` to `true` on that contact (if already `true`: `false`, save, `true`).
+3. In n8n **Executions** open the run. In Tripleseat find the lead and check the venue, referral source, budget and flexible-date custom fields, and the notes.
+4. Delete the test lead in Tripleseat and the test contact in HubSpot. Tell Sales first so they ignore it.
+5. Nothing arrives? Check that the HubSpot app is installed, its webhook points at the Production URL (not the test URL), and the workflow is published.
+6. To look at a lead without sending it, run **Build Leads** from the editor with pinned data and open its output.
 
 ## When it fails
 The alert email says what happened. n8n cannot resume a run.

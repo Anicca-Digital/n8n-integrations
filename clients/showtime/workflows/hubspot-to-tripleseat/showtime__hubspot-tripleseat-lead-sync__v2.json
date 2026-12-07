@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Showtime Event Group: HubSpot wedding enquiry to Tripleseat leads\n**Purpose:** when `n8n_trigger` changes to true on a HubSpot contact, create one Tripleseat lead per ticked venue, write the first lead ID and sync status back, clear the form properties and reset `n8n_trigger`.\n**Owner:** Showtime Event Group maintains this workflow (built by Anicca Digital).\n**Scope:** leads only. No Tripleseat contacts, no HubSpot companies or deals, no emails to enquirers.\n\n### Manual steps before it works\n1. Connect credentials on **Get Contacts** and **Update HubSpot Contacts** (HubSpot Service Key account) and **Create Tripleseat Lead** (`Query Auth account`). Open each node and check the \"not connected\" warning is gone.\n2. Import the error workflow first, then Settings > Error Workflow > pick it.\n3. Open **Settings** and replace every `TODO` (the Tripleseat endpoint).\n4. Copy the Production URL of **HubSpot Webhook** into HubSpot's project app webhook settings.\n5. Test with `validateOnly` = true (the run stops after **Validate Only?**; open its True output to see each lead). Then `validateOnly` = false with `testMode` = true.\n6. Go-live: `testMode` = false, `validateOnly` = false. Publish.",
+        "content": "## Showtime Event Group: HubSpot wedding enquiry to Tripleseat leads\n**Purpose:** when `n8n_trigger` changes to true on a HubSpot contact, create one Tripleseat lead per ticked venue, write the first lead ID and sync status back, clear the form properties and reset `n8n_trigger`.\n**Owner:** Showtime Event Group maintains this workflow (built by Anicca Digital).\n**Scope:** leads only. No Tripleseat contacts, no HubSpot companies or deals, no emails to enquirers.\n\n### Manual steps before it works\n1. Connect credentials on **Get Contacts** and **Update HubSpot Contacts** (HubSpot Service Key account) and **Create Tripleseat Lead** (`Query Auth account`). Open each node and check the \"not connected\" warning is gone.\n2. Import the error workflow first, then Settings > Error Workflow > pick it.\n3. Open **Settings** and replace every `TODO` (the Tripleseat endpoint).\n4. Copy the Production URL of **HubSpot Webhook** into HubSpot's project app webhook settings.\n5. Publish, then test with one HubSpot contact you can delete afterwards. Check the lead and its custom fields in Tripleseat, and delete the test lead.",
         "height": 540,
         "width": 780,
         "color": 5
@@ -73,18 +73,6 @@
       "parameters": {
         "assignments": {
           "assignments": [
-            {
-              "id": "dcac5563-cc30-5854-9315-dce71bf46ecc",
-              "name": "validateOnly",
-              "value": true,
-              "type": "boolean"
-            },
-            {
-              "id": "d4bf6057-5425-5866-9714-cd7e0e06fcce",
-              "name": "testMode",
-              "value": true,
-              "type": "boolean"
-            },
             {
               "id": "2805f629-cbad-56b6-8b5e-cfd23818f139",
               "name": "tripleseatEndpoint",
@@ -183,7 +171,7 @@
         760
       ],
       "notesInFlow": true,
-      "notes": "Everything Showtime edits. validateOnly and testMode are ON. Search for TODO. "
+      "notes": "Everything Showtime edits. Search for TODO. "
     },
     {
       "parameters": {
@@ -232,7 +220,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Node: Build Leads (Code, run once for all items)\n// FAN-OUT: one contact becomes one lead per ticked venue. Everything after this node\n// runs once per lead until Summarise Results.\n// Stops the whole run with a clear message on the first problem (missing field, no venue,\n// half-synced contact). Contacts in the same HubSpot batch keep n8n_trigger = true.\n// Tripleseat field names and the custom field format are UNVERIFIED: check in validate-only mode.\nconst cfg = $('Settings').first().json;\nconst isTodo = v => String(v ?? '').startsWith('TODO');\nconst out = [];\n\nconst formatDate = v => {\n  const s = String(v ?? '').trim();\n  if (!s) return '';\n  const d = /^\\d{9,}$/.test(s) ? new Date(Number(s)) : new Date(s.slice(0, 10) + 'T00:00:00Z');\n  if (isNaN(d)) throw new Error(`Cannot read the date \"${s}\".`);\n  const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0'), day = String(d.getUTCDate()).padStart(2, '0');\n  return cfg.tripleseatDateFormat === 'YYYY-MM-DD' ? `${y}-${m}-${day}` : `${m}/${day}/${y}`;\n};\nconst yesNo = v => (v === 'true' ? 'Yes' : v === 'false' ? 'No' : v);\n\nfor (const c of ($json.results || [])) {\n  const p = c.properties || {};\n  const get = k => String(k ? (p[k] ?? '') : '').trim();\n  if (get('n8n_trigger') !== 'true') continue; // late or duplicate event\n\n  const who = `Contact ${c.id} (${get('firstname')} ${get('lastname')}, ${get('email')})`;\n  if (get('tripleseat_sync_status') === cfg.syncStatusValues.partial) {\n    throw new Error(`${who}: an earlier run created only some leads (tripleseat_sync_status = \"${cfg.syncStatusValues.partial}\"). Review the leads in Tripleseat, clear tripleseat_sync_status, then retry. Skipped to avoid duplicate leads.`);\n  }\n\n  // Lead fields from the Settings map (Tripleseat field -> HubSpot property)\n  const base = {};\n  for (const [tsField, hsProp] of Object.entries(cfg.leadFieldMap)) {\n    base[tsField] = tsField === 'event_date' ? formatDate(p[hsProp]) : get(hsProp);\n  }\n  const missing = ['first_name', 'last_name', 'email_address', 'phone_number'].filter(f => !base[f]);\n  if (missing.length) throw new Error(`${who}: missing required Tripleseat field(s): ${missing.join(', ')}. Nothing was created or cleared.`);\n  if (cfg.testMode) base.first_name = 'HSS test ' + base.first_name;\n\n  // Referral source: Tripleseat takes the name as text, so it is sent exactly as HubSpot stores it.\n  const referral = get(cfg.referralProperty);\n  if (referral) base[cfg.referralTripleseatField] = referral;\n  base.lead_source_id = cfg.leadSourceId;\n\n  // Custom fields (Tripleseat custom field ID -> value). Yes/No for HubSpot checkboxes.\n  const custom = {};\n  for (const [id, hsProp] of Object.entries(cfg.customFieldMap)) {\n    const v = yesNo(get(hsProp));\n    if (v) custom[id] = v;\n  }\n  if (Object.keys(custom).length) base[cfg.customFieldsKey] = custom;\n\n  // Additional information: partner name first, then the couple's own words.\n  const notes = [\n    get(cfg.partnerNameProperty) ? `Partner's name: ${get(cfg.partnerNameProperty)}` : '',\n    get(cfg.notesProperty),\n  ].filter(Boolean).join('\\n\\n');\n  if (notes) base.additional_information = notes;\n\n  const venues = [...new Set(get(cfg.venuesProperty).split(';').map(v => v.trim()).filter(Boolean))];\n  if (!venues.length) throw new Error(`${who}: no venue selected.`);\n\n  for (const venue of venues) {\n    // The venue name goes straight into the Tripleseat location field.\n    const lead = { ...base, [cfg.venueTripleseatField]: venue };\n    for (const k of Object.keys(lead)) if (lead[k] === '' || lead[k] == null) delete lead[k];\n\n    const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]\n      .filter(([, v]) => isTodo(v)).map(([k]) => k);\n    if (todo.length && !cfg.validateOnly) throw new Error(`${who}, venue \"${venue}\": Settings still has TODO for ${todo.join(', ')}.`);\n\n    out.push({ json: { contactId: c.id, who, venue, lead, todo } });\n  }\n}\nreturn out;\n"
+        "jsCode": "// Node: Build Leads (Code, run once for all items)\n// FAN-OUT: one contact becomes one lead per ticked venue. Everything after this node\n// runs once per lead until Summarise Results.\n// Stops the whole run with a clear message on the first problem (missing field, no venue,\n// half-synced contact). Contacts in the same HubSpot batch keep n8n_trigger = true.\n// Tripleseat field names and the custom field format are UNVERIFIED: check them on the first real lead.\nconst cfg = $('Settings').first().json;\nconst isTodo = v => String(v ?? '').startsWith('TODO');\nconst out = [];\n\nconst formatDate = v => {\n  const s = String(v ?? '').trim();\n  if (!s) return '';\n  const d = /^\\d{9,}$/.test(s) ? new Date(Number(s)) : new Date(s.slice(0, 10) + 'T00:00:00Z');\n  if (isNaN(d)) throw new Error(`Cannot read the date \"${s}\".`);\n  const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0'), day = String(d.getUTCDate()).padStart(2, '0');\n  return cfg.tripleseatDateFormat === 'YYYY-MM-DD' ? `${y}-${m}-${day}` : `${m}/${day}/${y}`;\n};\nconst yesNo = v => (v === 'true' ? 'Yes' : v === 'false' ? 'No' : v);\n\nfor (const c of ($json.results || [])) {\n  const p = c.properties || {};\n  const get = k => String(k ? (p[k] ?? '') : '').trim();\n  if (get('n8n_trigger') !== 'true') continue; // late or duplicate event\n\n  const who = `Contact ${c.id} (${get('firstname')} ${get('lastname')}, ${get('email')})`;\n  if (get('tripleseat_sync_status') === cfg.syncStatusValues.partial) {\n    throw new Error(`${who}: an earlier run created only some leads (tripleseat_sync_status = \"${cfg.syncStatusValues.partial}\"). Review the leads in Tripleseat, clear tripleseat_sync_status, then retry. Skipped to avoid duplicate leads.`);\n  }\n\n  // Lead fields from the Settings map (Tripleseat field -> HubSpot property)\n  const base = {};\n  for (const [tsField, hsProp] of Object.entries(cfg.leadFieldMap)) {\n    base[tsField] = tsField === 'event_date' ? formatDate(p[hsProp]) : get(hsProp);\n  }\n  const missing = ['first_name', 'last_name', 'email_address', 'phone_number'].filter(f => !base[f]);\n  if (missing.length) throw new Error(`${who}: missing required Tripleseat field(s): ${missing.join(', ')}. Nothing was created or cleared.`);\n\n  // Referral source: Tripleseat takes the name as text, so it is sent exactly as HubSpot stores it.\n  const referral = get(cfg.referralProperty);\n  if (referral) base[cfg.referralTripleseatField] = referral;\n  base.lead_source_id = cfg.leadSourceId;\n\n  // Custom fields (Tripleseat custom field ID -> value). Yes/No for HubSpot checkboxes.\n  const custom = {};\n  for (const [id, hsProp] of Object.entries(cfg.customFieldMap)) {\n    const v = yesNo(get(hsProp));\n    if (v) custom[id] = v;\n  }\n  if (Object.keys(custom).length) base[cfg.customFieldsKey] = custom;\n\n  // Additional information: partner name first, then the couple's own words.\n  const notes = [\n    get(cfg.partnerNameProperty) ? `Partner's name: ${get(cfg.partnerNameProperty)}` : '',\n    get(cfg.notesProperty),\n  ].filter(Boolean).join('\\n\\n');\n  if (notes) base.additional_information = notes;\n\n  const venues = [...new Set(get(cfg.venuesProperty).split(';').map(v => v.trim()).filter(Boolean))];\n  if (!venues.length) throw new Error(`${who}: no venue selected.`);\n\n  for (const venue of venues) {\n    // The venue name goes straight into the Tripleseat location field.\n    const lead = { ...base, [cfg.venueTripleseatField]: venue };\n    for (const k of Object.keys(lead)) if (lead[k] === '' || lead[k] == null) delete lead[k];\n\n    const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]\n      .filter(([, v]) => isTodo(v)).map(([k]) => k);\n    if (todo.length) throw new Error(`${who}, venue \"${venue}\": Settings still has TODO for ${todo.join(', ')}.`);\n\n    out.push({ json: { contactId: c.id, who, venue, lead } });\n  }\n}\nreturn out;\n"
       },
       "id": "92088e48-0bf9-5544-88f3-8ecb7c24fbdc",
       "name": "Build Leads",
@@ -244,43 +232,6 @@
       ],
       "notesInFlow": true,
       "notes": "Checks the contact and builds one lead per venue. Stops with a clear message on any problem."
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "241f9fea-7016-5156-9787-ff344ff962d3",
-              "leftValue": "={{ String($('Settings').first().json.validateOnly) }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "afbf70ff-65b6-5d55-9c3b-5e56c7782850",
-      "name": "Validate Only?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        800,
-        760
-      ],
-      "notesInFlow": true,
-      "notes": "True = validate-only: nothing is sent or written. Open this node's True output to check each lead."
     },
     {
       "parameters": {
@@ -426,18 +377,6 @@
     },
     "Build Leads": {
       "main": [
-        [
-          {
-            "node": "Validate Only?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Validate Only?": {
-      "main": [
-        [],
         [
           {
             "node": "Create Tripleseat Lead",

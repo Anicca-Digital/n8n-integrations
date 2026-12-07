@@ -3,7 +3,7 @@
 // runs once per lead until Summarise Results.
 // Stops the whole run with a clear message on the first problem (missing field, no venue,
 // half-synced contact). Contacts in the same HubSpot batch keep n8n_trigger = true.
-// Tripleseat field names and the custom field format are UNVERIFIED: check in validate-only mode.
+// Tripleseat field names and the custom field format are UNVERIFIED: check them on the first real lead.
 const cfg = $('Settings').first().json;
 const isTodo = v => String(v ?? '').startsWith('TODO');
 const out = [];
@@ -35,7 +35,6 @@ for (const c of ($json.results || [])) {
   }
   const missing = ['first_name', 'last_name', 'email_address', 'phone_number'].filter(f => !base[f]);
   if (missing.length) throw new Error(`${who}: missing required Tripleseat field(s): ${missing.join(', ')}. Nothing was created or cleared.`);
-  if (cfg.testMode) base.first_name = 'HSS test ' + base.first_name;
 
   // Referral source: Tripleseat takes the name as text, so it is sent exactly as HubSpot stores it.
   const referral = get(cfg.referralProperty);
@@ -67,9 +66,9 @@ for (const c of ($json.results || [])) {
 
     const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]
       .filter(([, v]) => isTodo(v)).map(([k]) => k);
-    if (todo.length && !cfg.validateOnly) throw new Error(`${who}, venue "${venue}": Settings still has TODO for ${todo.join(', ')}.`);
+    if (todo.length) throw new Error(`${who}, venue "${venue}": Settings still has TODO for ${todo.join(', ')}.`);
 
-    out.push({ json: { contactId: c.id, who, venue, lead, todo } });
+    out.push({ json: { contactId: c.id, who, venue, lead } });
   }
 }
 return out;
