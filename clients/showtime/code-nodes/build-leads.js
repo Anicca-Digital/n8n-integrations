@@ -3,7 +3,7 @@
 // runs once per lead until Summarise Results.
 // Stops the whole run with a clear message on the first problem (missing field, no venue,
 // half-synced contact). Contacts in the same HubSpot batch keep n8n_trigger = true.
-// Tripleseat field names and the custom field format are UNVERIFIED: check them on the first real lead.
+// Field names and the custom field format follow the Tripleseat Lead Form API docs (checked 2026-12-07).
 const cfg = $('Settings').first().json;
 const isTodo = v => String(v ?? '').startsWith('TODO');
 const out = [];
@@ -36,18 +36,19 @@ for (const c of ($json.results || [])) {
   const missing = ['first_name', 'last_name', 'email_address', 'phone_number'].filter(f => !base[f]);
   if (missing.length) throw new Error(`${who}: missing required Tripleseat field(s): ${missing.join(', ')}. Nothing was created or cleared.`);
 
-  // Referral source: Tripleseat takes the name as text, so it is sent exactly as HubSpot stores it.
+  // Referral source: sent as text (Tripleseat field referral_source_other by default).
   const referral = get(cfg.referralProperty);
   if (referral) base[cfg.referralTripleseatField] = referral;
   base.lead_source_id = cfg.leadSourceId;
 
   // Custom fields (Tripleseat custom field ID -> value). Yes/No for HubSpot checkboxes.
-  const custom = {};
+  // Tripleseat format: custom_field_values_attributes = [{ id: "", custom_field_id, value }]
+  const custom = [];
   for (const [id, hsProp] of Object.entries(cfg.customFieldMap)) {
     const v = yesNo(get(hsProp));
-    if (v) custom[id] = v;
+    if (v) custom.push({ id: '', custom_field_id: Number(id), value: v });
   }
-  if (Object.keys(custom).length) base[cfg.customFieldsKey] = custom;
+  if (custom.length) base.custom_field_values_attributes = custom;
 
   // Additional information: partner name first, then the couple's own words.
   const notes = [
@@ -60,8 +61,8 @@ for (const c of ($json.results || [])) {
   if (!venues.length) throw new Error(`${who}: no venue selected.`);
 
   for (const venue of venues) {
-    // The venue name goes straight into the Tripleseat location field.
-    const lead = { ...base, [cfg.venueTripleseatField]: venue };
+    // Tripleseat's location_id is numeric. Use the ID from Settings venueIdMap when there is one, else the name.
+    const lead = { ...base, [cfg.venueTripleseatField]: (cfg.venueIdMap && cfg.venueIdMap[venue]) ?? venue };
     for (const k of Object.keys(lead)) if (lead[k] === '' || lead[k] == null) delete lead[k];
 
     const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]

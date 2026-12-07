@@ -20,7 +20,7 @@ Cost: 1 execution per enquiry, plus 1 short one when n8n resets `n8n_trigger`.
 ## The Settings node
 One table with every value Showtime edits. Search for `TODO`.
 
-Also: `tripleseatEndpoint`, `tripleseatDateFormat`, `leadSourceId` (2), `leadFieldMap`, `venuesProperty`, `venueTripleseatField`, `referralProperty`, `referralTripleseatField`, `notesProperty`, `partnerNameProperty`, `customFieldsKey`, `customFieldMap`, `propertiesToClear`, `syncStatusValues`. Search for `TODO`.
+Also: `tripleseatEndpoint`, `tripleseatDateFormat`, `leadSourceId` (2), `leadFieldMap`, `venuesProperty`, `venueTripleseatField`, `referralProperty`, `referralTripleseatField`, `notesProperty`, `partnerNameProperty`, `venueIdMap`, `customFieldMap`, `propertiesToClear`, `syncStatusValues`. Search for `TODO`.
 
 ## Add or remove a property (all in Settings)
 | I want to | Do this |
@@ -39,7 +39,7 @@ The properties read from HubSpot are built from these automatically. `additional
 3. Credentials, then open each credentialed node and confirm the "not connected" warning is gone:
    - **Get Contacts** and **Update HubSpot Contacts**: `HubSpot Service Key account` (type HubSpot Service Key, scopes `crm.objects.contacts.read` and `.write`)
    - **Create Tripleseat Lead**: `Query Auth account` (already created by Showtime)
-4. Fill every `TODO` in **Settings** (the Tripleseat endpoint).
+4. Check **Settings**: the endpoint is `https://api.tripleseat.com/v1/leads/create.json` (the `Query Auth account` credential adds `public_key`). Fill `venueIdMap` (see open item below) and the partner name property.
 5. Copy the **HubSpot Webhook** Production URL into the HubSpot app's webhook settings. Publish.
 
 ### Webhook security
@@ -70,4 +70,4 @@ The alert email says what happened. n8n cannot resume a run.
 - Missing field or no venue: the message names it. One such contact stops the run; other contacts in the same HubSpot batch keep `n8n_trigger = true`, so toggle them as above.
 
 ## Cannot be verified from this repo
-Nothing here has run on a live n8n instance. The Tripleseat Lead Form API field names, the `custom_fields` format, the date format, the JSON body and the lead ID field in its response are unverified. Run validate-only, then one test lead, and compare with the Tripleseat docs.
+Nothing here has run on a live n8n instance. Field names, the JSON body, `custom_field_values_attributes` and the error format follow the Tripleseat Lead Form API page (checked 2026-12-07). Still unconfirmed: Tripleseat documents `location_id` as a number, so venue names may be rejected; map names to IDs in Settings `venueIdMap` (IDs from Tripleseat Sites API). The response's lead ID field is not documented; if absent, `tripleseat_lead_id` is left blank. Run one test lead with a throwaway contact, then delete it in Tripleseat.

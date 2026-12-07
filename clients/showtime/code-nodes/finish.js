@@ -8,7 +8,7 @@ const updateFailed = !!r.error || (Array.isArray(r.errors) && r.errors.length > 
 const problems = [];
 
 for (const g of report) {
-  const created = g.created.map(c => `${c.venue} (lead ${c.leadId})`).join(', ') || 'none';
+  const created = g.created.map(c => `${c.venue}${c.leadId ? ` (lead ${c.leadId})` : ""}`).join(', ') || 'none';
   if (updateFailed) {
     problems.push(`${g.who}: leads created: ${created}. The HubSpot update FAILED, so the contact was not updated. Do NOT re-trigger: update the contact by hand (lead ID, status, clear the form, n8n_trigger = false).`);
   } else if (g.outcome !== 'synced') {
