@@ -121,3 +121,8 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 - `accountManagerInitials` blank: the old value `CHEV.JACK` was written to `jim2_account_manager` on every deal.
 - Open questions: (1) how does a deal get its HubSpot owner today (workflow on `jim2_account_manager`, on the BD name, or by hand)? n8n never sets the owner. If an automation depends on `jim2_account_manager`, it will not fire for other managers' deals. (2) the Jim2 card field that holds a manager's initials (card 25028), so the worker can set `jim2_account_manager` per quote from `relationships.accountManager`. (3) the migration cutoff date for `modifiedSince`.
 - Prepare input nodes removed for the quote details, job details and convert helpers. The comments helper keeps its Prepare node.
+
+## Answers (Yeran, 7 Dec 2026, later)
+- HubSpot owner assignment is handled in HubSpot. n8n does not set the owner.
+- Migration cutoff date: to be decided later. `modifiedSince` stays at 2026-05-01 for now and the first full load is not being run yet.
+- Still wanted: the field name (not the values) on Jim2 card 25028 that holds the account manager's initials. Run the live helper `Get Jim2 Card (Company) details` with `jim2Id` = 25028 and read the node `Get Jim2 Card details - HTTP Request`.
