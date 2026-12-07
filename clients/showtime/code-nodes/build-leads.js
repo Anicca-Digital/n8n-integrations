@@ -1,8 +1,8 @@
 // Node: Build Leads (Code, run once for all items)
 // FAN-OUT: one contact becomes one lead per ticked venue. Everything after this node
 // runs once per lead until Summarise Results.
-// Stops the whole run with a clear message on the first problem (missing field, unknown
-// venue, half-synced contact). Contacts in the same HubSpot batch keep n8n_trigger = true.
+// Stops the whole run with a clear message on the first problem (missing field, no venue,
+// half-synced contact). Contacts in the same HubSpot batch keep n8n_trigger = true.
 // Tripleseat field names and the custom field format are UNVERIFIED: check in validate-only mode.
 const cfg = $('Settings').first().json;
 const isTodo = v => String(v ?? '').startsWith('TODO');
@@ -37,12 +37,9 @@ for (const c of ($json.results || [])) {
   if (missing.length) throw new Error(`${who}: missing required Tripleseat field(s): ${missing.join(', ')}. Nothing was created or cleared.`);
   if (cfg.testMode) base.first_name = 'HSS test ' + base.first_name;
 
-  // Referral source
+  // Referral source: Tripleseat takes the name as text, so it is sent exactly as HubSpot stores it.
   const referral = get(cfg.referralProperty);
-  if (referral) {
-    if (!(referral in cfg.referralSourceIds)) throw new Error(`${who}: "How did you hear" value "${referral}" is not in referralSourceIds (Settings).`);
-    base.referral_source_id = cfg.referralSourceIds[referral];
-  }
+  if (referral) base[cfg.referralTripleseatField] = referral;
   base.lead_source_id = cfg.leadSourceId;
 
   // Custom fields (Tripleseat custom field ID -> value). Yes/No for HubSpot checkboxes.
@@ -64,11 +61,11 @@ for (const c of ($json.results || [])) {
   if (!venues.length) throw new Error(`${who}: no venue selected.`);
 
   for (const venue of venues) {
-    if (!(venue in cfg.venueLocationIds)) throw new Error(`${who}: venue "${venue}" is not in venueLocationIds (Settings).`);
-    const lead = { ...base, location_id: cfg.venueLocationIds[venue] };
+    // The venue name goes straight into the Tripleseat location field.
+    const lead = { ...base, [cfg.venueTripleseatField]: venue };
     for (const k of Object.keys(lead)) if (lead[k] === '' || lead[k] == null) delete lead[k];
 
-    const todo = [['location_id', lead.location_id], ['referral_source_id', lead.referral_source_id], ['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]
+    const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]
       .filter(([, v]) => isTodo(v)).map(([k]) => k);
     if (todo.length && !cfg.validateOnly) throw new Error(`${who}, venue "${venue}": Settings still has TODO for ${todo.join(', ')}.`);
 

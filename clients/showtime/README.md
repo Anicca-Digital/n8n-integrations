@@ -7,7 +7,7 @@ A wedding enquiry on the HubSpot form creates one lead per selected venue in Tri
 2. **Settings**: every value Showtime edits, in one table.
 3. **Verify Signature And Read Events** checks HubSpot's signature and keeps only contacts whose `n8n_trigger` changed to `true` (the reset to `false` fires an event too and ends here). It also works out which properties to read from Settings.
 4. **Get Contacts** reads all those contacts with one HubSpot batch call.
-5. **Build Leads** checks each contact (required fields, half-synced guard, known venue and referral source) and builds one lead per ticked venue. Any problem stops the run with a plain message.
+5. **Build Leads** checks each contact (required fields, a venue selected, half-synced guard) and builds one lead per ticked venue. Any problem stops the run with a plain message.
 6. **Validate Only?** If on, the run stops here. Open this node's True output to see every lead.
 7. **Create Tripleseat Lead** posts each lead. No automatic retry.
 8. **Summarise Results** works out `synced`, `partial` or `failed` per contact and prepares one HubSpot batch update:
@@ -25,7 +25,7 @@ Cost: 1 execution per enquiry, plus 1 short one when n8n resets `n8n_trigger`.
 | `testMode` | `true` (leads named "HSS test") | `false` |
 | `skipSignatureCheck` | `false` (`true` only to test with pinned data) | `false` |
 
-Also: `webhookPublicUrl`, `hubspotClientSecret`, `tripleseatEndpoint`, `tripleseatDateFormat`, `leadSourceId` (2), `leadFieldMap`, `venuesProperty`, `referralProperty`, `notesProperty`, `partnerNameProperty`, `customFieldsKey`, `customFieldMap`, `venueLocationIds`, `referralSourceIds`, `propertiesToClear`, `syncStatusValues`. Search for `TODO`.
+Also: `hubspotClientSecret`, `tripleseatEndpoint`, `tripleseatDateFormat`, `leadSourceId` (2), `leadFieldMap`, `venuesProperty`, `venueTripleseatField`, `referralProperty`, `referralTripleseatField`, `notesProperty`, `partnerNameProperty`, `customFieldsKey`, `customFieldMap`, `propertiesToClear`, `syncStatusValues`. Search for `TODO`.
 
 ## Add or remove a property (all in Settings)
 | I want to | Do this |
@@ -33,8 +33,7 @@ Also: `webhookPublicUrl`, `hubspotClientSecret`, `tripleseatEndpoint`, `triplese
 | Read and send one more field | Add `"tripleseat_field": "hubspot_property"` to `leadFieldMap` |
 | Fill a Tripleseat custom field | Add `"<custom field ID>": "hubspot_property"` to `customFieldMap` (Budget Range 198881, Flexible Wedding Date 198884 are set) |
 | Clear a property after a sync | Add its name to `propertiesToClear` (comma separated). Remove it to keep it |
-| Add a venue | Add the HubSpot checkbox option, then `"Venue Name": "<location_id>"` in `venueLocationIds` |
-| Add a referral source | Same, in `referralSourceIds` |
+| Add a venue or referral source | Add the option in HubSpot (and Tripleseat). Nothing to change in n8n: the name is sent exactly as HubSpot stores it, in `venueTripleseatField` and `referralTripleseatField` |
 | Add the partner's name | Put the HubSpot property name in `partnerNameProperty` |
 
 The properties read from HubSpot are built from these automatically. `additional_information` is the partner's name followed by the couple's own words. Never clear: first name, last name, email, phone, email opt-in, the Tripleseat write-back properties, UTM properties.
@@ -43,10 +42,10 @@ The properties read from HubSpot are built from these automatically. `additional
 1. Import `showtime__error-handler__v2.json`. Connect `Showtime SMTP`. In **Email Showtime** replace the two TODO addresses.
 2. Import `showtime__hubspot-tripleseat-lead-sync__v2.json`. Workflow Settings → Error Workflow → the error handler.
 3. Credentials, then open each credentialed node and confirm the "not connected" warning is gone:
-   - **Get Contacts** and **Update HubSpot Contacts**: `Showtime HubSpot App Token` (HubSpot, `crm.objects.contacts.read` and `.write`)
+   - **Get Contacts** and **Update HubSpot Contacts**: `HubSpot Service Key account` (type HubSpot Service Key, scopes `crm.objects.contacts.read` and `.write`)
    - **Create Tripleseat Lead**: `Query Auth account` (already created by Showtime)
 4. Fill every `TODO` in **Settings**. Paste the HubSpot client secret there in the editor only.
-5. Copy the **HubSpot Webhook** Production URL into `webhookPublicUrl` and into the HubSpot app. Publish.
+5. Copy the **HubSpot Webhook** Production URL into the HubSpot app's webhook settings. Publish. (The signature check reads the URL from the request itself, so there is no URL to put in Settings.)
 
 ### Signature check
 **Verify Signature And Read Events** uses `require('crypto')`. If n8n Cloud blocks it the node fails with a message saying so. Tell Anicca: the check can move to the Crypto node.
@@ -64,14 +63,14 @@ Free on any HubSpot tier. The file schema is from memory and unverified: check i
 2. In **Executions** open the run, then **Validate Only?** → True output: one item per venue with the full lead.
 3. Then `validateOnly` off with `testMode` on: leads are named `HSS test <first name>` in live Tripleseat. Tell Sales to ignore and delete them afterwards.
 4. Check the custom fields (budget, flexible date) on the test lead in Tripleseat.
-5. Signature fails? Check `webhookPublicUrl` (exact match), the client secret and that the HubSpot app is installed.
+5. Signature fails? Check the client secret, that the HubSpot app is installed and that its webhook points at the Production URL (not the test URL).
 
 ## When it fails
 The alert email says what happened. n8n cannot resume a run.
 - **FAILED (no lead created):** fix the cause, then on the contact set `n8n_trigger` to `false`, save, then `true`.
 - **PARTIAL:** the email lists the leads that exist and the venue that failed. Create the failed venue's lead by hand in Tripleseat, then clear `tripleseat_sync_status` and set `n8n_trigger` to `false`. Do not re-trigger: that duplicates the existing leads. A contact left on `partial` is skipped with an email.
 - **HubSpot update failed:** leads exist. Update the contact by hand (lead ID, status, clear the form, `n8n_trigger` = false). Do not re-trigger.
-- Missing field or unknown venue: the message names it. One such contact stops the run; other contacts in the same HubSpot batch keep `n8n_trigger = true`, so toggle them as above.
+- Missing field or no venue: the message names it. One such contact stops the run; other contacts in the same HubSpot batch keep `n8n_trigger = true`, so toggle them as above.
 
 ## Cannot be verified from this repo
 Nothing here has run on a live n8n instance. The Tripleseat Lead Form API field names, the `custom_fields` format, the date format, the JSON body and the lead ID field in its response are unverified. Run validate-only, then one test lead, and compare with the Tripleseat docs.

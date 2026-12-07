@@ -6,6 +6,8 @@
 // Output: ONE item { ids, properties } for the batch read, or nothing (the run ends).
 const cfg = $('Settings').first().json;
 const headers = $input.first().json.headers || {};
+// HubSpot signs the exact URL it called. n8n gives it to us, so nothing to set up.
+const webhookUrl = $input.first().json.webhookUrl;
 
 const verifyAndRead = (raw) => {
   if (!cfg.skipSignatureCheck) {
@@ -13,15 +15,16 @@ const verifyAndRead = (raw) => {
     try { crypto = require('crypto'); } catch (e) {
       throw new Error('This Code node cannot load "crypto". See the README section "Signature check".');
     }
-    if (String(cfg.hubspotClientSecret).startsWith('TODO') || String(cfg.webhookPublicUrl).startsWith('TODO')) {
-      throw new Error('Settings: hubspotClientSecret and webhookPublicUrl must be filled in.');
+    if (String(cfg.hubspotClientSecret).startsWith('TODO')) {
+      throw new Error('Settings: hubspotClientSecret must be filled in.');
     }
+    if (!webhookUrl) throw new Error('The webhook item has no webhookUrl, so the signature cannot be checked.');
     const signature = headers['x-hubspot-signature-v3'];
     const timestamp = headers['x-hubspot-request-timestamp'];
     if (!signature || !timestamp) throw new Error('Webhook rejected: HubSpot signature headers are missing.');
     if (Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1000) throw new Error('Webhook rejected: timestamp is older than 5 minutes.');
     const expected = crypto.createHmac('sha256', cfg.hubspotClientSecret)
-      .update('POST' + cfg.webhookPublicUrl + raw + timestamp).digest('base64');
+      .update('POST' + webhookUrl + raw + timestamp).digest('base64');
     const a = Buffer.from(expected), b = Buffer.from(String(signature));
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Webhook rejected: HubSpot signature does not match.');
   }

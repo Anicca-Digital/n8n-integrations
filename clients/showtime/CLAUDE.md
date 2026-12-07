@@ -6,7 +6,7 @@ Read this before editing anything in `clients/showtime/`. `README.md` has the fl
 Leads only. No Tripleseat contact or account lookup or creation. No HubSpot company or deal creation. No Tripleseat → HubSpot sync (later phase). No nurture emails.
 
 ## Systems
-- **HubSpot**: the enquiry form updates a contact. A HubSpot **project app** webhook subscription on `n8n_trigger` calls n8n. n8n reads and updates contacts in batches through the API. Credential: `Showtime HubSpot App Token` (`hubspotAppToken`; name chosen by Anicca, not yet created).
+- **HubSpot**: the enquiry form updates a contact. A HubSpot **project app** webhook subscription on `n8n_trigger` calls n8n. n8n reads and updates contacts in batches through the API. Credential on Showtime's instance: **`HubSpot Service Key account`** (credential type `hubspotAppToken`, shown as "HubSpot Service Key" in n8n 3.x; confirmed from screenshots 2026-12-07).
 - **Tripleseat**: Lead Form API, one lead per venue. Public key is stored by Showtime in n8n as credential **`Query Auth account`** (`httpQueryAuth`), per Tanuj Gupta's email 2026-12-07. Spam detection must be off on the lead form.
 - **Alerts**: SMTP credential `Showtime SMTP` (`smtp`, not yet created).
 
@@ -21,6 +21,8 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 
 ## Rules
 - **Versioning:** a behaviour change is a new `v<n+1>` file; `git mv` the old one into `archive/`. (An interim v2 with no Code nodes was deleted on request before it was ever imported; the current v2 replaces it.)
+- **Venue and referral source are sent as plain names** (no Tripleseat IDs exist for them, per Showtime 2026-12-07) into the fields named in Settings `venueTripleseatField` / `referralTripleseatField`. There is no lookup table, so an unknown name is not caught by n8n.
+- **The signature URL is read from the webhook item (`webhookUrl`)**, so there is no URL setting.
 - **Settings node is the only place for values.** Property lists are derived from it (`leadFieldMap`, `customFieldMap`, `propertiesToClear`), so there is no second list to keep in step.
 - **Never commit pinData, the HubSpot client secret or any token.** `Settings.hubspotClientSecret` is pasted in the n8n editor only. Blank it before every export, then search the export for `eyJ`, `Bearer` and the secret.
 - **No retry on Create Tripleseat Lead.** Retry only on HubSpot batch read and batch update (idempotent).
@@ -30,7 +32,7 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 
 ## Known deviations (deliberate)
 - **Webhook node has `authentication: none`** (validator ERROR `webhook-no-auth`). The agreed trigger is a HubSpot project-app webhook, which cannot send a custom header, so the first Code node verifies HubSpot's v3 signature. It needs `require('crypto')` in the Cloud Code node (manual check, README).
-- Leads for every venue are attempted even if an earlier venue fails. One bad contact (missing field, unknown venue) stops the whole run with a clear email; other contacts in that HubSpot batch keep `n8n_trigger = true` and need the retry step. Batches of several contacts are rare.
+- Leads for every venue are attempted even if an earlier venue fails. One bad contact (missing field, no venue) stops the whole run with a clear email; other contacts in that HubSpot batch keep `n8n_trigger = true` and need the retry step. Batches of several contacts are rare.
 - Lead body is sent as JSON `{ "lead": {...} }`. Tripleseat field names, the custom field format (`custom_fields` keyed by field ID) and the lead-ID field in the response are **unverified** (docs page was unreadable in the build session).
 - Validator WARNs accepted: `fanout-mode` on Summarise Results and Finish (they deliberately take all items), `fanout-side-effect` and `retry-on-create` on Update HubSpot Contacts (runs once, after Summarise Results; the batch update is idempotent), `no-error-workflow` (set manually, README step).
 
