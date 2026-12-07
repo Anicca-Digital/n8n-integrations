@@ -118,3 +118,5 @@ These six files keep the **live workflow names, IDs and inputs/outputs**. Paste 
 
 Also changed: `jim2-quote-sync-worker__v2` node "Contact ID (matched on card)" reads `matched_hs_contact_id`. Re-paste that worker too.
 Validator: each helper reports `trigger-zero-field-schema` on its Start node, accepted (defined fields, as the live ones).
+
+| 38 | Quote worker: an existing deal's amount is updated whenever the Jim2 total is above 0 and differs from HubSpot (previously only when HubSpot was blank or 0) | Agreed 8 Dec: revised Jim2 totals overwrite HubSpot |

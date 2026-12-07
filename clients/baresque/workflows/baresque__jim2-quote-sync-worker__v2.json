@@ -808,7 +808,7 @@
           "conditions": [
             {
               "id": "f8dc164f-7402-4639-a384-63d86f4b6d62",
-              "leftValue": "={{ String(!(parseFloat($('Find Deal by Quote ID').first().json.results[0].properties.amount) > 0) && Number($('Get Jim2 Quote').first().json.return_json.data.attributes.totalTF) > 0) }}",
+              "leftValue": "={{ String(Number($('Get Jim2 Quote').first().json.return_json.data.attributes.totalTF) > 0 && Number($('Get Jim2 Quote').first().json.return_json.data.attributes.totalTF) !== (parseFloat($('Find Deal by Quote ID').first().json.results[0].properties.amount) || 0)) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
