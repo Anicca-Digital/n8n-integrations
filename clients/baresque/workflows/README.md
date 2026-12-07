@@ -74,3 +74,6 @@ Not done in this batch (still live and untouched): `Create HubSpot Company`, `Cr
 6. **Email worker standalone:** pin `{ "threadId": "<a test thread id>" }` on `Start` (use a thread from a test email with a `Q#` number, a Baresque person in CC and a test address in To). Check: one deal, the To address linked as a contact, the CC person not linked, one email record on the deal, company and contact, the thread closed. Run it again on the same thread and expect `SKIPPED_CLOSED`.
 7. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
 8. Only then switch the live midnight triggers off and publish the v2 dispatchers.
+
+## If the Jim2 OAuth2 credential is refused (403 "Not Authorised")
+`fallback-live-token/` holds six copies of the files that call Jim2 (helpers 1 to 4 and the two dispatchers). They get the token from the **existing live** `Get Jim2 Read Token` workflow instead of the OAuth2 credential (the method the live sync uses today). Import those instead of the same-named files above and, in the `Get Jim2 Read Token` node, pick the live workflow. They still depend on the old token workflow, which holds the old secret, so treat them as a stop-gap.
