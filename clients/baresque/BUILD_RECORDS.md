@@ -59,3 +59,26 @@ Total about 3,066 deals. Moving stages in bulk may trigger HubSpot workflows or 
 - Missing To contact: create it.
 - Other internal email domains: not handled (keep the `@baresque.com.au` filter).
 - Stage default for new quote deals stays Prospect (1185288085) until stage-from-status replaces it.
+
+## Jim2 quote status to HubSpot stage (proposed, from the Jim2 Status dropdown, 7 Dec 2026)
+Jim2 quote statuses: ACCEPTED, Booked, CANCEL, Est. Comp., Estimate, Fishing, Prospect, REJECTED, Sent. Match case-insensitively, ignoring spaces and the full stop.
+
+| Jim2 status | HubSpot stage | Stage ID | Status of this line |
+|---|---|---|---|
+| Prospect | Prospect | 1185288085 | Matches by name |
+| Booked | Booked | 1185288086 | Matches by name |
+| Sent | Sent | 1185288088 | Matches by name |
+| Estimate | Estimate | 1333718182 | Matches by name |
+| Est. Comp. | Est. Comp. | 1333718183 | Matches by name |
+| ACCEPTED | ACCEPTED | 1333718184 | Matches by name |
+| REJECTED | Closed Lost | 1185288090 | Proposed |
+| CANCEL | Closed Lost | 1185288090 | Proposed, to confirm |
+| Fishing | (no HubSpot stage: removed 29 Oct) | to decide | Proposed: Prospect |
+| (job exists for the quote) | Closed Won | 1185288089 | Per workshop 1 and WF07 |
+| (Jim2 job status FINISH) | Finished | 1505244321 | Only if the stage is switched on (W49); otherwise stay Closed Won |
+
+Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and ACCEPTED quotes. Stage-from-status needs those quotes in the feed, so that filter has to change.
+
+## Answers (Yeran, 7 Dec 2026)
+- No HubSpot workflow fires on a stage change, so a bulk stage update will not message anyone.
+- The contact comes from the To address.
