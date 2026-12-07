@@ -126,3 +126,8 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 - HubSpot owner assignment is handled in HubSpot. n8n does not set the owner.
 - Migration cutoff date: to be decided later. `modifiedSince` stays at 2026-05-01 for now and the first full load is not being run yet.
 - Still wanted: the field name (not the values) on Jim2 card 25028 that holds the account manager's initials. Run the live helper `Get Jim2 Card (Company) details` with `jim2Id` = 25028 and read the node `Get Jim2 Card details - HTTP Request`.
+
+## Account manager per quote (7 Dec 2026)
+- Jim2 card 25028 (an account manager) has `cardCode` = `CHEV.JACK`. So a manager's initials are the `cardCode` of the card in `relationships.accountManager` on the quote.
+- Quote worker now looks it up (live helper `Get Jim2 Card (Company) details`, id `BcJWPbzXPs8uj5UI`, input `jim2Id`) and writes it to `jim2_account_manager`. Blank if the quote has no account manager or the card has no code.
+- Bug caught in testing the wiring: a duplicated connection into `Create Deal` (could have run it twice). Removed; every workflow scanned, none remain.

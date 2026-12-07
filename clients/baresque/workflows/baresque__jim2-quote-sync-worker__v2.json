@@ -104,7 +104,7 @@
         "resource": "deal",
         "stage": "={{ $('Start').item.json['Deal Stage ID'] }}",
         "additionalFields": {
-          "amount": "={{ $('Get Jim2 Quote').item.json.return_json.data.attributes.totalTF }}",
+          "amount": "={{ $('Get Jim2 Quote').first().json.return_json.data.attributes.totalTF }}",
           "customPropertiesUi": {
             "customPropertiesValues": [
               {
@@ -117,7 +117,7 @@
               },
               {
                 "property": "jim2_quote_status",
-                "value": "={{ $('Get Jim2 Quote').item.json.return_json.data.attributes.Status }}"
+                "value": "={{ $('Get Jim2 Quote').first().json.return_json.data.attributes.Status }}"
               },
               {
                 "property": "jim2_quote_comments",
@@ -129,7 +129,7 @@
               },
               {
                 "property": "jim2_account_manager",
-                "value": "={{ $json[\"Account Manager\"] }}"
+                "value": "={{ $('Account Manager Initials').first().json.accountManager }}"
               }
             ]
           },
@@ -391,7 +391,7 @@
             "customPropertiesValues": [
               {
                 "property": "jim2_account_manager",
-                "value": "={{ $('Start').item.json[\"Account Manager\"] }}"
+                "value": "={{ $('Account Manager Initials').first().json.accountManager }}"
               }
             ]
           }
@@ -490,75 +490,6 @@
       ],
       "id": "201a082e-06e7-42c5-99b5-b02b16840db9",
       "name": "HubSpot company found?"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "398c80e4-892a-4dba-ad6e-a78067dfa977",
-              "leftValue": "={{ $('Start').item.json[\"Account Manager\"] }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {},
-        "looseTypeValidation": true
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        2608,
-        448
-      ],
-      "id": "806d5b80-e94b-4f5c-9683-85b1fce1ceef",
-      "name": "Account manager supplied?"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "b2f4d94e-69b8-445c-8a28-5c5d887813d5",
-              "name": "Account Manager",
-              "value": "={{ $('Start').item.json[\"Account Manager\"] }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        2832,
-        352
-      ],
-      "id": "01412811-5a16-4780-bec1-2776eef15ae9",
-      "name": "Use supplied account manager"
-    },
-    {
-      "parameters": {},
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3.2,
-      "position": [
-        3040,
-        400
-      ],
-      "id": "189295ed-e6ad-4eb4-87ec-7cc455982379",
-      "name": "Merge owner info"
     },
     {
       "parameters": {
@@ -910,7 +841,7 @@
           "mode": "id"
         },
         "updateFields": {
-          "amount": "={{ $('Get Jim2 Quote').item.json.return_json.data.attributes.totalTF }}"
+          "amount": "={{ $('Get Jim2 Quote').first().json.return_json.data.attributes.totalTF }}"
         }
       },
       "type": "n8n-nodes-base.hubspot",
@@ -1257,7 +1188,7 @@
             {
               "id": "15285bfc-2e92-468a-8828-f6ad65307765",
               "name": "Jim2 Quote ID",
-              "value": "={{ $('Get Jim2 Quote').item.json.return_json.data.id }}",
+              "value": "={{ $('Get Jim2 Quote').first().json.return_json.data.id }}",
               "type": "string"
             }
           ]
@@ -1275,7 +1206,7 @@
     },
     {
       "parameters": {
-        "content": "## Sync one Jim2 quote to HubSpot (v2)\nInput item: `Jim2 Quote ID`, `Account Manager`, `Deal Pipeline ID`, `Deal Stage ID`, optional `Associated Contact Email`.\nNew quote: find or create company, create ONE deal (matched on `jim2_quote_id`), associate company and contact.\nExisting deal: fill a blank amount, set account manager if the deal has no owner. Nothing else is overwritten.\nReturns `resultSuccess`, `resultStatus`, `resultSubStatus`, `resultDescription`.",
+        "content": "## Sync one Jim2 quote to HubSpot (v2)\nInput item: `Jim2 Quote ID`, `Deal Pipeline ID`, `Deal Stage ID`. Optional: `Account Manager` (override), `Associated Contact Email`.\nAccount manager: taken from the quote's own account manager card (`cardCode`, e.g. CHEV.JACK) unless one is passed in.\nNew quote: find or create company, read comments and BD name, create ONE deal (matched on `jim2_quote_id`), link company and contact.\nExisting deal: fill a blank amount, set the account manager if the deal has no owner. Nothing else is overwritten.\nReturns `resultSuccess`, `resultStatus`, `resultSubStatus`, `resultDescription`.",
         "height": 260,
         "width": 560,
         "color": 5
@@ -1317,7 +1248,7 @@
           "conditions": [
             {
               "id": "0e7462ed-54e6-4ef9-b68c-ae041ce6cda0",
-              "leftValue": "={{ String(!!$('Start').item.json['Account Manager']) }}",
+              "leftValue": "={{ String(!!$('Account Manager Initials').first().json.accountManager) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -1339,6 +1270,95 @@
       ],
       "id": "6983f013-6204-45d0-8397-e9e7c7ae04ff",
       "name": "Account manager to set?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "dd4bb4a6-b3e7-485c-8dea-5e9805f7a53a",
+              "leftValue": "={{ String(!$('Start').first().json['Account Manager'] && !!$('Get Jim2 Quote').first().json.return_json.data.relationships?.accountManager?.data?.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        568,
+        832
+      ],
+      "id": "e644af74-42e1-4ca4-b1ab-393aaddff80b",
+      "name": "Need account manager lookup?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "BcJWPbzXPs8uj5UI",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Card (Company) details"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jim2Id": "={{ $('Get Jim2 Quote').first().json.return_json.data.relationships.accountManager.data.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "jim2Id",
+              "displayName": "jim2Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        788,
+        752
+      ],
+      "id": "a829fe63-b123-415d-9f51-5d492fa05de2",
+      "name": "Get Account Manager Card",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The account manager's initials: the value passed in, else the cardCode of the quote's account manager card (e.g. CHEV.JACK).\nconst supplied = String($('Start').first().json['Account Manager'] ?? '').trim();\nlet accountManager = supplied;\nif (!accountManager) {\n  const raw = $input.first().json.data;   // card text from the helper; absent when no lookup was done\n  if (typeof raw === 'string') {\n    try { accountManager = String(JSON.parse(raw).data?.attributes?.cardCode ?? '').trim(); } catch (e) { accountManager = ''; }\n  }\n}\nreturn [{ json: { accountManager } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        832
+      ],
+      "id": "1da7f536-a697-443e-83fb-6e8cf747b7eb",
+      "name": "Account Manager Initials"
     }
   ],
   "connections": {
@@ -1415,41 +1435,12 @@
       "main": [
         [
           {
-            "node": "Account manager supplied?",
+            "node": "Prepare input: Get Quote Comments",
             "type": "main",
             "index": 0
           }
         ],
         []
-      ]
-    },
-    "Account manager supplied?": {
-      "main": [
-        [
-          {
-            "node": "Use supplied account manager",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Prepare input: Get Quote Comments",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Use supplied account manager": {
-      "main": [
-        [
-          {
-            "node": "Merge owner info",
-            "type": "main",
-            "index": 0
-          }
-        ]
       ]
     },
     "Get Quote Comments and BD": {
@@ -1608,17 +1599,6 @@
         ]
       ]
     },
-    "Merge owner info": {
-      "main": [
-        [
-          {
-            "node": "Create Deal",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Merge contact ID": {
       "main": [
         [
@@ -1645,7 +1625,7 @@
       "main": [
         [
           {
-            "node": "Find Deal by Quote ID",
+            "node": "Need account manager lookup?",
             "type": "main",
             "index": 0
           }
@@ -1773,6 +1753,46 @@
         [
           {
             "node": "Result: deal exists, no change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need account manager lookup?": {
+      "main": [
+        [
+          {
+            "node": "Get Account Manager Card",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Account Manager Initials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Account Manager Card": {
+      "main": [
+        [
+          {
+            "node": "Account Manager Initials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Account Manager Initials": {
+      "main": [
+        [
+          {
+            "node": "Find Deal by Quote ID",
             "type": "main",
             "index": 0
           }
