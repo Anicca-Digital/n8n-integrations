@@ -15,23 +15,21 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 |---|---|
 | `workflows/hubspot-to-tripleseat/showtime__hubspot-tripleseat-lead-sync__v2.json` | Main workflow (10 nodes) |
 | `workflows/hubspot-to-tripleseat/showtime__error-handler__v2.json` | Error workflow (2 nodes) |
-| `code-nodes/*.js` | JS of the 4 Code nodes. The workflow JSON is the source of truth; change both in one commit |
+| `code-nodes/*.js` | JS of the 4 Code nodes (`read-events.js`, `build-leads.js`, `summarise-results.js`, `finish.js`). The workflow JSON is the source of truth; change both in one commit |
 | `workflows/hubspot-to-tripleseat/archive/` | v1 exports and `v1-code-nodes/`, superseded, reference only |
 | `BUILD_RECORDS.md` | Resolved IDs and open items |
 
 ## Rules
 - **Versioning:** a behaviour change is a new `v<n+1>` file; `git mv` the old one into `archive/`. (An interim v2 with no Code nodes was deleted on request before it was ever imported; the current v2 replaces it.)
 - **Venue and referral source are sent as plain names** (no Tripleseat IDs exist for them, per Showtime 2026-12-07) into the fields named in Settings `venueTripleseatField` / `referralTripleseatField`. There is no lookup table, so an unknown name is not caught by n8n.
-- **The signature URL is read from the webhook item (`webhookUrl`)**, so there is no URL setting.
 - **Settings node is the only place for values.** Property lists are derived from it (`leadFieldMap`, `customFieldMap`, `propertiesToClear`), so there is no second list to keep in step.
-- **Never commit pinData, the HubSpot client secret or any token.** `Settings.hubspotClientSecret` is pasted in the n8n editor only. Blank it before every export, then search the export for `eyJ`, `Bearer` and the secret.
+- **Never commit pinData or any token.** The webhook output in pinData can carry request headers and cookies. Strip it before every export, then search the export for `eyJ` and `Bearer`.
 - **No retry on Create Tripleseat Lead.** Retry only on HubSpot batch read and batch update (idempotent).
 - **Failure state:** on `partial` or `failed` the form properties and `n8n_trigger` are NOT cleared. A `partial` status blocks the next run for that contact until `tripleseat_sync_status` is cleared (duplicate guard). For `partial` the team creates the failed venue by hand; re-triggering would duplicate the leads that exist.
 - **Shipped safe:** `validateOnly: true`, `testMode: true` in Settings. Both must be switched off deliberately at go-live.
-- Edit Fields (Settings) must keep **Strip Binary Data off**: the signature check reads the raw request body.
 
 ## Known deviations (deliberate)
-- **Webhook node has `authentication: none`** (validator ERROR `webhook-no-auth`). The agreed trigger is a HubSpot project-app webhook, which cannot send a custom header, so the first Code node verifies HubSpot's v3 signature. It needs `require('crypto')` in the Cloud Code node (manual check, README).
+- **Webhook node has `authentication: none`** (validator ERROR `webhook-no-auth`). The agreed trigger is a HubSpot project-app webhook, which cannot send a custom header. No signature check (Showtime decision 2026-12-07): **Build Leads** only acts on contacts whose `n8n_trigger` is `true` in HubSpot, and the contact is re-read from HubSpot, so a forged request cannot inject lead data. Residual risks accepted: a leaked URL can burn executions, and a forged event during a real run could duplicate leads. Keep the URL private; rotate the webhook `path` if it leaks.
 - Leads for every venue are attempted even if an earlier venue fails. One bad contact (missing field, no venue) stops the whole run with a clear email; other contacts in that HubSpot batch keep `n8n_trigger = true` and need the retry step. Batches of several contacts are rare.
 - Lead body is sent as JSON `{ "lead": {...} }`. Tripleseat field names, the custom field format (`custom_fields` keyed by field ID) and the lead-ID field in the response are **unverified** (docs page was unreadable in the build session).
 - Validator WARNs accepted: `fanout-mode` on Summarise Results and Finish (they deliberately take all items), `fanout-side-effect` and `retry-on-create` on Update HubSpot Contacts (runs once, after Summarise Results; the batch update is idempotent), `no-error-workflow` (set manually, README step).

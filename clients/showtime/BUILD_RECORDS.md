@@ -20,6 +20,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 - TripleSeat Web Lead source ID = `2`. In Settings `leadSourceId`.
 - Partner's name goes into `additional_information`, followed by the couple's answer to the general information question.
 - Only the first lead ID is written back to HubSpot.
+- No webhook signature check (Showtime decision 2026-12-07; no HubSpot client secret needed).
 - Error notification must name the venue whose lead failed, so the team can fix it by hand without duplicating the successful leads (the **Finish** node does this).
 
 **Open items (`TODO` in the Settings node unless noted)**
@@ -34,9 +35,8 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 | 7 | Error email address (W18) and sender | Showtime | **Email Showtime** node (error workflow) |
 | 8 | Sync status values (W19), type of `tripleseat_sync_date` (date vs date-time) | Anicca creates the properties | Settings `syncStatusValues`; `new Date().toISOString()` in **Summarise Results** (use `.slice(0, 10)` for a date property) |
 | 9 | One lead per venue confirmed by Sales (W30) | Showtime Sales | Build is per-venue as agreed |
-| 10 | HubSpot project app client secret | Anicca / Showtime | Settings `hubspotClientSecret` |
-| 11 | How `n8n_trigger` is set to true on form submit (hidden form field or a HubSpot workflow) | Anicca / Showtime | HubSpot side, see README |
-| 12 | Email opt-in is not sent to Tripleseat | Agreed 2026-12-06: confirm with Showtime before adding | |
+| 10 | How `n8n_trigger` is set to true on form submit (hidden form field or a HubSpot workflow) | Anicca / Showtime | HubSpot side, see README |
+| 11 | Email opt-in is not sent to Tripleseat | Agreed 2026-12-06: confirm with Showtime before adding | |
 
 **Findings to tell Showtime**
 - Budget option `#300+ per person` looks like a typo for `$300+ per person`. The flow passes the value through as text, so it works either way.

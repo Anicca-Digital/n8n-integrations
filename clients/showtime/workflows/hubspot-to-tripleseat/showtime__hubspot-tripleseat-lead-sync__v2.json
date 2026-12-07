@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Showtime Event Group: HubSpot wedding enquiry to Tripleseat leads\n**Purpose:** when `n8n_trigger` changes to true on a HubSpot contact, create one Tripleseat lead per ticked venue, write the first lead ID and sync status back, clear the form properties and reset `n8n_trigger`.\n**Owner:** Showtime Event Group maintains this workflow (built by Anicca Digital).\n**Scope:** leads only. No Tripleseat contacts, no HubSpot companies or deals, no emails to enquirers.\n\n### Manual steps before it works\n1. Connect credentials on **Get Contacts** and **Update HubSpot Contacts** (HubSpot Service Key account) and **Create Tripleseat Lead** (`Query Auth account`). Open each node and check the \"not connected\" warning is gone.\n2. Import the error workflow first, then Settings > Error Workflow > pick it.\n3. Open **Settings** and replace every `TODO` (HubSpot client secret, Tripleseat endpoint).\n4. Copy the Production URL of **HubSpot Webhook** into HubSpot's project app webhook settings.\n5. Test with `validateOnly` = true (the run stops after **Validate Only?**; open its True output to see each lead). Then `validateOnly` = false with `testMode` = true.\n6. Go-live: `testMode` = false, `validateOnly` = false, `skipSignatureCheck` = false. Publish.",
+        "content": "## Showtime Event Group: HubSpot wedding enquiry to Tripleseat leads\n**Purpose:** when `n8n_trigger` changes to true on a HubSpot contact, create one Tripleseat lead per ticked venue, write the first lead ID and sync status back, clear the form properties and reset `n8n_trigger`.\n**Owner:** Showtime Event Group maintains this workflow (built by Anicca Digital).\n**Scope:** leads only. No Tripleseat contacts, no HubSpot companies or deals, no emails to enquirers.\n\n### Manual steps before it works\n1. Connect credentials on **Get Contacts** and **Update HubSpot Contacts** (HubSpot Service Key account) and **Create Tripleseat Lead** (`Query Auth account`). Open each node and check the \"not connected\" warning is gone.\n2. Import the error workflow first, then Settings > Error Workflow > pick it.\n3. Open **Settings** and replace every `TODO` (the Tripleseat endpoint).\n4. Copy the Production URL of **HubSpot Webhook** into HubSpot's project app webhook settings.\n5. Test with `validateOnly` = true (the run stops after **Validate Only?**; open its True output to see each lead). Then `validateOnly` = false with `testMode` = true.\n6. Go-live: `testMode` = false, `validateOnly` = false. Publish.",
         "height": 540,
         "width": 780,
         "color": 5
@@ -55,9 +55,7 @@
         "path": "showtime-hubspot-wedding-enquiry",
         "authentication": "none",
         "responseMode": "onReceived",
-        "options": {
-          "rawBody": true
-        }
+        "options": {}
       },
       "id": "6438c155-aa1d-5042-a816-7365d1a4aa5d",
       "name": "HubSpot Webhook",
@@ -69,7 +67,7 @@
       ],
       "webhookId": "2d39c593-1a96-5f22-b030-cf456c4dadbb",
       "notesInFlow": true,
-      "notes": "No n8n auth: HubSpot project-app webhooks cannot send a header, so the next steps check HubSpot's signature. Replies 200 at once."
+      "notes": "No n8n auth: HubSpot project-app webhooks cannot send a header. Safe enough because the flow re-reads each contact from HubSpot and acts only if n8n_trigger is true there. Replies 200 at once."
     },
     {
       "parameters": {
@@ -86,18 +84,6 @@
               "name": "testMode",
               "value": true,
               "type": "boolean"
-            },
-            {
-              "id": "a81006b4-77de-5c22-96b9-023c2351c5f0",
-              "name": "skipSignatureCheck",
-              "value": false,
-              "type": "boolean"
-            },
-            {
-              "id": "f59b9734-a571-5f6f-9778-6c2d6e5c51b8",
-              "name": "hubspotClientSecret",
-              "value": "TODO_HUBSPOT_APP_CLIENT_SECRET",
-              "type": "string"
             },
             {
               "id": "2805f629-cbad-56b6-8b5e-cfd23818f139",
@@ -186,9 +172,7 @@
           ]
         },
         "includeOtherFields": true,
-        "options": {
-          "stripBinary": false
-        }
+        "options": {}
       },
       "id": "d6294778-d546-5131-b6e4-8b8eeff83e16",
       "name": "Settings",
@@ -199,14 +183,14 @@
         760
       ],
       "notesInFlow": true,
-      "notes": "Everything Showtime edits. validateOnly and testMode are ON. Search for TODO. Paste the client secret here in n8n only."
+      "notes": "Everything Showtime edits. validateOnly and testMode are ON. Search for TODO. "
     },
     {
       "parameters": {
-        "jsCode": "// Node: Verify Signature And Read Events (Code, run once for all items)\n// 1. Checks HubSpot's v3 signature (project-app webhooks cannot send a custom header).\n// 2. Keeps only events where n8n_trigger changed to true, one entry per contact.\n// 3. Works out which HubSpot properties to read, from the Settings node, so Showtime\n//    never keeps a second list.\n// Output: ONE item { ids, properties } for the batch read, or nothing (the run ends).\nconst cfg = $('Settings').first().json;\nconst headers = $input.first().json.headers || {};\n// HubSpot signs the exact URL it called. n8n gives it to us, so nothing to set up.\nconst webhookUrl = $input.first().json.webhookUrl;\n\nconst verifyAndRead = (raw) => {\n  if (!cfg.skipSignatureCheck) {\n    let crypto;\n    try { crypto = require('crypto'); } catch (e) {\n      throw new Error('This Code node cannot load \"crypto\". See the README section \"Signature check\".');\n    }\n    if (String(cfg.hubspotClientSecret).startsWith('TODO')) {\n      throw new Error('Settings: hubspotClientSecret must be filled in.');\n    }\n    if (!webhookUrl) throw new Error('The webhook item has no webhookUrl, so the signature cannot be checked.');\n    const signature = headers['x-hubspot-signature-v3'];\n    const timestamp = headers['x-hubspot-request-timestamp'];\n    if (!signature || !timestamp) throw new Error('Webhook rejected: HubSpot signature headers are missing.');\n    if (Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1000) throw new Error('Webhook rejected: timestamp is older than 5 minutes.');\n    const expected = crypto.createHmac('sha256', cfg.hubspotClientSecret)\n      .update('POST' + webhookUrl + raw + timestamp).digest('base64');\n    const a = Buffer.from(expected), b = Buffer.from(String(signature));\n    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Webhook rejected: HubSpot signature does not match.');\n  }\n\n  let events;\n  try { events = JSON.parse(raw); } catch (e) { throw new Error('Webhook body is not valid JSON: ' + e.message); }\n  if (!Array.isArray(events)) events = [events];\n  const ids = [...new Set(events\n    .filter(ev => ev.propertyName === 'n8n_trigger' && String(ev.propertyValue) === 'true' && ev.objectId)\n    .map(ev => String(ev.objectId)))];\n  if (!ids.length) return []; // e.g. n8n_trigger reset to false: nothing to do\n\n  const properties = [...new Set([\n    ...Object.values(cfg.leadFieldMap),\n    cfg.venuesProperty, cfg.referralProperty, cfg.notesProperty, cfg.partnerNameProperty,\n    ...Object.values(cfg.customFieldMap),\n    ...String(cfg.propertiesToClear).split(',').map(s => s.trim()),\n    'n8n_trigger', 'tripleseat_lead_id', 'tripleseat_sync_date', 'tripleseat_sync_status',\n  ].filter(Boolean))];\n  return [{ json: { ids, properties } }];\n};\n\n// Promise chain (not top-level await) so the repo validator's plain-JS syntax check passes.\nreturn this.helpers.getBinaryDataBuffer(0, 'data').then(buf => verifyAndRead(buf.toString('utf8')));\n"
+        "jsCode": "// Node: Read Events (Code, run once for all items)\n// 1. Keeps only HubSpot events where n8n_trigger changed to true, one entry per contact.\n// 2. Works out which HubSpot properties to read, from the Settings node, so Showtime\n//    never keeps a second list.\n// Output: ONE item { ids, properties } for the batch read, or nothing (the run ends).\n// The webhook has no authentication. That is safe enough because Build Leads re-reads each\n// contact from HubSpot and only acts when n8n_trigger is really true there.\nconst cfg = $('Settings').first().json;\nlet events = $input.first().json.body;\nif (!Array.isArray(events)) events = [events];\n\nconst ids = [...new Set(events\n  .filter(ev => ev && ev.propertyName === 'n8n_trigger' && String(ev.propertyValue) === 'true' && ev.objectId)\n  .map(ev => String(ev.objectId)))];\nif (!ids.length) return []; // e.g. n8n_trigger reset to false: nothing to do\n\nconst properties = [...new Set([\n  ...Object.values(cfg.leadFieldMap),\n  cfg.venuesProperty, cfg.referralProperty, cfg.notesProperty, cfg.partnerNameProperty,\n  ...Object.values(cfg.customFieldMap),\n  ...String(cfg.propertiesToClear).split(',').map(s => s.trim()),\n  'n8n_trigger', 'tripleseat_lead_id', 'tripleseat_sync_date', 'tripleseat_sync_status',\n].filter(Boolean))];\nreturn [{ json: { ids, properties } }];\n"
       },
-      "id": "84b3bd24-0786-553e-beb4-d31600c2966c",
-      "name": "Verify Signature And Read Events",
+      "id": "f8d908ab-cfdd-5de6-99cc-6a41ce4881f1",
+      "name": "Read Events",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -214,7 +198,7 @@
         760
       ],
       "notesInFlow": true,
-      "notes": "Checks the HubSpot signature. Ends the run unless n8n_trigger changed to true."
+      "notes": "Keeps contacts whose n8n_trigger changed to true. Ends the run if there are none. Builds the property list from Settings."
     },
     {
       "parameters": {
@@ -411,14 +395,14 @@
       "main": [
         [
           {
-            "node": "Verify Signature And Read Events",
+            "node": "Read Events",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Verify Signature And Read Events": {
+    "Read Events": {
       "main": [
         [
           {
