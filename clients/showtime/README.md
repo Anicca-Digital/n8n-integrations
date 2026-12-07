@@ -44,7 +44,7 @@ The properties read from HubSpot are built from these automatically. `additional
    - **Get Contacts** and **Update HubSpot Contacts**: `HubSpot Service Key account` (type HubSpot Service Key, scopes `crm.objects.contacts.read` and `.write`)
    - **Create Tripleseat Lead**: `Query Auth account` (already created by Showtime)
 4. Fill every `TODO` in **Settings** (the Tripleseat endpoint).
-5. Copy the **HubSpot Webhook** Production URL into the HubSpot app's webhook settings. Publish. (The signature check reads the URL from the request itself, so there is no URL to put in Settings.)
+5. Copy the **HubSpot Webhook** Production URL into the HubSpot app's webhook settings. Publish.
 
 ### Webhook security
 The webhook has no authentication, because HubSpot project-app webhooks cannot send a secret header. This is safe enough for lead creation: the flow re-reads each contact from HubSpot and only acts when `n8n_trigger` is really `true` there, so a fake request for another contact is ignored. Keep the webhook URL private. If it leaks, change the `path` in the **HubSpot Webhook** node and in the HubSpot app.
