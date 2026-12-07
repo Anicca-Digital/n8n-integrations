@@ -50,7 +50,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes?filter[accountManager.id][-eq]={{ $json.accountManagerId }}&filter[lastModified][-gt]={{ $json.modifiedSince }}",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes?filter[accountManager.id][-eq]{{ $json.accountManagerId }}&filter[lastModified][-gt]{{ $json.modifiedSince }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "oAuth2Api",
         "options": {

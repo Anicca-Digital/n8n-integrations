@@ -131,3 +131,8 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 - Jim2 card 25028 (an account manager) has `cardCode` = `CHEV.JACK`. So a manager's initials are the `cardCode` of the card in `relationships.accountManager` on the quote.
 - Quote worker now looks it up (live helper `Get Jim2 Card (Company) details`, id `BcJWPbzXPs8uj5UI`, input `jim2Id`) and writes it to `jim2_account_manager`. Blank if the quote has no account manager or the card has no code.
 - Bug caught in testing the wiring: a duplicated connection into `Create Deal` (could have run it twice). Removed; every workflow scanned, none remain.
+
+## Jim2 filter syntax (learned 7 Dec 2026, from a 500 error)
+- Operator filters put the value **straight after** the operator, with no `=`: `filter[lastModified][-gt]2026-05-01T00:00:00`, `filter[accountManager.id][-eq]25028`, `filter[AccMngNo][-eq]25028`.
+- Plain equality uses `=`: `filter[Current]=T`, `filter[isActive]=T`.
+- With an `=` after an operator Jim2 reads `lastModified][-gt` as a field name and answers `500 Unknown filter field`. My first v2 dispatchers had this mistake. Fixed in both dispatchers (main and `alt-oauth2-credential/`); no operator filter with `=` remains in the repo.

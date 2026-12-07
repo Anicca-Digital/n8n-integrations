@@ -50,7 +50,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs?filter[Current]=T{{ $('Settings').first().json.accountManagerId ? '&filter[AccMngNo][-eq]=' + $('Settings').first().json.accountManagerId : '' }}",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs?filter[Current]=T{{ $('Settings').first().json.accountManagerId ? '&filter[AccMngNo][-eq]' + $('Settings').first().json.accountManagerId : '' }}",
         "authentication": "none",
         "options": {
           "response": {

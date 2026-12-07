@@ -50,7 +50,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs?filter[AccMngNo][-eq]={{ $json.accountManagerId }}&filter[Current]=T",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs?filter[AccMngNo][-eq]{{ $json.accountManagerId }}&filter[Current]=T",
         "authentication": "genericCredentialType",
         "genericAuthType": "oAuth2Api",
         "options": {
