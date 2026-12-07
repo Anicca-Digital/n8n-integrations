@@ -14,7 +14,8 @@ const formatDate = v => {
   const d = /^\d{9,}$/.test(s) ? new Date(Number(s)) : new Date(s.slice(0, 10) + 'T00:00:00Z');
   if (isNaN(d)) throw new Error(`Cannot read the date "${s}".`);
   const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0'), day = String(d.getUTCDate()).padStart(2, '0');
-  return cfg.tripleseatDateFormat === 'YYYY-MM-DD' ? `${y}-${m}-${day}` : `${m}/${day}/${y}`;
+  const fmt = String(cfg.tripleseatDateFormat || 'DD-MM-YYYY');
+  return fmt.replace('YYYY', y).replace('MM', m).replace('DD', day); // any mix of YYYY, MM, DD and separators
 };
 const yesNo = v => (v === 'true' ? 'Yes' : v === 'false' ? 'No' : v);
 
