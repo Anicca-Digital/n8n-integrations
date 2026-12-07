@@ -136,3 +136,14 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 - Operator filters put the value **straight after** the operator, with no `=`: `filter[lastModified][-gt]2026-05-01T00:00:00`, `filter[accountManager.id][-eq]25028`, `filter[AccMngNo][-eq]25028`.
 - Plain equality uses `=`: `filter[Current]=T`, `filter[isActive]=T`.
 - With an `=` after an operator Jim2 reads `lastModified][-gt` as a field name and answers `500 Unknown filter field`. My first v2 dispatchers had this mistake. Fixed in both dispatchers (main and `alt-oauth2-credential/`); no operator filter with `=` remains in the repo.
+
+## What the first real quote list showed (7 Dec 2026, filter test: manager 25028, changed since 1 Dec)
+- The hard-typed filter `filter[accountManager.id][-eq]25028&filter[lastModified][-gt]2026-12-01T00:00:00` works; about 40 quotes came back, no paging links at the end of the body. Whether Jim2 caps the list size is not known.
+- **Correction:** I said earlier that Priority is not a reliable second-tender flag. It is: `Priority` = `2nd tenderer` appears on several quotes (others `Normal`, `Urgent`). The quote I looked at first was simply `Normal` at that moment. Workshop 2 stands: Priority marks a second tender.
+- **Project name = `ItemDesc`.** Two quotes for the same project share it (one `2nd tenderer`, one `Normal`). This is the field to match split tenders on.
+- `Type` values seen: Normal, EXPRESS, Major Projects, Reject-Design (en dash). Status values seen: Prospect, Sent, ACCEPTED, REJECTED, CANCEL.
+- **Quotes carry `JobNo`** (ACCEPTED quotes show the job number). The quote-to-job link can also be read from the quote.
+- **`totalTF` is reliable**: filled on priced quotes, 0 on unpriced ones (my earlier worry about an unreliable total was wrong). Many quotes are created at 0 and priced later, which exposed the amount bug below.
+- Bug found and fixed: the worker only filled a *blank* amount, so a deal created at 0 stayed at 0. Now 0 counts as blank.
+- Each quote in the list carries about 7 KB (mostly `FooterText`). The dispatchers now strip the long text fields while parsing.
+- Open: should a later Jim2 total overwrite an amount HubSpot already holds (revised quotes)? Today a non-zero amount is left alone.

@@ -83,7 +83,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Jim2 returns the JSON:API body as text in `data`. Turn each record into its own item.\nconst out = [];\nfor (const item of $input.all()) {\n  const body = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n  for (const rec of (body.data || [])) out.push({ json: rec });\n}\nreturn out;"
+        "jsCode": "// Jim2 returns the JSON:API body as text in `data`. One item per record. The long text fields (terms and conditions, notes, addresses) are dropped to keep the run light: only the id, status and the relationships are needed here.\nconst DROP = ['FooterText', 'HeaderText', 'InvoiceDesc', 'FaultDesc', 'SerialNo', 'quoteDetails'];\nconst out = [];\nfor (const item of $input.all()) {\n  const body = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n  for (const rec of (body.data || [])) {\n    for (const k of DROP) delete rec.attributes?.[k];\n    out.push({ json: rec });\n  }\n}\nreturn out;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

@@ -802,23 +802,24 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "strict",
+            "typeValidation": "loose",
             "version": 3
           },
           "conditions": [
             {
-              "id": "be1240d1-8ac6-475f-bd62-7a2c8b9942af",
-              "leftValue": "={{ $('Find Deal by Quote ID').item.json.results[0].properties.amount }}",
+              "id": "f8dc164f-7402-4639-a384-63d86f4b6d62",
+              "leftValue": "={{ String(!(parseFloat($('Find Deal by Quote ID').first().json.results[0].properties.amount) > 0) && Number($('Get Jim2 Quote').first().json.return_json.data.attributes.totalTF) > 0) }}",
               "rightValue": "",
               "operator": {
-                "type": "string",
-                "operation": "empty",
+                "type": "boolean",
+                "operation": "true",
                 "singleValue": true
               }
             }
           ],
           "combinator": "and"
         },
+        "looseTypeValidation": true,
         "options": {}
       },
       "type": "n8n-nodes-base.if",
