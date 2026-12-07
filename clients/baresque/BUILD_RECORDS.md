@@ -82,3 +82,10 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 ## Answers (Yeran, 7 Dec 2026)
 - No HubSpot workflow fires on a stage change, so a bulk stage update will not message anyone.
 - The contact comes from the To address.
+
+## Stage mapping decisions (Yeran, 7 Dec 2026)
+- Fishing maps to Booked.
+- CANCEL maps to Closed Lost (like REJECTED).
+- Today deals reach Closed Won by a **HubSpot workflow** when the Jim2 quote is converted to a job and linked to the deal. n8n must not set Closed Won or fight that workflow. Who moves deals to Sent today is still not known.
+- Finished (ACCEPTED, REJECTED, CANCEL) quotes are included in the nightly read.
+- Built into the v2 quote dispatcher with `stageWriteMode: 'log'`. Not yet imported or run.

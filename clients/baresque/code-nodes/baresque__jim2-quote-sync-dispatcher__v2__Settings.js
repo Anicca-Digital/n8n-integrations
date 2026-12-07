@@ -4,8 +4,25 @@
 return [{ json: {
   accountManagerId: 25028,               // Jim2 account manager id. Same filter as the live sync (one person). Change or remove for migration.
   accountManagerInitials: 'CHEV.JACK',   // written to the deal's jim2_account_manager. Same as the live sync.
-  modifiedSince: '2026-05-01T00:00:00',  // only Jim2 records changed after this. Same as the live sync. Move back for migration.
-  dealPipelineId: '805555820',           // HubSpot Sales Pipeline (confirmed 3 Dec, portal 21306972)
-  dealStageId: '1185288085',             // Prospect (HubSpot stage list, 3 Dec). Same stage the live sync uses for new quote deals. 1185288086 is Booked.
-  updateStatusProperty: true             // quote dispatcher only: copy the Jim2 status into the deal's jim2_quote_status text property when it changes
+  modifiedSince: '2026-05-01T00:00:00',  // only Jim2 quotes changed after this. Same as the live sync.
+  dealPipelineId: '805555820',           // HubSpot Sales Pipeline (portal 21306972)
+  dealStageId: '1185288085',             // fallback stage for a new deal when the Jim2 status is not in stageMap (Prospect)
+  updateStatusProperty: true,            // copy the Jim2 status into the deal text property jim2_quote_status when it changes
+  stageWriteMode: 'log',                 // 'log' = only record the planned stage moves in the run log. 'write' = move the deals. Start on 'log', review, then switch.
+  // Jim2 quote status (lower case, letters and digits only) -> HubSpot stage id. Confirmed 7 Dec 2026.
+  stageMap: {
+    prospect: '1185288085',              // Prospect
+    booked: '1185288086',                // Booked
+    fishing: '1185288086',               // Fishing has no HubSpot stage (removed 29 Oct): mapped to Booked
+    sent: '1185288088',                  // Sent
+    estimate: '1333718182',              // Estimate
+    estcomp: '1333718183',               // Est. Comp.
+    accepted: '1333718184',              // ACCEPTED
+    rejected: '1185288090',              // Closed Lost
+    cancel: '1185288090'                 // Closed Lost
+  },
+  // Quotes in these Jim2 statuses are finished: they update an existing deal but never create a new one.
+  finishedStatuses: ['accepted', 'rejected', 'cancel'],
+  // n8n never moves a deal out of these stages. Closed Won and Finished are set by the HubSpot workflow when the job is linked. Closed Lost is set by sales or by n8n.
+  terminalStageIds: ['1185288089', '1505244321', '1185288090']
 } }];

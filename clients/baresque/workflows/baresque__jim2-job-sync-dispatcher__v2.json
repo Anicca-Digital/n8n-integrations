@@ -20,7 +20,7 @@
         0,
         160
       ],
-      "id": "751fd6d8-6a0b-4836-aa0f-387d65f0d474",
+      "id": "47161134-1212-4590-8186-dc0604f6ac11",
       "name": "Schedule: midnight Sydney"
     },
     {
@@ -31,7 +31,7 @@
         0,
         0
       ],
-      "id": "c942755e-6174-4e34-b5a2-61480288a2c2",
+      "id": "f1721b55-b365-4dca-91dc-2abd20df6a93",
       "name": "Manual run"
     },
     {
@@ -44,7 +44,7 @@
         240,
         80
       ],
-      "id": "897b0d50-7e10-45e6-8071-b1ac4eed03be",
+      "id": "7339dfdc-50c3-4938-880c-ae52bfe9579e",
       "name": "Settings"
     },
     {
@@ -67,7 +67,7 @@
         480,
         80
       ],
-      "id": "34345315-047b-4538-a3b7-8f9fd5845e19",
+      "id": "ef251d15-b343-41db-b0a0-d65b9ed71a05",
       "name": "Get Jim2 Jobs",
       "credentials": {
         "oAuth2Api": {
@@ -88,7 +88,7 @@
         720,
         80
       ],
-      "id": "239e3f2a-f17b-46c5-a229-362a58101b85",
+      "id": "5f969bd7-81cf-4873-990f-aab0f12f2af9",
       "name": "Parse Jobs"
     },
     {
@@ -104,7 +104,7 @@
         960,
         80
       ],
-      "id": "b6298a1c-af8e-4000-8935-aa3d63156a3b",
+      "id": "906dea38-decd-4c5d-a7a1-606206f5a322",
       "name": "Loop Over Jobs"
     },
     {
@@ -135,7 +135,7 @@
         1200,
         80
       ],
-      "id": "6d336ab5-3837-4fe5-b87f-d35a9493b2f0",
+      "id": "f6a5e493-c59f-4a6a-b2d2-bbdf070d2a41",
       "name": "Look Up Job Run Log",
       "alwaysOutputData": true
     },
@@ -150,7 +150,7 @@
           },
           "conditions": [
             {
-              "id": "c2a50594-aa97-40b1-a29d-6431552c7351",
+              "id": "ac8d82ca-36db-4d2c-9942-1724f708de0f",
               "leftValue": "={{ String(($json.syncStatus ?? '') === 'SYNC_SUCCESS' && ($json.JobStatus ?? '') === 'FINISH') }}",
               "rightValue": "",
               "operator": {
@@ -171,7 +171,7 @@
         1440,
         80
       ],
-      "id": "a4ff7f2a-3345-4a40-8390-79c90de2c983",
+      "id": "584f992f-6ad0-4099-a418-956c28348240",
       "name": "Already synced and finished?"
     },
     {
@@ -253,7 +253,7 @@
         1680,
         160
       ],
-      "id": "871c79ba-1e06-43d2-a66d-2a0352873e9f",
+      "id": "4767cd7d-1295-42f9-b9b8-0c5cb4962b83",
       "name": "Log Job Started"
     },
     {
@@ -261,25 +261,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "e61486e7-3620-43c3-a385-cf52bde5b935",
+              "id": "f7b8fea0-4e39-4d64-bd33-de7c1b721a90",
               "name": "Jim2 Job ID",
               "value": "={{ parseInt($('Loop Over Jobs').item.json.id) }}",
               "type": "number"
             },
             {
-              "id": "20317a5a-856d-46fa-bdd5-f8ef57354bbb",
+              "id": "656f74e6-082c-418e-a264-95273b51acb3",
               "name": "Jim2 Account Manager",
               "value": "={{ $('Settings').first().json.accountManagerInitials }}",
               "type": "string"
             },
             {
-              "id": "99c00578-060f-4d66-82f6-2ec7b6edce5f",
+              "id": "bc9a3b0f-b4ab-4678-8f23-70fab1a8fe01",
               "name": "Deal Pipeline ID",
               "value": "={{ $('Settings').first().json.dealPipelineId }}",
               "type": "string"
             },
             {
-              "id": "480e00cd-d0a0-4065-a17d-ff6cab676283",
+              "id": "35444b31-1301-4ea6-bef8-be3b8d1c74b6",
               "name": "Deal Stage ID",
               "value": "={{ $('Settings').first().json.dealStageId }}",
               "type": "string"
@@ -294,7 +294,7 @@
         1920,
         160
       ],
-      "id": "d39b79c7-f030-4e68-93b9-a8abb1b6d405",
+      "id": "acff7199-b8b4-46f1-b32b-601ecc5307c1",
       "name": "Prepare input: Sync Job"
     },
     {
@@ -313,7 +313,7 @@
         2160,
         160
       ],
-      "id": "ed125a7e-d4c6-44aa-9986-2feb0f07bce3",
+      "id": "0b6cd26c-7ede-4365-8334-9e9d6ebb07c3",
       "name": "Sync Job to HubSpot",
       "onError": "continueErrorOutput"
     },
@@ -396,7 +396,7 @@
         2400,
         80
       ],
-      "id": "5f246bbd-c5a4-405c-9f56-e097671b3773",
+      "id": "63e5c44e-8181-4831-a7d8-a9eabc8dbec9",
       "name": "Write Job Result"
     },
     {
@@ -477,7 +477,7 @@
         2400,
         320
       ],
-      "id": "f65a0518-b939-4a1a-9de8-9e09bfdebd83",
+      "id": "e70b60b6-d47a-4a59-ae97-a7ba18bf9e10",
       "name": "Write Job Error"
     },
     {
@@ -493,7 +493,7 @@
         -40,
         -300
       ],
-      "id": "76a90576-a036-4d8f-914b-96c6f8b1292d",
+      "id": "5d66b0d1-f717-49a8-b8a3-6ca08933aa8c",
       "name": "Note 1: Setup checklist (do once after import)"
     },
     {
@@ -509,7 +509,7 @@
         1160,
         -260
       ],
-      "id": "d101a05a-fffc-4a8d-b2c3-584045c07b1a",
+      "id": "1472373b-387c-4d01-bae5-0e0f8decedd2",
       "name": "Note 2: Which jobs are synced"
     }
   ],

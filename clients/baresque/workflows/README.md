@@ -27,7 +27,7 @@ All names end in `(v2)`, so they sit next to the live workflows without clashing
    - `Find or Create HubSpot Company` and `Match Contact on Jim2 Company Card` call the **existing live** helpers (IDs kept). Leave them.
 4. **Error workflow.** Settings > Error Workflow = the existing shared error handler, on **every** one of the 9 workflows.
 5. **Data tables.** The dispatchers use the existing tables `Jim2 HubSpot Quote Sync Trackng` and `Jim2 to HS Job Sync Tracking`, and the worker's `Midnight Sync Tracking Errors`. Confirm each table shows after import.
-6. **Settings node** (in each dispatcher): check `accountManagerId`, `accountManagerInitials`, `modifiedSince`, `dealPipelineId`, `dealStageId`, `updateStatusProperty`. `dealStageId` is `1185288085` (Prospect), the same stage the live sync uses. `1185288086` is Booked.
+6. **Settings node** (in each dispatcher; the quote one also has `stageMap`, `stageWriteMode`): check `accountManagerId`, `accountManagerInitials`, `modifiedSince`, `dealPipelineId`, `dealStageId`, `updateStatusProperty`. `dealStageId` is `1185288085` (Prospect), the same stage the live sync uses. `1185288086` is Booked.
 7. Publish the helpers and workers first, the dispatchers last. **Do not publish the v2 dispatchers while the live midnight triggers are still on.** Switch the live ones off on cutover day.
 
 ## What changed (and what did not)
@@ -39,7 +39,7 @@ Changed on purpose (all listed so you can veto):
 | 1 | Jim2 secrets removed from workflows; auth by n8n credential. Read token workflow and write/training token workflows are not used | Plaintext secret in 4 workflows; sync never writes to Jim2 |
 | 2 | Scratch data-table rows used as variables are gone (`Associated_Company_Jim2_ID`, `Associated_Jim2_Quote_ID`) | Shared row = race risk; same values passed directly |
 | 3 | Quote dispatcher rewritten: the old "already synced?" lookup filtered on a missing column and could never match, so every quote was resynced and the status branch never ran | Intended logic: sync every in-scope quote (worker is safe to re-run), then copy status when it differs |
-| 4 | **New write:** the dispatcher copies Jim2 status to the deal text property `jim2_quote_status` when it changed (switch: `updateStatusProperty` in Settings) | This was the old design's intent but it never ran. Set to `false` to keep today's behaviour exactly |
+| 4 | **New write:** the quote dispatcher copies the Jim2 status into the deal text property `jim2_quote_status` when it changed (`updateStatusProperty` in Settings). Set to `false` to stop | The old design intended this but it never ran |
 | 5 | Job dispatcher: the skip test was inverted. Now a job is skipped only when logged SYNC_SUCCESS **and** Jim2 status FINISH. Failed or open jobs retry | Old logic skipped failed jobs forever and resynced successful ones |
 | 6 | Job worker: jobs with **no quote number** return `NO_SYNC / NO_QUOTE_NUMBER` instead of running a search with an empty value that errored and could create a deal with no quote id | Old path was broken |
 | 7 | Job worker: owner check no longer throws when the quote deal has just been created (`results?.[0]`) | Old check failed on brand-new quote deals, marking the job ERROR |
@@ -48,6 +48,11 @@ Changed on purpose (all listed so you can veto):
 | 10 | Company id read from the quote no longer crashes when the quote has no `ship` card; clear error when it has no customer | Robustness |
 | 11 | Execute Workflow `mode: each` replaced by a one-at-a-time loop | Deprecated, hangs on multiple items in recent n8n |
 | 12 | Jim2 calls retry (reads only); HubSpot creates never retry | House rules |
+| 13 | **New: deal stage follows the Jim2 quote status** (decided 3 and 7 Dec). Mapping in `Settings.stageMap`: Prospect, Booked, Sent, Estimate, Est. Comp. and ACCEPTED map to the stage of the same name; REJECTED and CANCEL go to Closed Lost; Fishing goes to Booked | Design: stages are set by Jim2 |
+| 14 | n8n **never sets Closed Won or Finished**, and never moves a deal that has a job (`jim2_job_id`) or sits in Closed Won, Finished or Closed Lost | A HubSpot workflow moves the deal to Closed Won when the job is linked; sales or n8n set Closed Lost |
+| 15 | The quote feed no longer filters on `isActive` (it hid ACCEPTED, REJECTED and CANCEL quotes). Finished quotes **update an existing deal only and never create one** | Otherwise the first run would create deals for every old rejected quote. History belongs to the migration run |
+| 16 | New deals are created at the stage matching the Jim2 status (fallback Prospect) | Stage follows status from day one |
+| 17 | **`stageWriteMode` ships as `'log'`**: the run log records `STAGE_WOULD_MOVE` with the planned move and nothing moves. Change to `'write'` after review | About 3,000 deals could move on the first run |
 
 Not done in this batch (still live and untouched): `Create HubSpot Company`, `Create HubSpot Contact`, `Find HubSpot Company`, `Data - Associate Contacts to single Company`, the Jim2 card detail helpers and the old read token workflow. They use shared counter and scratch tables and still call the old token workflow, so they need their own careful pass. Also not done: email logging, the HubSpot to Jim2 creation flow (leave off), manual data fixes.
 
@@ -56,5 +61,6 @@ Not done in this batch (still live and untouched): `Create HubSpot Company`, `Cr
 2. Quote worker standalone: pin `{ "Jim2 Quote ID": <known quote>, "Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288085" }`. Run twice. Expect one deal, not two (second run returns `NO_SYNC / DEAL_EXISTS` or fills a blank amount).
 3. Job worker standalone: pin `{ "Jim2 Job ID": <known job>, "Jim2 Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288085" }`. Check job id, status, total and deal name `Company - Quote / Job`. Also try a job with no quote number (expect `NO_SYNC`).
 4. Dispatchers: manual run with `modifiedSince` set to yesterday so only a few records run. Check the log tables (one row per record, statuses sensible), and that a deliberately failing record is logged ERROR while the rest finish.
-5. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
-6. Only then switch the live midnight triggers off and publish the v2 dispatchers.
+5. **Stage check (log-only):** after a manual run, filter the quote run log (`Jim2 HubSpot Quote Sync Trackng`) on `syncSubStatus` = `STAGE_WOULD_MOVE`. Read the notes (`stage <from> -> <to> (Jim2 <status>)`) for 10 or 20 deals and confirm each is right. Also look at `UNMAPPED_STATUS`, `NO_DEAL` and `STAGE_UNCHANGED` rows. Only then set `stageWriteMode` to `'write'`, run again on a few quotes (set `modifiedSince` to yesterday), and check the deals in HubSpot.
+6. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
+7. Only then switch the live midnight triggers off and publish the v2 dispatchers.
