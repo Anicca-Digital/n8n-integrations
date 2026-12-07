@@ -1,0 +1,2276 @@
+{
+  "name": "BAR001:Baresque | SUB | Quote Email to Deal and Contacts (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        400
+      ],
+      "id": "2a31277c-f64e-4435-9564-48ec120d4191",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "jsCode": "// All environment-specific values live here.\nreturn [{ json: {\n  accountManagerInitials: 'CHEV.JACK',    // passed to the sync workers. Same value the live email flow hardcodes.\n  dealPipelineId: '805555820',            // HubSpot Sales Pipeline\n  dealStageId: '1185288085',              // stage for a deal created from an email (Prospect). The nightly sync moves it to the stage matching the Jim2 status.\n  internalDomains: ['@baresque.com.au'],  // addresses ending in these are the Baresque team, never a contact\n  quoteRegex: 'Q#(\\\\d+)',                 // quote number in the email subject, e.g. Q#278520\n  jobRegex: 'J#(\\\\d+)',                   // job number in the email subject, e.g. J#144958\n  emailSubjectSuffix: ' ** SAVED TO DEAL **' // appended to the subject of the logged email. Same as the live flow. Set to '' to leave the subject untouched.\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        400
+      ],
+      "id": "3cfd40d1-1384-4be5-807e-bf216b4bbf6c",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/conversations/v3/conversations/threads/{{ $('Start').first().json.threadId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        440,
+        400
+      ],
+      "id": "8ace2150-b14f-4d21-a43e-5959ae42ab1e",
+      "name": "Get Thread",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0ca32b96-e573-4e35-97c7-f28589aef9ef",
+              "leftValue": "={{ String($('Get Thread').first().json.status !== 'CLOSED') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        660,
+        400
+      ],
+      "id": "5ee54098-f7f3-4dbe-b6cc-f122b8f309fb",
+      "name": "Thread is open?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e745864d-48e2-4702-9904-a8aee90cf33b",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "936f59d1-9b6a-4b16-bc39-1a6c90b5bb75",
+              "name": "resultStatus",
+              "value": "SKIPPED_CLOSED",
+              "type": "string"
+            },
+            {
+              "id": "c54cfb6b-94a5-4332-b767-ed346a2bae80",
+              "name": "resultDescription",
+              "value": "=Thread {{ $('Start').first().json.threadId }} is already closed, nothing to do",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        560
+      ],
+      "id": "3636c01c-938a-4691-b29b-d8069cd59ce2",
+      "name": "Result: thread already closed"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/conversations/v3/conversations/threads/{{ $('Start').first().json.threadId }}/messages/",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        880,
+        400
+      ],
+      "id": "08c03673-3d56-4dfc-9974-9660bd1a5d26",
+      "name": "Get Messages",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Latest email in the thread, its quote or job number, and the contact addresses (To only, external only).\nconst s = $('Settings').first().json;\nconst msgs = ($input.first().json.results || []).filter(m => m.type === 'MESSAGE');\nif (!msgs.length) return [{ json: { found: false } }];\nmsgs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());\nconst m = msgs[0];\nconst subject = m.subject || '';\nconst q = subject.match(new RegExp(s.quoteRegex));\nconst j = subject.match(new RegExp(s.jobRegex));\nconst recipients = m.recipients || [];\n// HubSpot marks each recipient (recipientField) when it can. If it does not, fall back to all recipients and say so in the log.\nconst toFieldAvailable = recipients.some(r => r.recipientField);\nconst pool = toFieldAvailable ? recipients.filter(r => String(r.recipientField || '').toUpperCase() === 'TO') : recipients;\nconst emails = pool.map(r => {\n  const via = String(r.name || '').match(/\\(via\\s+([^)]+)\\)/i);   // shared mailbox aliases show the real address in \"(via ...)\"\n  return (via && via[1] ? via[1] : (r.deliveryIdentifier?.value || '')).trim().toLowerCase();\n}).filter(e => e && !s.internalDomains.some(d => e.endsWith(d)));\nconst toEmails = [...new Set(emails)];\nreturn [{ json: {\n  found: true, messageId: m.id, threadId: m.conversationsThreadId, subject,\n  quoteNumber: q ? q[1] : null, jobNumber: j ? j[1] : null,\n  toEmails, firstToEmail: toEmails[0] || null, toFieldAvailable,\n  from: m.senders?.[0]?.deliveryIdentifier?.value || '', direction: m.direction || '',\n  html: m.richText || '', text: m.text || '', createdAt: m.createdAt,\n  attachmentIds: (m.attachments || []).map(a => a.fileId)\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        400
+      ],
+      "id": "10d87a5c-60cd-4330-99c8-902779121275",
+      "name": "Parse Email"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8f0db3c6-1671-4b69-a95a-668cf3104d60",
+              "leftValue": "={{ String($json.found) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1320,
+        400
+      ],
+      "id": "2608201e-34aa-49ac-b40e-5c84a43bf7d1",
+      "name": "Email found?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "85731ef5-060d-459e-95fa-51ccfea3e401",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "7e6b11d7-2278-4c86-9ec7-a823bcf9c21a",
+              "name": "resultStatus",
+              "value": "NO_MESSAGE",
+              "type": "string"
+            },
+            {
+              "id": "e9865a2d-b1c0-4e1c-8500-c17794e86d5f",
+              "name": "resultDescription",
+              "value": "=No email message in thread {{ $('Start').first().json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        560
+      ],
+      "id": "822ea67b-6802-4c82-97f0-4ee461117580",
+      "name": "Result: no message found"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "84f5a12c-9eb8-4ed6-a038-4eb01b9d0f39",
+              "leftValue": "={{ String(!!($json.quoteNumber || $json.jobNumber)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1540,
+        400
+      ],
+      "id": "79125919-4d5e-4062-a44e-01f591628c58",
+      "name": "Has a quote or job number?"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Email",
+            "errorStatus": "new",
+            "recordID": "={{ $('Parse Email').first().json.messageId }}",
+            "errorNotes": "=No Q# or J# number in the subject: {{ $('Parse Email').first().json.subject }}. Email left in the inbox thread."
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        560
+      ],
+      "id": "d6bf54cd-fa0c-4c04-b126-cd2d603fbcb0",
+      "name": "Log: no quote or job number"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "15d30bdb-3bb9-4f71-9a6f-39cf5d2097c6",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "288142d6-074b-445e-a1e3-179d7ef0b5f1",
+              "name": "resultStatus",
+              "value": "NO_NUMBER",
+              "type": "string"
+            },
+            {
+              "id": "a3d0539d-c57b-478f-8a5d-b414f04f903e",
+              "name": "resultDescription",
+              "value": "No quote or job number in the subject",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        560
+      ],
+      "id": "f14c8e25-a950-4d70-a38a-dc6af60d5af3",
+      "name": "Result: no number in subject"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e65eb103-92ee-42a3-af25-f969d399c4c6",
+              "leftValue": "={{ String(!!$('Parse Email').first().json.quoteNumber) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        400
+      ],
+      "id": "4a91ffb5-345e-4d87-9dfc-b5795b7b21a3",
+      "name": "Quote number in subject?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'jim2_quote_id', operator: 'EQ', value: String($('Parse Email').first().json.quoteNumber) }] }], properties: ['dealname'], limit: 1 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1980,
+        240
+      ],
+      "id": "7b018dfd-13fb-48cf-a72d-a66bf0a77428",
+      "name": "Find Deal by Quote ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e941e1a8-4957-4728-9a86-cad83515056a",
+              "leftValue": "={{ String(($('Find Deal by Quote ID').first().json.total ?? 0) >= 1) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2200,
+        240
+      ],
+      "id": "89861e70-700e-4e51-aac5-8a6286fd0240",
+      "name": "Quote deal exists?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7df4d3d7-d24a-477c-9deb-7548d39ca534",
+              "name": "dealId",
+              "value": "={{ $('Find Deal by Quote ID').first().json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2420,
+        160
+      ],
+      "id": "1ce5e3ad-ba6c-4bf0-97c9-71f5daf35618",
+      "name": "Deal ID (existing quote)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1c848f1f-d7b7-4b90-8dfa-b792f6af702e",
+              "name": "Jim2 Quote ID",
+              "value": "={{ parseInt($('Parse Email').first().json.quoteNumber) }}",
+              "type": "number"
+            },
+            {
+              "id": "a8b4e3ba-4937-4155-a8e8-928cf991013c",
+              "name": "Account Manager",
+              "value": "={{ $('Settings').first().json.accountManagerInitials }}",
+              "type": "string"
+            },
+            {
+              "id": "9c449aff-e424-41b5-9f21-56d73d04128d",
+              "name": "Associated Contact Email",
+              "value": "={{ $('Parse Email').first().json.firstToEmail ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "97e5cd7b-2120-49e4-b68e-231e326b1e88",
+              "name": "Deal Pipeline ID",
+              "value": "={{ $('Settings').first().json.dealPipelineId }}",
+              "type": "string"
+            },
+            {
+              "id": "dcaf82d1-72d5-44cc-9b46-90b93b0c27b2",
+              "name": "Deal Stage ID",
+              "value": "={{ $('Settings').first().json.dealStageId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2420,
+        320
+      ],
+      "id": "20937dba-000d-4cfd-a70d-f8a0007446df",
+      "name": "Prepare input: Sync Quote"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PICK_AFTER_IMPORT",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Sync Jim2 Quote to HubSpot Deal (v2)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2640,
+        320
+      ],
+      "id": "a33eb446-1492-410a-8599-11c3b1071e4d",
+      "name": "Sync Quote to HubSpot",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9828b98d-b4d4-46f4-928f-86567382026b",
+              "leftValue": "={{ String($json.resultStatus === 'SYNC_SUCCESS') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2860,
+        320
+      ],
+      "id": "82702109-26cc-4428-a017-da2ee4546d42",
+      "name": "Quote deal created?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8d230b4a-ef6e-4f7a-ac2d-e8436d3ea610",
+              "name": "dealId",
+              "value": "={{ String($json['Deal ID']) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3080,
+        280
+      ],
+      "id": "2d611a43-ab03-4097-b521-fa2bb24e10f6",
+      "name": "Deal ID (new quote)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'jim2_job_id', operator: 'EQ', value: String($('Parse Email').first().json.jobNumber) }] }], properties: ['dealname'], limit: 1 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1980,
+        640
+      ],
+      "id": "5c20e0ba-9557-42d4-ad15-681ea49e1994",
+      "name": "Find Deal by Job ID",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5cea2339-72ad-4e2b-ba1d-e62dd4220fbd",
+              "leftValue": "={{ String(($('Find Deal by Job ID').first().json.total ?? 0) >= 1) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2200,
+        640
+      ],
+      "id": "3acfc7db-d295-47fb-a16d-52bdbbcc8178",
+      "name": "Job deal exists?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "45ff21bd-93d0-433f-9a81-bf95a4df25e9",
+              "name": "dealId",
+              "value": "={{ $('Find Deal by Job ID').first().json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2420,
+        560
+      ],
+      "id": "ea6e36fc-e338-4f01-b372-4a9be8182915",
+      "name": "Deal ID (existing job)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "855b6642-5f8e-40dc-b510-da8696aa9209",
+              "name": "Jim2 Job ID",
+              "value": "={{ parseInt($('Parse Email').first().json.jobNumber) }}",
+              "type": "number"
+            },
+            {
+              "id": "047ad8ef-1dc7-4d20-82bb-03d7c811187b",
+              "name": "Jim2 Account Manager",
+              "value": "={{ $('Settings').first().json.accountManagerInitials }}",
+              "type": "string"
+            },
+            {
+              "id": "011cac0b-d31f-4a9a-a025-c1497da5f7f2",
+              "name": "Deal Pipeline ID",
+              "value": "={{ $('Settings').first().json.dealPipelineId }}",
+              "type": "string"
+            },
+            {
+              "id": "a6c9cd12-f4d5-43aa-94e3-a3637235a43e",
+              "name": "Deal Stage ID",
+              "value": "={{ $('Settings').first().json.dealStageId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2420,
+        720
+      ],
+      "id": "57a65b6b-0dea-4d19-85a6-a798a36f3ab6",
+      "name": "Prepare input: Sync Job"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PICK_AFTER_IMPORT",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Sync Jim2 Job to HubSpot Deal (v2)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2640,
+        720
+      ],
+      "id": "248ed2e2-651b-47c6-8d9a-9b4ba4f56227",
+      "name": "Sync Job to HubSpot",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "82cbccc5-6df5-4e6c-b811-84b2c74d0918",
+              "leftValue": "={{ String($json.resultStatus === 'SYNC_SUCCESS' && !!$json.DealID) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2860,
+        720
+      ],
+      "id": "e3b9da7d-e4b7-4cc9-8b93-db13c38f1f3d",
+      "name": "Job deal created?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d333fee7-7526-48f9-914d-997f2c8af4ee",
+              "name": "dealId",
+              "value": "={{ String($json.DealID) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3080,
+        680
+      ],
+      "id": "e4bb66e1-b8dc-45c7-9fd2-bcc4eb42f3fb",
+      "name": "Deal ID (new job)"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Email",
+            "errorStatus": "new",
+            "recordID": "={{ $('Parse Email').first().json.messageId }}",
+            "errorNotes": "=The sync could not create or find a HubSpot deal for this email. Subject: {{ $('Parse Email').first().json.subject }}. Thread left open."
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        520
+      ],
+      "id": "218f012e-307d-4704-93fb-148d800bbaee",
+      "name": "Log: deal not created"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfcb977e-11b3-4c17-b071-917f072632ce",
+              "name": "resultSuccess",
+              "value": "false",
+              "type": "string"
+            },
+            {
+              "id": "396ad8e4-63fa-4dde-bbc6-6952a9e41b8d",
+              "name": "resultStatus",
+              "value": "DEAL_NOT_CREATED",
+              "type": "string"
+            },
+            {
+              "id": "3cd24674-8145-425d-b928-27477ef36b4a",
+              "name": "resultDescription",
+              "value": "The HubSpot deal could not be created for this email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3300,
+        520
+      ],
+      "id": "3a6cdd3e-5015-4c79-a0cb-7b0fa73eda5b",
+      "name": "Result: deal not created"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d5fecba1-263b-475e-ae1a-1406d7756952",
+              "name": "dealId",
+              "value": "={{ $json.dealId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3300,
+        400
+      ],
+      "id": "9798339c-5040-42da-a69a-dad5cc262dc7",
+      "name": "Deal Found"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/v4/objects/deals/{{ $json.dealId }}/associations/companies",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3520,
+        400
+      ],
+      "id": "38597bd3-48b6-42dd-80b0-277914a991ea",
+      "name": "Get Deal Company",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { dealId: $('Deal Found').first().json.dealId, companyId: $input.first().json.results?.[0]?.toObjectId ?? null } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        400
+      ],
+      "id": "ed38333a-e030-40ac-a0f1-c7dff05d0e94",
+      "name": "Deal Context"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per external To address. No address: one item that skips the contact steps.\nconst emails = $('Parse Email').first().json.toEmails || [];\nif (!emails.length) return [{ json: { skip: true, email: '' } }];\nreturn emails.map(email => ({ json: { skip: false, email } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        400
+      ],
+      "id": "4bb82c06-f6e3-499d-9db8-6b0c12b05fc9",
+      "name": "Contacts To Process"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4180,
+        400
+      ],
+      "id": "14f8a6ac-6923-4dcf-8d27-5e2ba38d4a04",
+      "name": "Loop Over Addresses"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "eaa4acad-7736-4090-9d98-4e7cb4f2271f",
+              "leftValue": "={{ String(!$json.skip) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4620,
+        400
+      ],
+      "id": "f7252e1b-049d-4781-8a6f-6467ea8f2ade",
+      "name": "Has an email to link?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd16d168-db56-4258-b66b-77b0a5ed8a0c",
+              "name": "contactId",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5720,
+        520
+      ],
+      "id": "250b44ea-c2aa-4075-a6df-08fafc8b2c98",
+      "name": "Contact Skipped"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: $('Loop Over Addresses').item.json.email }] }], properties: ['email'], limit: 1 }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4620,
+        320
+      ],
+      "id": "72ab651a-7aae-4ca5-80ab-847e17c6f4ea",
+      "name": "Find Contact by Email",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "aeea5413-185b-425c-8f3a-cd0b68ac3588",
+              "leftValue": "={{ String(($('Find Contact by Email').item.json.total ?? 0) >= 1) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4840,
+        320
+      ],
+      "id": "1ceb6757-1385-474e-83af-cf11cca2e57f",
+      "name": "Contact exists?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "58e45c43-2f62-47a3-8f87-de1ab723307a",
+              "name": "contactId",
+              "value": "={{ $('Find Contact by Email').item.json.results[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5060,
+        240
+      ],
+      "id": "019a1af1-f5e0-4802-ac81-125ac2e1cdd6",
+      "name": "Contact ID (existing)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ properties: { email: $('Loop Over Addresses').item.json.email } }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        5060,
+        400
+      ],
+      "id": "78abffb2-d9d3-4e98-9142-ad7c1d21bf82",
+      "name": "Create Contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e8cde283-e30a-4064-b196-c2c5bb3cf691",
+              "name": "contactId",
+              "value": "={{ $json.id ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5280,
+        400
+      ],
+      "id": "f141fb02-6ac0-41e5-8794-e1700210b96e",
+      "name": "Contact ID (new)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "90a16186-2883-4727-b59d-47faad4b3a73",
+              "leftValue": "={{ String(!!$json.contactId) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5500,
+        320
+      ],
+      "id": "a1819173-71f2-431a-ac76-e4d72ee32298",
+      "name": "Contact ID found?"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/deals/{{ $('Deal Context').first().json.dealId }}/associations/default/contacts/{{ $json.contactId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        5720,
+        240
+      ],
+      "id": "775acca0-405e-42d3-8b49-c78bb7c59d2b",
+      "name": "Associate Deal with Contact",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b16c04bf-693c-4a8f-b970-df642b44e638",
+              "name": "contactId",
+              "value": "={{ $('Contact ID found?').item.json.contactId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5940,
+        240
+      ],
+      "id": "d80a50ca-36a9-42e8-badb-7feed6b65a5e",
+      "name": "Contact Linked"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ids = $input.all().map(i => i.json.contactId).filter(Boolean);\nreturn [{ json: { contactIds: [...new Set(ids)] } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6160,
+        400
+      ],
+      "id": "cdd4e5cb-6d3a-4b6d-86d0-1abe22b61a27",
+      "name": "Collect Contact IDs"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/emails",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ properties: { hs_timestamp: $('Parse Email').first().json.createdAt, hs_email_direction: ($('Parse Email').first().json.direction === 'INCOMING' ? 'INCOMING_EMAIL' : 'EMAIL'), hs_email_subject: $('Parse Email').first().json.subject + $('Settings').first().json.emailSubjectSuffix, hs_email_html: $('Parse Email').first().json.html, hs_email_text: $('Parse Email').first().json.text, hs_email_from_email: $('Parse Email').first().json.from, hs_email_to_email: $('Parse Email').first().json.toEmails.join(';') } }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        6380,
+        400
+      ],
+      "id": "cf37c103-4fa5-43fd-a874-a87e1abe16bf",
+      "name": "Create Email Record",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The one email record is linked to the deal, the company (if any) and every contact.\nconst ctx = $('Deal Context').first().json;\nconst contactIds = $('Collect Contact IDs').first().json.contactIds || [];\nconst out = [{ json: { toType: 'deals', toId: ctx.dealId } }];\nif (ctx.companyId) out.push({ json: { toType: 'companies', toId: ctx.companyId } });\nfor (const id of contactIds) out.push({ json: { toType: 'contacts', toId: id } });\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6600,
+        400
+      ],
+      "id": "cb0497bb-0163-40bd-a1bf-22f3f4b394ed",
+      "name": "Email Association Targets"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/emails/{{ $('Create Email Record').first().json.id }}/associations/default/{{ $json.toType }}/{{ $json.toId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        6820,
+        400
+      ],
+      "id": "c2002aa6-87fd-41b5-8413-bd3f93039a45",
+      "name": "Associate Email with Records",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { associated: $input.all().length } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7040,
+        400
+      ],
+      "id": "808e0370-851f-4852-aece-a16a3d6fb9b8",
+      "name": "Associations Done"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bc708d45-ef49-40c8-828d-ceb58b6fdb6e",
+              "leftValue": "={{ String($('Parse Email').first().json.attachmentIds.length > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        7260,
+        400
+      ],
+      "id": "b7f8ad2f-ef8f-45b1-acf2-9405e9f074ba",
+      "name": "Email has attachments?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TcMenPtyfEIU2etA",
+          "mode": "list",
+          "cachedResultName": "SUB | Add Inbox attachment to HS Deal"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "HS Deal ID": "={{ $('Deal Context').first().json.dealId }}",
+            "HS Thread ID": "={{ $('Parse Email').first().json.threadId }}",
+            "Attachment IDs": "={{ $('Parse Email').first().json.attachmentIds }}",
+            "Timestamp": "={{ $('Parse Email').first().json.createdAt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "HS Deal ID",
+              "displayName": "HS Deal ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "HS Thread ID",
+              "displayName": "HS Thread ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Attachment IDs",
+              "displayName": "Attachment IDs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        7480,
+        320
+      ],
+      "id": "0e65c176-9cfb-4946-9299-439804762d92",
+      "name": "Save Attachments to Deal"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/conversations/v3/conversations/threads/{{ $('Start').first().json.threadId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ status: 'CLOSED' }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        7700,
+        400
+      ],
+      "id": "66551043-38d0-4c62-89d2-13c61e6e50f8",
+      "name": "Close Conversation",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "953e0ba5-f956-477e-9734-02d1ff8f7699",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "1d7a5c90-338e-4c23-977f-c556e9a64a26",
+              "name": "resultStatus",
+              "value": "EMAIL_LOGGED",
+              "type": "string"
+            },
+            {
+              "id": "9c6dad88-2b86-4756-9274-2baed95b937c",
+              "name": "resultDescription",
+              "value": "={{ 'Email logged to deal ' + $('Deal Context').first().json.dealId + ', ' + ($('Collect Contact IDs').first().json.contactIds.length) + ' contact(s)' + ($('Parse Email').first().json.toFieldAvailable ? '' : ' (HubSpot gave no To/CC marker: all recipients used)') }}",
+              "type": "string"
+            },
+            {
+              "id": "938797ef-1d84-4e3a-b618-a94dd29e9133",
+              "name": "dealId",
+              "value": "={{ $('Deal Context').first().json.dealId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        7920,
+        400
+      ],
+      "id": "2b4754e7-c4dc-4810-b4c3-b3773db81321",
+      "name": "Result: email logged"
+    },
+    {
+      "parameters": {
+        "content": "## Quote email to deal and contacts (v2)\nInput item: `threadId` (HubSpot conversation thread).\n1. Skip if the thread is already closed.\n2. Latest email: quote number `Q#...` or job number `J#...` from the subject; contacts = external **To** addresses only (CC ignored).\n3. Find the deal; if missing, create it through the quote or job sync.\n4. Find or create a HubSpot contact for each To address and link it to the deal.\n5. Log the email once and link it to the deal, company and contacts. Save the PDF attachments.\n6. Close the thread. On any failure the thread stays open and the problem is logged.",
+        "height": 320,
+        "width": 600,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        100
+      ],
+      "id": "77abb954-5c07-4120-a5a3-eeddd46995bf",
+      "name": "Note 1: Quote email to deal and contacts (v2)"
+    },
+    {
+      "parameters": {
+        "content": "## Fan-out\n`Email Association Targets` makes one item per record to link (deal, company, each contact). `Associations Done` brings it back to one item so the thread is closed once.",
+        "height": 130,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6300,
+        120
+      ],
+      "id": "a566401f-a685-40ca-94a1-c4fa6740ac78",
+      "name": "Note 2: Fan-out"
+    },
+    {
+      "parameters": {
+        "content": "## Still the live helper\n`Save Attachments to Deal` calls the existing live workflow `SUB | Add Inbox attachment to HS Deal` (id kept).",
+        "height": 110,
+        "width": 440,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7200,
+        180
+      ],
+      "id": "ef040a60-1dcb-40fb-aa86-ec6d38f7bb4a",
+      "name": "Note 3: Still the live helper"
+    },
+    {
+      "parameters": {
+        "content": "## One address at a time\n`Loop Over Addresses` handles each To address on its own (find or create the contact, link it to the deal). When all are done, `Collect Contact IDs` runs once.",
+        "height": 120,
+        "width": 520,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4150,
+        120
+      ],
+      "id": "f100354c-4962-4069-886a-8738a78b340c",
+      "name": "Note 4: One address at a time"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Thread": {
+      "main": [
+        [
+          {
+            "node": "Thread is open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Thread is open?": {
+      "main": [
+        [
+          {
+            "node": "Get Messages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: thread already closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Messages": {
+      "main": [
+        [
+          {
+            "node": "Parse Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Email": {
+      "main": [
+        [
+          {
+            "node": "Email found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email found?": {
+      "main": [
+        [
+          {
+            "node": "Has a quote or job number?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: no message found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a quote or job number?": {
+      "main": [
+        [
+          {
+            "node": "Quote number in subject?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: no quote or job number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: no quote or job number": {
+      "main": [
+        [
+          {
+            "node": "Result: no number in subject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote number in subject?": {
+      "main": [
+        [
+          {
+            "node": "Find Deal by Quote ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Deal by Job ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Deal by Quote ID": {
+      "main": [
+        [
+          {
+            "node": "Quote deal exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote deal exists?": {
+      "main": [
+        [
+          {
+            "node": "Deal ID (existing quote)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare input: Sync Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare input: Sync Quote": {
+      "main": [
+        [
+          {
+            "node": "Sync Quote to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Quote to HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Quote deal created?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: deal not created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote deal created?": {
+      "main": [
+        [
+          {
+            "node": "Deal ID (new quote)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: deal not created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal ID (existing quote)": {
+      "main": [
+        [
+          {
+            "node": "Deal Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal ID (new quote)": {
+      "main": [
+        [
+          {
+            "node": "Deal Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Deal by Job ID": {
+      "main": [
+        [
+          {
+            "node": "Job deal exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job deal exists?": {
+      "main": [
+        [
+          {
+            "node": "Deal ID (existing job)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare input: Sync Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare input: Sync Job": {
+      "main": [
+        [
+          {
+            "node": "Sync Job to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Job to HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Job deal created?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: deal not created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job deal created?": {
+      "main": [
+        [
+          {
+            "node": "Deal ID (new job)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: deal not created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal ID (existing job)": {
+      "main": [
+        [
+          {
+            "node": "Deal Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal ID (new job)": {
+      "main": [
+        [
+          {
+            "node": "Deal Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: deal not created": {
+      "main": [
+        [
+          {
+            "node": "Result: deal not created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal Found": {
+      "main": [
+        [
+          {
+            "node": "Get Deal Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Deal Company": {
+      "main": [
+        [
+          {
+            "node": "Deal Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal Context": {
+      "main": [
+        [
+          {
+            "node": "Contacts To Process",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contacts To Process": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Addresses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Addresses": {
+      "main": [
+        [
+          {
+            "node": "Collect Contact IDs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has an email to link?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has an email to link?": {
+      "main": [
+        [
+          {
+            "node": "Find Contact by Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contact Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Contact by Email": {
+      "main": [
+        [
+          {
+            "node": "Contact exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact exists?": {
+      "main": [
+        [
+          {
+            "node": "Contact ID (existing)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Contact": {
+      "main": [
+        [
+          {
+            "node": "Contact ID (new)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID (existing)": {
+      "main": [
+        [
+          {
+            "node": "Contact ID found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID (new)": {
+      "main": [
+        [
+          {
+            "node": "Contact ID found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID found?": {
+      "main": [
+        [
+          {
+            "node": "Associate Deal with Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contact Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Associate Deal with Contact": {
+      "main": [
+        [
+          {
+            "node": "Contact Linked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Linked": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Addresses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Skipped": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Addresses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Contact IDs": {
+      "main": [
+        [
+          {
+            "node": "Create Email Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Email Record": {
+      "main": [
+        [
+          {
+            "node": "Email Association Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Association Targets": {
+      "main": [
+        [
+          {
+            "node": "Associate Email with Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Associate Email with Records": {
+      "main": [
+        [
+          {
+            "node": "Associations Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Associations Done": {
+      "main": [
+        [
+          {
+            "node": "Email has attachments?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email has attachments?": {
+      "main": [
+        [
+          {
+            "node": "Save Attachments to Deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Close Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Attachments to Deal": {
+      "main": [
+        [
+          {
+            "node": "Close Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Conversation": {
+      "main": [
+        [
+          {
+            "node": "Result: email logged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

@@ -89,3 +89,9 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 - Today deals reach Closed Won by a **HubSpot workflow** when the Jim2 quote is converted to a job and linked to the deal. n8n must not set Closed Won or fight that workflow. Who moves deals to Sent today is still not known.
 - Finished (ACCEPTED, REJECTED, CANCEL) quotes are included in the nightly read.
 - Built into the v2 quote dispatcher with `stageWriteMode: 'log'`. Not yet imported or run.
+
+## Email worker (built 7 Dec 2026, not run)
+- New: `baresque__quote-email-worker__v2.json`. Needs a trigger that passes `{ "threadId": ... }`.
+- **Open decision:** the live inbox webhook has no authentication, and HubSpot's legacy app webhooks cannot send a header, so a webhook node with header auth would reject HubSpot. The repo rule requires authentication on every webhook. Options: (a) keep the unauthenticated webhook with the long unguessable path and accept it, (b) poll HubSpot every minute or two instead of using a webhook, (c) a HubSpot workflow "Send a webhook" action (can send a header, needs Operations Hub Professional or higher).
+- HubSpot may not mark recipients as To or CC. The worker falls back to all external recipients and says so in its result. To be checked on a real message.
+- The email record is created through the HubSpot v3 emails API and linked with the default-association endpoint (no association type IDs). Property names `hs_email_*` and endpoints are from memory of the HubSpot docs: check on the first test run.

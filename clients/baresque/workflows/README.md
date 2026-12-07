@@ -12,8 +12,11 @@ Import onto an **empty** canvas each time. Importing onto a canvas with nodes ap
 5. `baresque__hs-convert-quote-to-job-deal__v2.json`
 6. `baresque__jim2-quote-sync-worker__v2.json`
 7. `baresque__jim2-job-sync-worker__v2.json`
-8. `baresque__jim2-quote-sync-dispatcher__v2.json`
-9. `baresque__jim2-job-sync-dispatcher__v2.json`
+8. `baresque__quote-email-worker__v2.json`
+9. `baresque__jim2-quote-sync-dispatcher__v2.json`
+10. `baresque__jim2-job-sync-dispatcher__v2.json`
+
+The email **trigger** (the HubSpot inbox webhook that calls the email worker) is not in this list yet: see the open decision in the delivery note. Until it is imported, the live email flow keeps running as it is.
 
 All names end in `(v2)`, so they sit next to the live workflows without clashing.
 
@@ -23,9 +26,10 @@ All names end in `(v2)`, so they sit next to the live workflows without clashing
 3. **Sub-workflow pickers.** Each Execute Workflow node that calls a v2 workflow shows `PICK_AFTER_IMPORT`. Pick the matching `(v2)` workflow:
    - Quote worker: `Get Jim2 Quote`, `Get Quote Comments and BD`.
    - Job worker: `Get Jim2 Job`, `Sync Quote to HubSpot (creates the deal)`, `Convert Quote Deal to Job Deal`, `Get Jim2 Job Total`.
+   - Email worker: `Sync Quote to HubSpot`, `Sync Job to HubSpot`. Its `Save Attachments to Deal` calls the existing live helper (id kept).
    - Dispatchers: `Sync Quote to HubSpot`, `Sync Job to HubSpot`.
    - `Find or Create HubSpot Company` and `Match Contact on Jim2 Company Card` call the **existing live** helpers (IDs kept). Leave them.
-4. **Error workflow.** Settings > Error Workflow = the existing shared error handler, on **every** one of the 9 workflows.
+4. **Error workflow.** Settings > Error Workflow = the existing shared error handler, on **every** one of the 10 workflows.
 5. **Data tables.** The dispatchers use the existing tables `Jim2 HubSpot Quote Sync Trackng` and `Jim2 to HS Job Sync Tracking`, and the worker's `Midnight Sync Tracking Errors`. Confirm each table shows after import.
 6. **Settings node** (in each dispatcher; the quote one also has `stageMap`, `stageWriteMode`): check `accountManagerId`, `accountManagerInitials`, `modifiedSince`, `dealPipelineId`, `dealStageId`, `updateStatusProperty`. `dealStageId` is `1185288085` (Prospect), the same stage the live sync uses. `1185288086` is Booked.
 7. Publish the helpers and workers first, the dispatchers last. **Do not publish the v2 dispatchers while the live midnight triggers are still on.** Switch the live ones off on cutover day.
@@ -52,6 +56,11 @@ Changed on purpose (all listed so you can veto):
 | 14 | n8n **never sets Closed Won or Finished**, and never moves a deal that has a job (`jim2_job_id`) or sits in Closed Won, Finished or Closed Lost | A HubSpot workflow moves the deal to Closed Won when the job is linked; sales or n8n set Closed Lost |
 | 15 | The quote feed no longer filters on `isActive` (it hid ACCEPTED, REJECTED and CANCEL quotes). Finished quotes **update an existing deal only and never create one** | Otherwise the first run would create deals for every old rejected quote. History belongs to the migration run |
 | 16 | New deals are created at the stage matching the Jim2 status (fallback Prospect) | Stage follows status from day one |
+| 18 | **New: quote email worker.** Takes a HubSpot inbox thread, reads the latest email, takes `Q#` or `J#` from the subject, creates the deal through the quote or job sync if it is missing | Deal appears when the email arrives (the live flow does this too; v2 uses the v2 workers) |
+| 19 | **Contacts come from the To address only** (decided 3 Dec). CC and Baresque addresses are ignored. Every external To address is found or **created** in HubSpot and linked to the deal | Workshop 2: contact = To, CC = Baresque team |
+| 20 | The email is logged **once** (not three copies) and linked to the deal, the company and each contact. Subject suffix `** SAVED TO DEAL **` kept (set `emailSubjectSuffix` to blank to drop) | Less duplicate logging |
+| 21 | A thread that is already closed is skipped, and the thread is closed only after everything succeeded. Problems go to the `ERROR TRACKING` table and the thread stays open | Safe to re-run, nothing lost silently |
+| 22 | Account manager initials `CHEV.JACK` moved from the call into `Settings` | One place to change |
 | 17 | **`stageWriteMode` ships as `'log'`**: the run log records `STAGE_WOULD_MOVE` with the planned move and nothing moves. Change to `'write'` after review | About 3,000 deals could move on the first run |
 
 Not done in this batch (still live and untouched): `Create HubSpot Company`, `Create HubSpot Contact`, `Find HubSpot Company`, `Data - Associate Contacts to single Company`, the Jim2 card detail helpers and the old read token workflow. They use shared counter and scratch tables and still call the old token workflow, so they need their own careful pass. Also not done: email logging, the HubSpot to Jim2 creation flow (leave off), manual data fixes.
@@ -62,5 +71,6 @@ Not done in this batch (still live and untouched): `Create HubSpot Company`, `Cr
 3. Job worker standalone: pin `{ "Jim2 Job ID": <known job>, "Jim2 Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288085" }`. Check job id, status, total and deal name `Company - Quote / Job`. Also try a job with no quote number (expect `NO_SYNC`).
 4. Dispatchers: manual run with `modifiedSince` set to yesterday so only a few records run. Check the log tables (one row per record, statuses sensible), and that a deliberately failing record is logged ERROR while the rest finish.
 5. **Stage check (log-only):** after a manual run, filter the quote run log (`Jim2 HubSpot Quote Sync Trackng`) on `syncSubStatus` = `STAGE_WOULD_MOVE`. Read the notes (`stage <from> -> <to> (Jim2 <status>)`) for 10 or 20 deals and confirm each is right. Also look at `UNMAPPED_STATUS`, `NO_DEAL` and `STAGE_UNCHANGED` rows. Only then set `stageWriteMode` to `'write'`, run again on a few quotes (set `modifiedSince` to yesterday), and check the deals in HubSpot.
-6. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
-7. Only then switch the live midnight triggers off and publish the v2 dispatchers.
+6. **Email worker standalone:** pin `{ "threadId": "<a test thread id>" }` on `Start` (use a thread from a test email with a `Q#` number, a Baresque person in CC and a test address in To). Check: one deal, the To address linked as a contact, the CC person not linked, one email record on the deal, company and contact, the thread closed. Run it again on the same thread and expect `SKIPPED_CLOSED`.
+7. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
+8. Only then switch the live midnight triggers off and publish the v2 dispatchers.
