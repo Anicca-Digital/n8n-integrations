@@ -16,7 +16,7 @@ Import onto an **empty** canvas each time. Importing onto a canvas with nodes ap
 9. `baresque__jim2-quote-sync-dispatcher__v2.json`
 10. `baresque__jim2-job-sync-dispatcher__v2.json`
 
-The email **trigger** (the HubSpot inbox webhook that calls the email worker) is not in this list yet: see the open decision in the delivery note. Until it is imported, the live email flow keeps running as it is.
+11. `baresque__quote-email-trigger__v2.json` (import after the email worker; it calls it)
 
 All names end in `(v2)`, so they sit next to the live workflows without clashing.
 
@@ -69,6 +69,8 @@ Changed on purpose (all listed so you can veto):
 | 28 | **Comments and BD name are always read for a new deal.** Before, they were skipped whenever an account manager was passed in, so deals created by the nightly run never got `jim2_quote_comments` or `jim2_quote_bd` | Properties pushed across |
 | 29 | **A deal amount of 0 counts as blank.** The worker fills the amount from Jim2's `totalTF` when the deal's amount is blank or 0 and Jim2 now has a real total. A non-zero amount is left alone | Many quotes are created unpriced (total 0) and priced later; the old check only filled a truly blank amount, so those deals stayed at 0 |
 | 30 | The dispatchers drop the long text fields (terms and conditions, notes, addresses) from each quote or job in the list | Each quote is about 7 KB, nearly all terms and conditions; across every manager this would be tens of MB |
+| 31 | **New email trigger.** A webhook receives HubSpot's `conversation.newMessage` events and calls the email worker once per thread. It answers HubSpot immediately, accepts only that event type, ignores non-numeric thread ids and removes duplicate threads | Real-time quote email to deal; replaces the old inbox workflow at cutover |
+| 32 | **The webhook has no login** (your choice, option a). HubSpot legacy app webhooks cannot send a secret header, so the only secret is the URL path. This one is a **new random path**, not the old one (the old path is in git history) | Validator reports `webhook-no-auth`: accepted on purpose |
 | 17 | **`stageWriteMode` ships as `'log'`**: the run log records `STAGE_WOULD_MOVE` with the planned move and nothing moves. Change to `'write'` after review | About 3,000 deals could move on the first run |
 
 Not done in this batch (still live and untouched): `Create HubSpot Company`, `Create HubSpot Contact`, `Find HubSpot Company`, `Data - Associate Contacts to single Company`, the Jim2 card detail helpers and the old read token workflow. They use shared counter and scratch tables and still call the old token workflow, so they need their own careful pass. Also not done: email logging, the HubSpot to Jim2 creation flow (leave off), manual data fixes.
@@ -80,8 +82,9 @@ Not done in this batch (still live and untouched): `Create HubSpot Company`, `Cr
 4. Dispatchers: manual run with `modifiedSince` set to yesterday so only a few records run. Check the log tables (one row per record, statuses sensible), and that a deliberately failing record is logged ERROR while the rest finish.
 5. **Stage check (log-only):** after a manual run, filter the quote run log (`Jim2 HubSpot Quote Sync Trackng`) on `syncSubStatus` = `STAGE_WOULD_MOVE`. Read the notes (`stage <from> -> <to> (Jim2 <status>)`) for 10 or 20 deals and confirm each is right. Also look at `UNMAPPED_STATUS`, `NO_DEAL` and `STAGE_UNCHANGED` rows. Only then set `stageWriteMode` to `'write'`, run again on a few quotes (set `modifiedSince` to yesterday), and check the deals in HubSpot.
 6. **Email worker standalone:** pin `{ "threadId": "<a test thread id>" }` on `Start` (use a thread from a test email with a `Q#` number, a Baresque person in CC and a test address in To). Check: one deal, the To address linked as a contact, the CC person not linked, one email record on the deal, company and contact, the thread closed. Run it again on the same thread and expect `SKIPPED_CLOSED`.
-7. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
-8. Only then switch the live midnight triggers off and publish the v2 dispatchers.
+7. **Email trigger test (before cutover):** in `Manual run (pinned test)` pin one item `{ "body": [ { "subscriptionType": "conversation.newMessage", "objectId": <a TEST thread id>, "portalId": 21306972 } ] }` and run from that node. The email worker should log the email, link the contact and close the thread. Then pin the same item again: expect the worker's `SKIPPED_CLOSED`.
+8. Compare against the live sync for the same quote: deal count, amount, owner, associations, `jim2_*` properties.
+9. Only then switch the live midnight triggers off and publish the v2 dispatchers.
 
 ## Jim2 auth: main files and alternative
 The main files in this folder use the live token workflow. `alt-oauth2-credential/` holds the six Jim2-calling files in an OAuth2-credential version. It got a 403 from Jim2 on 7 Dec; the cause (scope, body or header, client) was not found. Do not import it unless you are working on that.
@@ -93,3 +96,11 @@ The main files in this folder use the live token workflow. `alt-oauth2-credentia
 - The quote feed still starts at `modifiedSince` = 2026-05-01. Removing the account manager filter makes the first run much bigger (every manager's quotes since that date), and each quote makes several Jim2 and HubSpot calls. Keep `stageWriteMode` on `'log'` for that first run.
 - Open quotes without a deal will be created for every manager. Finished quotes (ACCEPTED, REJECTED, CANCEL) only update existing deals.
 - After the first full run, set `modifiedSince` to `null` so the nightly run uses the rolling window.
+
+## Email trigger cutover (the old inbox workflow can keep running until you do this)
+1. Publish `Quote Email from HubSpot Inbox (v2)` (it has a different URL from the old workflow, so both can be published).
+2. Open its `Webhook` node and copy the **Production URL**.
+3. In HubSpot: Settings > Legacy apps > `Jim2 Inbox (Conversation) > Trigger n8n` > Webhooks tab > Target URL: paste the new URL and save.
+4. Send one real test email to the quote inbox. Confirm one deal, the To contact linked, one email record, thread closed.
+5. Unpublish the old `BAR001:Baresque | TRIGGER | New HubSpot shared Inbox message`. Do not delete it yet.
+6. Treat the new URL like a password. If it leaks, change the path in the `Webhook` node and update the HubSpot Target URL.

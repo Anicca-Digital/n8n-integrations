@@ -1,0 +1,312 @@
+{
+  "name": "BAR001:Baresque | TRIGGER | Quote Email from HubSpot Inbox (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "6cea4450-6b15-42c5-bf4d-89fa7a75bad1",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "8b8f5f4e-368d-44d3-9280-e502d2983fb2",
+      "name": "Webhook",
+      "webhookId": "c5094f87-6ab2-4f3d-b58b-13604254fd11"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        360
+      ],
+      "id": "df2a9eda-a785-410b-bf62-8601cc8b97da",
+      "name": "Manual run (pinned test)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Values for this trigger. The incoming HubSpot body is passed along with them.\nconst incoming = $input.first()?.json ?? {};\nreturn [{ json: {\n  subscriptionType: 'conversation.newMessage',  // only this HubSpot event is processed, anything else is ignored\n  expectedPortalId: '21306972',                 // Baresque HubSpot portal\n  enforcePortalCheck: false,                    // set true once a real event has shown portalId 21306972 in the Webhook output\n  body: incoming.body ?? null                   // the events HubSpot sent\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ],
+      "id": "64a9c358-3c53-4645-9637-3e43063be734",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "jsCode": "// HubSpot sends an array of events (sometimes an object). Keep only new-message events for our portal,\n// pull out the thread id and drop duplicates, so each thread is processed once per call.\nconst s = $input.first().json;\nlet body = s.body;\nif (body && !Array.isArray(body)) body = [body];\nconst ids = new Set();\nfor (const ev of (body || [])) {\n  if (!ev || ev.subscriptionType !== s.subscriptionType) continue;\n  if (s.enforcePortalCheck && String(ev.portalId) !== String(s.expectedPortalId)) continue;\n  const id = String(ev.objectId ?? '').trim();\n  if (/^\\d+$/.test(id)) ids.add(id);\n}\nreturn [...ids].map(threadId => ({ json: { threadId } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        200
+      ],
+      "id": "084c7776-b537-4ef6-b13c-09d71d514d64",
+      "name": "Get Thread IDs"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        720,
+        200
+      ],
+      "id": "2a1dc3b8-d7fd-44d2-99fd-13ec91a76106",
+      "name": "Loop Over Threads"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PICK_AFTER_IMPORT",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Quote Email to Deal and Contacts (v2)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        280
+      ],
+      "id": "16663836-8821-4168-a974-5db338410d2a",
+      "name": "Process Thread",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Email",
+            "errorStatus": "new",
+            "recordID": "={{ $('Loop Over Threads').item.json.threadId }}",
+            "errorNotes": "=The email worker failed for this HubSpot thread: {{ String($json.error?.message ?? $json.error ?? 'unknown error') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        400
+      ],
+      "id": "325bbcd0-6cec-4181-b736-36b1d22274ed",
+      "name": "Log: worker failed"
+    },
+    {
+      "parameters": {
+        "content": "## Setup checklist (after import)\n1. In `Process Thread` pick the v2 email worker.\n2. Set Settings > Error Workflow to the shared error handler.\n3. Test first: pin an item on `Webhook` (see README) and run from `Webhook`, or from `Manual run` after pinning.\n4. Cutover: publish this workflow, copy its **production** URL from the `Webhook` node, put it in the HubSpot legacy app `Jim2 Inbox (Conversation) > Trigger n8n` (Webhooks tab, Target URL), then unpublish the old inbox workflow.",
+        "height": 260,
+        "width": 640,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -200
+      ],
+      "id": "5ebb2a69-678f-4057-8808-3aed91108414",
+      "name": "Note 1: Setup checklist (after import)"
+    },
+    {
+      "parameters": {
+        "content": "## Security: this webhook has no login (decided 7 Dec, option a)\nHubSpot legacy app webhooks cannot send a secret header, so the URL path is the only secret (a new random path, not the old one). Treat the URL like a password: do not paste it in chat or tickets.\nMitigations built in: HubSpot is answered immediately (no retries), only `conversation.newMessage` events are accepted, thread ids must be numeric, duplicates are removed, a thread already closed is skipped, and the worker only reads a thread that exists in our own portal.\nOptional: `enforcePortalCheck` in Settings rejects events from another portal.",
+        "height": 240,
+        "width": 700,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -200
+      ],
+      "id": "92886afb-ab00-4b01-9729-23866e944b9b",
+      "name": "Note 2: Security: this webhook has no login (d"
+    },
+    {
+      "parameters": {
+        "content": "## Why it answers first\nThe Webhook responds to HubSpot straight away (`onReceived`); the work then runs. HubSpot waits only about 10 seconds and would retry otherwise, which could log the same email twice.",
+        "height": 110,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        80
+      ],
+      "id": "4036cb4a-2019-47ee-8884-31a38bfead6b",
+      "name": "Note 3: Why it answers first"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual run (pinned test)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Thread IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Thread IDs": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Threads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Threads": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Process Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Thread": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Threads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: worker failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: worker failed": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Threads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {}
+}

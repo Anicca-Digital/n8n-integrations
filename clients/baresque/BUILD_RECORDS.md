@@ -147,3 +147,9 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 - Bug found and fixed: the worker only filled a *blank* amount, so a deal created at 0 stayed at 0. Now 0 counts as blank.
 - Each quote in the list carries about 7 KB (mostly `FooterText`). The dispatchers now strip the long text fields while parsing.
 - Open: should a later Jim2 total overwrite an amount HubSpot already holds (revised quotes)? Today a non-zero amount is left alone.
+
+## Email trigger (built 7 Dec 2026, option a chosen by Yeran)
+- `baresque__quote-email-trigger__v2.json`: Webhook (POST, no authentication, responds immediately) > `Settings` > `Get Thread IDs` > loop > `Process Thread` (email worker). Failures go to `ERROR TRACKING`.
+- New random webhook path (not the old one, which is in git history). The HubSpot app Target URL must be changed at cutover; the two workflows have different URLs so both can be published during testing.
+- Validator error `webhook-no-auth` accepted on purpose: HubSpot legacy app webhooks cannot send a header. Mitigations: immediate response, event type filter, numeric thread ids only, de-duplication, closed-thread skip, optional portal check (`enforcePortalCheck`, off until a real event shows portalId 21306972).
+- The old inbox workflow still calls the old quote and job workers. It can be unpublished once the HubSpot URL has moved.
