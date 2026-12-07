@@ -25,7 +25,7 @@ All names end in `(v2)`, so they sit next to the live workflows without clashing
 2. **HubSpot credential.** Nodes use `BAR001:Baresque Prod HubSpot (App Token)`. Open each HubSpot node and confirm no "not connected" warning remains.
 3. **Sub-workflow pickers.** Each Execute Workflow node that calls a v2 workflow shows `PICK_AFTER_IMPORT`. Pick the matching `(v2)` workflow:
    - Quote worker: `Get Jim2 Quote`, `Get Quote Comments and BD`.
-   - Job worker: `Get Jim2 Job`, `Sync Quote to HubSpot (creates the deal)`, `Convert Quote Deal to Job Deal`, `Get Jim2 Job Total`.
+   - Job worker: `Get Jim2 Job`, `Sync Quote to HubSpot (creates the deal)`, `Convert Quote Deal to Job Deal`. `Get Jim2 Job Total` is already set to the job total workflow (id `PiGxcqz9eRRCTHWJ`, see the note below).
    - Email worker: `Sync Quote to HubSpot`, `Sync Job to HubSpot`. Its `Save Attachments to Deal` calls the existing live helper (id kept).
    - Dispatchers: `Sync Quote to HubSpot`, `Sync Job to HubSpot`.
    - `Find or Create HubSpot Company` and `Match Contact on Jim2 Company Card` call the **existing live** helpers (IDs kept). Leave them.
@@ -77,3 +77,6 @@ Not done in this batch (still live and untouched): `Create HubSpot Company`, `Cr
 
 ## Jim2 auth: main files and alternative
 The main files in this folder use the live token workflow. `alt-oauth2-credential/` holds the six Jim2-calling files in an OAuth2-credential version. It got a 403 from Jim2 on 7 Dec; the cause (scope, body or header, client) was not found. Do not import it unless you are working on that.
+
+## Job total workflow: edited in place (7 Dec)
+`baresque__jim2-job-total__v2.json` is the version edited directly in n8n (workflow id `PiGxcqz9eRRCTHWJ`, name `BAR001:Baresque | SUB | Get Jim2 Job total`, no `(v2)` in the name). It replaced the live helper **in place**, so the old live job sync and the v2 job worker both call the same workflow. It keeps the old input style (a defined field `jim2Id`, not passthrough), so callers must pass `jim2Id` as a mapped input. The job worker now does that, and its `Prepare input: Job Total` step is gone. The validator reports `trigger-zero-field-schema` on it: accepted on purpose, the trigger does define `jim2Id`.

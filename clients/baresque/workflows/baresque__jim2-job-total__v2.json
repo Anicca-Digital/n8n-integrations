@@ -1,42 +1,15 @@
 {
-  "name": "BAR001:Baresque | SUB | Get Jim2 Job total (v2)",
+  "name": "BAR001:Baresque | SUB | Get Jim2 Job total",
   "nodes": [
     {
       "parameters": {
-        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs/{{ $('Set Job ID').first().json[\"Jim2 JobID\"] }}/stock?include=comments",
-        "options": {
-          "response": {
-            "response": {
-              "responseFormat": "text"
-            }
-          }
-        },
-        "authentication": "none",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
+        "workflowInputs": {
+          "values": [
             {
-              "name": "Authorization",
-              "value": "=Bearer {{ $('Get Jim2 Read Token').first().json.access_token }}"
+              "name": "jim2Id"
             }
           ]
         }
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        864,
-        -176
-      ],
-      "id": "07b4fb70-d8f9-4f5d-8f43-14672ad506a1",
-      "name": "Get Jim2 Job Stock Lines",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
-    },
-    {
-      "parameters": {
-        "inputSource": "passthrough"
       },
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
@@ -45,30 +18,39 @@
         -80
       ],
       "id": "6e0ecec9-0f11-4060-9ecb-b3858d18e15e",
-      "name": "Start"
+      "name": "When Executed by Another Workflow"
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/jobs/{{ $('When Executed by Another Workflow').item.json.jim2Id }}/stock?include=comments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
             {
-              "id": "26a642cd-938c-471d-ae14-ca221e84d160",
-              "name": "Jim2 JobID",
-              "value": "={{ $json.jim2Id }}",
-              "type": "string"
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Jim2 Read Token').first().json.access_token }}"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
       },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
       "position": [
-        192,
+        368,
         -80
       ],
-      "id": "ed6024ad-a4f8-4683-97c3-a629458661e6",
-      "name": "Set Job ID"
+      "id": "567611f5-e236-4331-93e4-736f5e84dde3",
+      "name": "Get Jim2 Job Stock Lines",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -77,10 +59,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1072,
-        -176
+        576,
+        -80
       ],
-      "id": "3b0f52c5-d873-4506-93b9-c771d917db11",
+      "id": "0f18e1c2-60e4-4a47-94e4-6f15dc1ef155",
       "name": "Parse Stock Lines"
     },
     {
@@ -90,27 +72,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1280,
-        -176
+        784,
+        -80
       ],
-      "id": "62983525-9fdc-428c-b9bc-40ed6299b18e",
+      "id": "1c7ade41-c0e1-496f-9561-7732d829ff2b",
       "name": "Sum Line Totals"
-    },
-    {
-      "parameters": {
-        "content": "## Get Jim2 Job total\nSums qty x unitPriceTF over the job stock lines, rounded to 2 dp. Read only.",
-        "height": 160,
-        "width": 380,
-        "color": 4
-      },
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -200,
-        -40
-      ],
-      "id": "a207a440-6521-492e-aa04-577dd824b6d4",
-      "name": "Note 1: Get Jim2 Job total"
     },
     {
       "parameters": {
@@ -129,42 +95,16 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        664,
-        -176
+        160,
+        -80
       ],
-      "id": "4156db70-5439-4d29-8fd5-bbac4bc72d9e",
+      "id": "7b383b5d-3166-4d82-83ae-ff3daaeac1e7",
       "name": "Get Jim2 Read Token"
-    },
-    {
-      "parameters": {
-        "content": "## Jim2 token\nThe `Get Jim2 Read Token` node calls the existing live workflow `Get Jim2 Read Token` (id kept). This is the method the live sync uses and it works. Later it can be replaced by an n8n OAuth2 credential: those copies are in `alt-oauth2-credential/`. The live token workflow still holds the old secret.",
-        "height": 170,
-        "width": 520,
-        "color": 3
-      },
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        604,
-        -436
-      ],
-      "id": "19491091-ce28-429e-a3d6-cb3140afc08b",
-      "name": "Note Jim2 token"
     }
   ],
+  "pinData": {},
   "connections": {
-    "Start": {
-      "main": [
-        [
-          {
-            "node": "Set Job ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set Job ID": {
+    "When Executed by Another Workflow": {
       "main": [
         [
           {
@@ -197,11 +137,6 @@
         ]
       ]
     },
-    "Sum Line Totals": {
-      "main": [
-        []
-      ]
-    },
     "Get Jim2 Read Token": {
       "main": [
         [
@@ -217,8 +152,9 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
+    "timeSavedMode": "fixed",
     "timezone": "Australia/Sydney",
-    "callerPolicy": "workflowsFromSameOwner"
-  },
-  "pinData": {}
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
 }

@@ -110,3 +110,8 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
   - `Priority` is "Normal" and `Type` "Normal", yet the cover comment says "2nd tenderer". So the second-tender flag is not reliably in Priority: the source of the split-tender flag needs confirming with Selina.
   - Comments carry the history of status changes (status, who, when) as well as the email text. The "BD = Name" line the owner helper looks for was not in this quote's comments (the name appears as "Hi <name>").
   - The project name is `ItemDesc` here ("project" candidate field, matches the description of the quote).
+
+## Job total updated in place (7 Dec 2026)
+- Yeran replaced the live `Get Jim2 Job total` (id `PiGxcqz9eRRCTHWJ`) with the v2 logic directly in n8n: token from the live token workflow, trigger with a defined `jim2Id`, active, tags SYNC / SUB / KEEP.
+- Compatible with the old live job sync (same input `jim2Id`, same output `total` and `itemCount`). That live sync now runs on the updated helper: check the next midnight run.
+- Repo: `baresque__jim2-job-total__v2.json` is that workflow; `baresque__jim2-job-sync-worker__v2.json` calls it with a mapped `jim2Id`.

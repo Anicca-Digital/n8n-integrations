@@ -336,11 +336,32 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "PICK_AFTER_IMPORT",
+          "value": "PiGxcqz9eRRCTHWJ",
           "mode": "list",
-          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Job total (v2)"
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Job total"
         },
-        "options": {}
+        "options": {},
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jim2Id": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "jim2Id",
+              "displayName": "jim2Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        }
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
@@ -679,29 +700,6 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "001a7cdd-e0dd-4afc-8367-f87c597d48dc",
-              "name": "jim2Id",
-              "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}",
-              "type": "number"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        2892,
-        640
-      ],
-      "id": "399842f5-2a2f-4a3b-839d-44b3e120342b",
-      "name": "Prepare input: Job Total"
-    },
-    {
-      "parameters": {
         "content": "## Sync one Jim2 job to HubSpot (v2)\nInput item: `Jim2 Job ID`, `Jim2 Account Manager`, `Deal Pipeline ID`, `Deal Stage ID`.\n1. Read the job and its quote number.\n2. Find the quote deal (`jim2_quote_id`). If missing, create it through the quote sync.\n3. Convert that deal to a job deal, then write job id, job status and job total on it.\n4. Set the account manager if the deal has no owner.\nA job with no quote number returns NO_SYNC (nothing is created).",
         "height": 300,
         "width": 560,
@@ -745,17 +743,6 @@
         [
           {
             "node": "Convert Quote Deal to Job Deal",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare input: Job Total": {
-      "main": [
-        [
-          {
-            "node": "Get Jim2 Job Total",
             "type": "main",
             "index": 0
           }
@@ -901,7 +888,7 @@
       "main": [
         [
           {
-            "node": "Prepare input: Job Total",
+            "node": "Get Jim2 Job Total",
             "type": "main",
             "index": 0
           }
