@@ -497,7 +497,7 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "strict",
+            "typeValidation": "loose",
             "version": 3
           },
           "conditions": [
@@ -507,14 +507,15 @@
               "rightValue": "",
               "operator": {
                 "type": "string",
-                "operation": "exists",
+                "operation": "notEmpty",
                 "singleValue": true
               }
             }
           ],
           "combinator": "and"
         },
-        "options": {}
+        "options": {},
+        "looseTypeValidation": true
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
@@ -1254,29 +1255,6 @@
         "assignments": {
           "assignments": [
             {
-              "id": "cdb6e12b-f7c5-42b8-a97d-8b2263ef3dc3",
-              "name": "jim2Id",
-              "value": "={{ $json['Jim2 Quote ID'] }}",
-              "type": "number"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        188,
-        832
-      ],
-      "id": "dd017f62-beec-4b92-b832-f69623a10e8e",
-      "name": "Prepare input: Get Jim2 Quote details"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
               "id": "15285bfc-2e92-468a-8828-f6ad65307765",
               "name": "Jim2 Quote ID",
               "value": "={{ $('Get Jim2 Quote').item.json.return_json.data.id }}",
@@ -1326,6 +1304,41 @@
       ],
       "id": "43dd7787-dec8-468a-ac7a-aa2019f8d334",
       "name": "Note 5: Still the live helpers"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0e7462ed-54e6-4ef9-b68c-ae041ce6cda0",
+              "leftValue": "={{ String(!!$('Start').item.json['Account Manager']) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1508,
+        1216
+      ],
+      "id": "6983f013-6204-45d0-8397-e9e7c7ae04ff",
+      "name": "Account manager to set?"
     }
   ],
   "connections": {
@@ -1333,7 +1346,7 @@
       "main": [
         [
           {
-            "node": "Prepare input: Get Jim2 Quote details",
+            "node": "Get Jim2 Quote",
             "type": "main",
             "index": 0
           }
@@ -1391,7 +1404,7 @@
         ],
         [
           {
-            "node": "Set Deal Account Manager",
+            "node": "Account manager to set?",
             "type": "main",
             "index": 0
           }
@@ -1748,11 +1761,18 @@
         ]
       ]
     },
-    "Prepare input: Get Jim2 Quote details": {
+    "Account manager to set?": {
       "main": [
         [
           {
-            "node": "Get Jim2 Quote",
+            "node": "Set Deal Account Manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: deal exists, no change",
             "type": "main",
             "index": 0
           }

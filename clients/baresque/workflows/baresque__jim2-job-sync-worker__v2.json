@@ -396,6 +396,12 @@
               "name": "HS Deal ID",
               "value": "={{ $json.results[0].id }}",
               "type": "string"
+            },
+            {
+              "id": "1d9c9b18-ced5-4ed6-a6c4-53525403aa30",
+              "name": "Jim2 Job ID",
+              "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}",
+              "type": "number"
             }
           ]
         },
@@ -418,6 +424,12 @@
               "id": "196e2773-ba5d-43b3-b005-e74145c548ce",
               "name": "HS Deal ID",
               "value": "={{ $json[\"Deal ID\"] }}",
+              "type": "number"
+            },
+            {
+              "id": "b08a053c-790e-48b1-b966-0336b8ec333f",
+              "name": "Jim2 Job ID",
+              "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}",
               "type": "number"
             }
           ]
@@ -616,29 +628,6 @@
         "assignments": {
           "assignments": [
             {
-              "id": "dec9dd22-3f9f-4453-8a5e-cc11bd97adcd",
-              "name": "jim2Id",
-              "value": "={{ $json['Jim2 Job ID'] }}",
-              "type": "number"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        -116,
-        928
-      ],
-      "id": "e95eef32-6005-4828-b4a9-35112983d0fe",
-      "name": "Prepare input: Get Jim2 Job"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
               "id": "caa64c40-1857-4b8d-bacd-56ec96889586",
               "name": "Jim2 Quote ID",
               "value": "={{ $('Set Quote Number').item.json[\"Quote Number\"] }}",
@@ -671,35 +660,6 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "bf85e4ad-2aff-49a0-92b6-3e9ba2d6b5c4",
-              "name": "HS Deal ID",
-              "value": "={{ $json[\"HS Deal ID\"] }}",
-              "type": "string"
-            },
-            {
-              "id": "fa0382e5-0bb6-47a2-9bdf-66eb1d054853",
-              "name": "Jim2 Job ID",
-              "value": "={{ $('Start').item.json[\"Jim2 Job ID\"] }}",
-              "type": "number"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        2492,
-        640
-      ],
-      "id": "11ccc0b7-e870-4cff-b1e2-c9fe236d3913",
-      "name": "Prepare input: Convert Deal"
-    },
-    {
-      "parameters": {
         "content": "## Sync one Jim2 job to HubSpot (v2)\nInput item: `Jim2 Job ID`, `Jim2 Account Manager`, `Deal Pipeline ID`, `Deal Stage ID`.\n1. Read the job and its quote number.\n2. Find the quote deal (`jim2_quote_id`). If missing, create it through the quote sync.\n3. Convert that deal to a job deal, then write job id, job status and job total on it.\n4. Set the account manager if the deal has no owner.\nA job with no quote number returns NO_SYNC (nothing is created).",
         "height": 300,
         "width": 560,
@@ -713,6 +673,41 @@
       ],
       "id": "f33586c7-7a11-49ba-86a2-1b87d3982225",
       "name": "Note 6: Sync one Jim2 job to HubSpot (v2)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a89de22b-697c-46a9-9b61-e79862ec17e8",
+              "leftValue": "={{ String(!!$('Start').item.json['Jim2 Account Manager']) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3588,
+        624
+      ],
+      "id": "e192baa9-fdec-4e4e-abcd-ed5c8531b611",
+      "name": "Account manager to set?"
     }
   ],
   "connections": {
@@ -720,7 +715,7 @@
       "main": [
         [
           {
-            "node": "Prepare input: Get Jim2 Job",
+            "node": "Get Jim2 Job",
             "type": "main",
             "index": 0
           }
@@ -732,17 +727,6 @@
         [
           {
             "node": "Sync Quote to HubSpot (creates the deal)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare input: Convert Deal": {
-      "main": [
-        [
-          {
-            "node": "Convert Quote Deal to Job Deal",
             "type": "main",
             "index": 0
           }
@@ -877,7 +861,7 @@
       "main": [
         [
           {
-            "node": "Prepare input: Convert Deal",
+            "node": "Convert Quote Deal to Job Deal",
             "type": "main",
             "index": 0
           }
@@ -921,7 +905,7 @@
       "main": [
         [
           {
-            "node": "Set Deal Account Manager",
+            "node": "Account manager to set?",
             "type": "main",
             "index": 0
           }
@@ -946,11 +930,18 @@
         ]
       ]
     },
-    "Prepare input: Get Jim2 Job": {
+    "Account manager to set?": {
       "main": [
         [
           {
-            "node": "Get Jim2 Job",
+            "node": "Set Deal Account Manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: job synced",
             "type": "main",
             "index": 0
           }

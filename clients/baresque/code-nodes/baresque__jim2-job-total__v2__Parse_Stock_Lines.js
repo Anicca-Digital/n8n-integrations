@@ -1,4 +1,4 @@
-// BAR001:Baresque | SUB | Get Jim2 Job total (v2) | node: Parse Stock Lines
+// BAR001:Baresque | SUB | Get Jim2 Job total | node: Parse Stock Lines
 // Source of truth is the workflow JSON; keep this copy in step.
 // 1. Get the stringified 'data' field from the input
 const rawDataString = $input.first().json.data;

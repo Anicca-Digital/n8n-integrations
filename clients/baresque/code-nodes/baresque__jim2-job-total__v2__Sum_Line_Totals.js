@@ -1,4 +1,4 @@
-// BAR001:Baresque | SUB | Get Jim2 Job total (v2) | node: Sum Line Totals
+// BAR001:Baresque | SUB | Get Jim2 Job total | node: Sum Line Totals
 // Source of truth is the workflow JSON; keep this copy in step.
 let grandTotal = 0;
 

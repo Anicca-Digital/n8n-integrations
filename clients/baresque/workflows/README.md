@@ -61,12 +61,16 @@ Changed on purpose (all listed so you can veto):
 | 20 | The email is logged **once** (not three copies) and linked to the deal, the company and each contact. Subject suffix `** SAVED TO DEAL **` kept (set `emailSubjectSuffix` to blank to drop) | Less duplicate logging |
 | 21 | A thread that is already closed is skipped, and the thread is closed only after everything succeeded. Problems go to the `ERROR TRACKING` table and the thread stays open | Safe to re-run, nothing lost silently |
 | 22 | Account manager initials `CHEV.JACK` moved from the call into `Settings` | One place to change |
+| 23 | **Prepare input nodes removed** in front of the quote details, job details and convert helpers. The helpers now read the caller's own field names. One stays: the one in front of the comments helper, because at that point the worker is holding a HubSpot response, not the quote number | Fewer nodes, same behaviour |
+| 24 | **All account managers.** `Settings.accountManagerId` is `null`, so the quote and job feeds no longer filter on one person | The live sync was limited to account manager 25028 |
+| 25 | **Blank account manager = not set.** `accountManagerInitials` is blank, so n8n no longer writes `CHEV.JACK` on every deal. The worker then reads the BD name from the quote comments, and writes `jim2_account_manager` only when a value was supplied | Otherwise every deal would be labelled with one person |
+| 26 | Start date: `modifiedSince` is a fixed date (as before). Set it to `null` to use `lookbackDays` (default 3), a rolling window for the nightly run | After the first full load the nightly run only needs recent changes |
 | 17 | **`stageWriteMode` ships as `'log'`**: the run log records `STAGE_WOULD_MOVE` with the planned move and nothing moves. Change to `'write'` after review | About 3,000 deals could move on the first run |
 
 Not done in this batch (still live and untouched): `Create HubSpot Company`, `Create HubSpot Contact`, `Find HubSpot Company`, `Data - Associate Contacts to single Company`, the Jim2 card detail helpers and the old read token workflow. They use shared counter and scratch tables and still call the old token workflow, so they need their own careful pass. Also not done: email logging, the HubSpot to Jim2 creation flow (leave off), manual data fixes.
 
 ## Test plan (run from the trigger, in a copy, one known quote and job)
-1. Each helper standalone: pin one input item on `Start` (`jim2Id` = a known quote or job number; owner helper `Jim2 Quote ID`) and run. Confirm the output matches the old helper for the same id.
+1. Each helper standalone: pin one input item on `Start`: `Jim2 Quote ID` for the quote helper, `Jim2 Job ID` for the job helper and `Jim2 Quote ID` for the owner helper (`jim2Id` still works on the quote and job helpers). The job total helper takes `jim2Id`. Confirm the output matches the old helper for the same id.
 2. Quote worker standalone: pin `{ "Jim2 Quote ID": <known quote>, "Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288085" }`. Run twice. Expect one deal, not two (second run returns `NO_SYNC / DEAL_EXISTS` or fills a blank amount).
 3. Job worker standalone: pin `{ "Jim2 Job ID": <known job>, "Jim2 Account Manager": "CHEV.JACK", "Deal Pipeline ID": "805555820", "Deal Stage ID": "1185288085" }`. Check job id, status, total and deal name `Company - Quote / Job`. Also try a job with no quote number (expect `NO_SYNC`).
 4. Dispatchers: manual run with `modifiedSince` set to yesterday so only a few records run. Check the log tables (one row per record, statuses sensible), and that a deliberately failing record is logged ERROR while the rest finish.
@@ -80,3 +84,8 @@ The main files in this folder use the live token workflow. `alt-oauth2-credentia
 
 ## Job total workflow: edited in place (7 Dec)
 `baresque__jim2-job-total__v2.json` is the version edited directly in n8n (workflow id `PiGxcqz9eRRCTHWJ`, name `BAR001:Baresque | SUB | Get Jim2 Job total`, no `(v2)` in the name). It replaced the live helper **in place**, so the old live job sync and the v2 job worker both call the same workflow. It keeps the old input style (a defined field `jim2Id`, not passthrough), so callers must pass `jim2Id` as a mapped input. The job worker now does that, and its `Prepare input: Job Total` step is gone. The validator reports `trigger-zero-field-schema` on it: accepted on purpose, the trigger does define `jim2Id`.
+
+## Before pushing everything (all account managers)
+- The quote feed still starts at `modifiedSince` = 2026-05-01. Removing the account manager filter makes the first run much bigger (every manager's quotes since that date), and each quote makes several Jim2 and HubSpot calls. Keep `stageWriteMode` on `'log'` for that first run.
+- Open quotes without a deal will be created for every manager. Finished quotes (ACCEPTED, REJECTED, CANCEL) only update existing deals.
+- After the first full run, set `modifiedSince` to `null` so the nightly run uses the rolling window.

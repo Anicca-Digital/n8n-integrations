@@ -2,7 +2,7 @@
 // Source of truth is the workflow JSON; keep this copy in step.
 // All environment-specific values live here.
 return [{ json: {
-  accountManagerInitials: 'CHEV.JACK',    // passed to the sync workers. Same value the live email flow hardcodes.
+  accountManagerInitials: '',             // blank = n8n does not set the account manager (the live flow hardcoded CHEV.JACK)
   dealPipelineId: '805555820',            // HubSpot Sales Pipeline
   dealStageId: '1185288085',              // stage for a deal created from an email (Prospect). The nightly sync moves it to the stage matching the Jim2 status.
   internalDomains: ['@baresque.com.au'],  // addresses ending in these are the Baresque team, never a contact

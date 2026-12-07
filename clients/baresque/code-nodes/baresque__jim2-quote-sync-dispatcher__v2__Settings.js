@@ -1,10 +1,11 @@
 // BAR001:Baresque | TRIGGER | Sync Jim2 Quotes to HubSpot (v2) | node: Settings
 // Source of truth is the workflow JSON; keep this copy in step.
 // All environment-specific values live here. Everything downstream reads them from this node.
-return [{ json: {
-  accountManagerId: 25028,               // Jim2 account manager id. Same filter as the live sync (one person). Change or remove for migration.
-  accountManagerInitials: 'CHEV.JACK',   // written to the deal's jim2_account_manager. Same as the live sync.
-  modifiedSince: '2026-05-01T00:00:00',  // only Jim2 quotes changed after this. Same as the live sync.
+const cfg = {
+  accountManagerId: null,                // null = ALL account managers (no filter). Put a Jim2 card id here to limit to one person.
+  accountManagerInitials: '',            // blank = n8n does not set the deal's jim2_account_manager. Workers then read the BD name from the quote comments.
+  modifiedSince: '2026-05-01T00:00:00',  // fixed start: only Jim2 quotes changed after this. Set to null to use lookbackDays instead.
+  lookbackDays: 3,                       // used only when modifiedSince is null: a rolling window, enough for a nightly run with overlap
   dealPipelineId: '805555820',           // HubSpot Sales Pipeline (portal 21306972)
   dealStageId: '1185288085',             // fallback stage for a new deal when the Jim2 status is not in stageMap (Prospect)
   updateStatusProperty: true,            // copy the Jim2 status into the deal text property jim2_quote_status when it changes
@@ -25,4 +26,6 @@ return [{ json: {
   finishedStatuses: ['accepted', 'rejected', 'cancel'],
   // n8n never moves a deal out of these stages. Closed Won and Finished are set by the HubSpot workflow when the job is linked. Closed Lost is set by sales or by n8n.
   terminalStageIds: ['1185288089', '1505244321', '1185288090']
-} }];
+};
+cfg.since = cfg.modifiedSince || new Date(Date.now() - cfg.lookbackDays * 86400000).toISOString().slice(0, 19);
+return [{ json: cfg }];

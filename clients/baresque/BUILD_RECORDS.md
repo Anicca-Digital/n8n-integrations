@@ -115,3 +115,9 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 - Yeran replaced the live `Get Jim2 Job total` (id `PiGxcqz9eRRCTHWJ`) with the v2 logic directly in n8n: token from the live token workflow, trigger with a defined `jim2Id`, active, tags SYNC / SUB / KEEP.
 - Compatible with the old live job sync (same input `jim2Id`, same output `total` and `itemCount`). That live sync now runs on the updated helper: check the next midnight run.
 - Repo: `baresque__jim2-job-total__v2.json` is that workflow; `baresque__jim2-job-sync-worker__v2.json` calls it with a mapped `jim2Id`.
+
+## Rebuilt to cover every account manager (7 Dec 2026)
+- Decision (Yeran): the live sync only pushed one account manager; the rebuild pushes everything. `accountManagerId` is now `null` in both dispatchers.
+- `accountManagerInitials` blank: the old value `CHEV.JACK` was written to `jim2_account_manager` on every deal.
+- Open questions: (1) how does a deal get its HubSpot owner today (workflow on `jim2_account_manager`, on the BD name, or by hand)? n8n never sets the owner. If an automation depends on `jim2_account_manager`, it will not fire for other managers' deals. (2) the Jim2 card field that holds a manager's initials (card 25028), so the worker can set `jim2_account_manager` per quote from `relationships.accountManager`. (3) the migration cutoff date for `modifiedSince`.
+- Prepare input nodes removed for the quote details, job details and convert helpers. The comments helper keeps its Prepare node.

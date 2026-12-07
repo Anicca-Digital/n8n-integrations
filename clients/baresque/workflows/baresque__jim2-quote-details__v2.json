@@ -16,7 +16,7 @@
     },
     {
       "parameters": {
-        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes/{{ $('Start').item.json.jim2Id }}?include=comments",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes/{{ $('Start').item.json['Jim2 Quote ID'] ?? $('Start').item.json.jim2Id }}?include=comments",
         "options": {
           "response": {
             "response": {
