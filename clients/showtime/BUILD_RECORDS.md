@@ -5,7 +5,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 ---
 
 ## 1. HubSpot wedding enquiry → Tripleseat leads
-*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (9 nodes, 4 Code nodes), no validate-only or test mode. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
+*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (10 nodes, 4 Code nodes), no validate-only or test mode. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
 
 **Workflow IDs**
 | Workflow | ID |

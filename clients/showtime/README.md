@@ -2,7 +2,7 @@
 
 A wedding enquiry on the HubSpot form creates one lead per selected venue in Tripleseat. Showtime owns and maintains this flow. Rules for editors: `CLAUDE.md`. Open items: `BUILD_RECORDS.md`.
 
-## How it works (left to right on the canvas, 9 nodes)
+## How it works (left to right on the canvas, 10 nodes)
 1. The enquiry form updates the contact and `n8n_trigger` becomes `true`. A HubSpot project-app webhook posts to **HubSpot Webhook**. n8n answers 200 straight away.
 2. **Settings**: every value Showtime edits, in one table.
 3. **Read Events** keeps only contacts whose `n8n_trigger` changed to `true` (the reset to `false` fires an event too and ends here). It also works out which properties to read from Settings.
