@@ -13,7 +13,7 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 ## Files
 | Path | What |
 |---|---|
-| `workflows/hubspot-to-tripleseat/showtime__hubspot-tripleseat-lead-sync__v2.json` | Main workflow (9 nodes) |
+| `workflows/hubspot-to-tripleseat/showtime__hubspot-tripleseat-lead-sync__v2.json` | Main workflow (10 nodes) |
 | `workflows/hubspot-to-tripleseat/showtime__error-handler__v2.json` | Error workflow (2 nodes) |
 | `code-nodes/*.js` | JS of the 4 Code nodes (`read-events.js`, `build-leads.js`, `summarise-results.js`, `finish.js`). The workflow JSON is the source of truth; change both in one commit |
 | `workflows/hubspot-to-tripleseat/archive/` | v1 exports and `v1-code-nodes/`, superseded, reference only |
@@ -24,6 +24,7 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 - **One mapping table:** Settings `leadFieldMap` holds every Tripleseat field to HubSpot property pair. `location_id` is the venue (split on `;`, looked up in `venueIdMap`), `custom_<ID>` is a custom field (checked against `customFieldOptions`), `additional_information` is the general-information answer (Partner Name is appended on a new line from `partnerNameProperty`). Referral is plain text in `referral_source_other`.
 - **Settings node is the only place for values.** Property lists are derived from it (`leadFieldMap`, `partnerNameProperty`, `propertiesToClear`), so there is no second list to keep in step.
 - **Never commit pinData or any token.** The webhook output in pinData can carry request headers and cookies. Strip it before every export, then search the export for `eyJ` and `Bearer`.
+- **Contact note:** after the contact update, **Create HubSpot Note** adds a note per contact (table: venue, Tripleseat lead ID, pushed yes/no, details), for synced, partial and failed runs. Needs the notes write scope (`crm.objects.contacts.write` plus notes) on the HubSpot Service Key. No retry (a retry could duplicate the note). If only the note fails, Finish emails a "no action needed for the leads" message.
 - **No retry on Create Tripleseat Lead.** Retry only on HubSpot batch read and batch update (idempotent).
 - **Failure state:** on `partial` or `failed` the form properties and `n8n_trigger` are NOT cleared. A `partial` status blocks the next run for that contact until `tripleseat_sync_status` is cleared (duplicate guard). For `partial` the team creates the failed venue by hand; re-triggering would duplicate the leads that exist.
 - **No validate-only or test mode** (Showtime decision 2026-12-07). Every run creates real leads. Test with a throwaway contact and delete the lead afterwards.

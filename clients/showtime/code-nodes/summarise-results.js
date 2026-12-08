@@ -7,6 +7,7 @@
 const cfg = $('Settings').first().json;
 const sent = $('Build Leads').all();
 const groups = new Map();
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 $input.all().forEach((it, i) => {
   const r = it.json, m = sent[i].json;
@@ -22,13 +23,14 @@ $input.all().forEach((it, i) => {
     ? (typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)))
     : hasErrors ? `Tripleseat rejected the lead: ${(Array.isArray(errs) ? errs : Object.entries(errs).map(([k, v]) => `${k} ${v}`)).join('; ')}`
     : `HTTP ${r.statusCode}: ${typeof body === 'string' ? body : JSON.stringify(body)}`).slice(0, 400);
-  if (!groups.has(m.contactId)) groups.set(m.contactId, { contactId: m.contactId, who: m.who, created: [], failed: [] });
+  if (!groups.has(m.contactId)) groups.set(m.contactId, { contactId: m.contactId, who: m.who, created: [], failed: [], rows: [] });
   const g = groups.get(m.contactId);
   if (ok) g.created.push({ venue: m.venue, leadId: leadId ? String(leadId) : '' });
   else g.failed.push({ venue: m.venue, error });
+  g.rows.push({ venue: m.venue, ok, leadId: ok && leadId ? String(leadId) : '', error });
 });
 
-const inputs = [], report = [];
+const inputs = [], report = [], notes = [];
 for (const g of groups.values()) {
   g.outcome = !g.failed.length ? 'synced' : g.created.length ? 'partial' : 'failed';
   const props = { tripleseat_sync_status: cfg.syncStatusValues[g.outcome] };
@@ -41,6 +43,19 @@ for (const g of groups.values()) {
     props.n8n_trigger = 'false';
   }
   inputs.push({ id: g.contactId, properties: props });
+  // HubSpot note on the contact: one table row per venue (venue, Tripleseat lead ID, pushed or not).
+  const pushed = g.rows.filter(r => r.ok).length;
+  const cell = 'border:1px solid #cbd6e2;padding:6px 10px;text-align:left;';
+  const tr = r => `<tr><td style="${cell}">${esc(r.venue)}</td><td style="${cell}">${esc(r.leadId || (r.ok ? 'not returned' : '-'))}</td>`
+    + `<td style="${cell}">${r.ok ? '&#9989; Yes' : '&#10060; No'}</td><td style="${cell}">${esc(r.ok ? '' : r.error)}</td></tr>`;
+  const body = `<p><strong>Tripleseat lead sync</strong> &ndash; ${pushed} of ${g.rows.length} venue lead(s) pushed</p>`
+    + `<table style="border-collapse:collapse;border:1px solid #cbd6e2;"><thead><tr>`
+    + ['Venue', 'Tripleseat lead ID', 'Pushed to Tripleseat', 'Details'].map(h => `<th style="${cell}background:#f5f8fa;">${h}</th>`).join('')
+    + `</tr></thead><tbody>${g.rows.map(tr).join('')}</tbody></table>`;
+  notes.push({
+    properties: { hs_timestamp: new Date().toISOString(), hs_note_body: body },
+    associations: [{ to: { id: g.contactId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 202 }] }], // 202 = note to contact
+  });
   report.push(g);
 }
-return [{ json: { inputs, report } }];
+return [{ json: { inputs, notes, report } }];

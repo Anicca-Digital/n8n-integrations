@@ -3,8 +3,9 @@
 // The message names the venue that failed and the leads that already exist, so the team can
 // create the missing lead by hand without duplicating the others.
 const { report } = $('Summarise Results').first().json;
-const r = $json || {};
-const updateFailed = !!r.error || (Array.isArray(r.errors) && r.errors.length > 0);
+const failedCall = r => !r || !!r.error || (Array.isArray(r.errors) && r.errors.length > 0);
+const updateFailed = failedCall($('Update HubSpot Contacts').first().json);
+const noteFailed = failedCall($json); // output of Create HubSpot Note
 const problems = [];
 
 for (const g of report) {
@@ -19,5 +20,6 @@ for (const g of report) {
     problems.push(`${g.who}: ${g.outcome.toUpperCase()}.\n  Created (do NOT recreate): ${created}\n  FAILED:\n    ${failed}\n  ${fix}`);
   }
 }
+if (noteFailed && !problems.length) problems.push('The leads were created and the contact was updated, but the HubSpot NOTE could not be created (check the note scopes on the HubSpot Service Key). Nothing else needs doing for the leads.');
 if (problems.length) throw new Error(problems.join('\n\n'));
 return report.map(g => ({ json: { contactId: g.contactId, outcome: g.outcome, created: g.created } }));
