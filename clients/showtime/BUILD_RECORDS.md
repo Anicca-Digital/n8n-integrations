@@ -18,7 +18,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 - Custom fields created by Peter Lynch: Budget Range = `198881` (dropdown), Flexible Wedding Date = `198884` (dropdown Yes/No). In Settings `leadFieldMap` as `custom_198881` / `custom_198884`.
 - HubSpot credential on Showtime's n8n: `HubSpot Service Key account`.
 - TripleSeat Web Lead source ID = `2`. In Settings `leadSourceId`.
-- The couple's general information answer goes into `additional_information`, followed by a new line `Partner Name: <name>` (Settings `partnerNameProperty`, still blank).
+- The couple's general information answer goes into `additional_information`, followed by a new line `Partner Name: <name>` (Settings `partnerNameProperty`, `partners_name`).
 - Only the first lead ID is written back to HubSpot.
 - No validate-only or test mode (Showtime decision 2026-12-07): test leads are real, delete them afterwards.
 - The `Query Auth account` credential (created and editable only by Tanuj Gupta) holds the key that authorises lead creation.

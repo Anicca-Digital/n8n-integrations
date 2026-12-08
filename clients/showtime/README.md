@@ -39,7 +39,7 @@ The properties read from HubSpot are built from these automatically. `additional
 3. Credentials, then open each credentialed node and confirm the "not connected" warning is gone:
    - **Get Contacts** and **Update HubSpot Contacts**: `HubSpot Service Key account` (type HubSpot Service Key, scopes `crm.objects.contacts.read` and `.write`)
    - **Create Tripleseat Lead**: `Query Auth account` (already created by Showtime)
-4. Check **Settings**: the endpoint is `https://api.tripleseat.com/v1/leads/create.json` (the `Query Auth account` credential adds `public_key`). Fill `venueIdMap` (see open item below) and the partner name property.
+4. Check **Settings**: the endpoint (lead form ID and public key) and `partnerNameProperty` (`partners_name`).
 5. Copy the **HubSpot Webhook** Production URL into the HubSpot app's webhook settings. Publish.
 
 ### Webhook security

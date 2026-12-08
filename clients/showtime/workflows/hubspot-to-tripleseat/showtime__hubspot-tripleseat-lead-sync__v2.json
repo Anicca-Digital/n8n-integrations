@@ -106,7 +106,7 @@
             {
               "id": "2824346d-e1a0-55f4-a0ca-e028c674cd27",
               "name": "partnerNameProperty",
-              "value": "",
+              "value": "partners_name",
               "type": "string"
             },
             {
