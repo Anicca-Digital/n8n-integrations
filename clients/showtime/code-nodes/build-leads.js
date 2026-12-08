@@ -47,10 +47,10 @@ for (const c of ($json.results || [])) {
   const custom = [];
   for (const [id, hsProp] of Object.entries(cfg.customFieldMap)) {
     let v = yesNo(get(hsProp));
-    // Dropdown fields only accept Tripleseat's exact option text. Match ignoring spaces, case and dash type.
+    // Dropdown fields only accept Tripleseat's exact option text. Match on the digits (and +) for ranges, so "$200-$250 per person" finds "$200 - $250"; other values match ignoring case and spaces.
     const options = (cfg.customFieldOptions || {})[id];
     if (v && Array.isArray(options)) {
-      const norm = s => String(s).toLowerCase().replace(/[\u2013\u2014]/g, '-').replace(/\s/g, '');
+      const norm = s => { const x = String(s).toLowerCase(); return /\d/.test(x) ? x.replace(/[^\d+]/g, '') : x.replace(/\s/g, ''); }; // "$200-$250 per person" and "$200 - $250" both become 200250
       const hit = options.find(o => norm(o) === norm(v));
       if (!hit) throw new Error(`${who}: "${v}" is not a Tripleseat option for custom field ${id} (${hsProp}). Allowed: ${options.join(' | ')}. Nothing was created or cleared.`);
       v = hit;
