@@ -59,11 +59,11 @@ for (const c of ($json.results || [])) {
   }
   if (custom.length) base.custom_field_values_attributes = custom;
 
-  // Additional information: partner name first, then the couple's own words.
+  // Additional information: the couple's own words, then the partner name on a new line.
   const notes = [
-    get(cfg.partnerNameProperty) ? `Partner's name: ${get(cfg.partnerNameProperty)}` : '',
     get(cfg.notesProperty),
-  ].filter(Boolean).join('\n\n');
+    get(cfg.partnerNameProperty) ? `Partner Name: ${get(cfg.partnerNameProperty)}` : '',
+  ].filter(Boolean).join('\n');
   if (notes) base.additional_information = notes;
 
   const venues = [...new Set(get(cfg.venuesProperty).split(';').map(v => v.trim()).filter(Boolean))];
