@@ -21,8 +21,8 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 
 ## Rules
 - **Versioning:** a behaviour change is a new `v<n+1>` file; `git mv` the old one into `archive/`. (An interim v2 with no Code nodes was deleted on request before it was ever imported; the current v2 replaces it.)
-- **Venue and referral source are sent as plain names** (no Tripleseat IDs exist for them, per Showtime 2026-12-07) into the fields named in Settings `venueTripleseatField` / `referralTripleseatField`. There is no lookup table, so an unknown name is not caught by n8n.
-- **Settings node is the only place for values.** Property lists are derived from it (`leadFieldMap`, `customFieldMap`, `propertiesToClear`), so there is no second list to keep in step.
+- **One mapping table:** Settings `leadFieldMap` holds every Tripleseat field to HubSpot property pair. `location_id` is the venue (split on `;`, looked up in `venueIdMap`), `custom_<ID>` is a custom field (checked against `customFieldOptions`), `additional_information` is the general-information answer (Partner Name is appended on a new line from `partnerNameProperty`). Referral is plain text in `referral_source_other`.
+- **Settings node is the only place for values.** Property lists are derived from it (`leadFieldMap`, `partnerNameProperty`, `propertiesToClear`), so there is no second list to keep in step.
 - **Never commit pinData or any token.** The webhook output in pinData can carry request headers and cookies. Strip it before every export, then search the export for `eyJ` and `Bearer`.
 - **No retry on Create Tripleseat Lead.** Retry only on HubSpot batch read and batch update (idempotent).
 - **Failure state:** on `partial` or `failed` the form properties and `n8n_trigger` are NOT cleared. A `partial` status blocks the next run for that contact until `tripleseat_sync_status` is cleared (duplicate guard). For `partial` the team creates the failed venue by hand; re-triggering would duplicate the leads that exist.

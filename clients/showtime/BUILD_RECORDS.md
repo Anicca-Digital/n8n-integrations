@@ -15,7 +15,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 
 **Resolved (Tanuj Gupta, Showtime, email 2026-12-07)**
 - Tripleseat public authentication key: stored by Showtime in n8n as credential `Query Auth account`.
-- Custom fields created by Peter Lynch: Budget Range = `198881` (dropdown), Flexible Wedding Date = `198884` (dropdown Yes/No). In Settings `customFieldMap`.
+- Custom fields created by Peter Lynch: Budget Range = `198881` (dropdown), Flexible Wedding Date = `198884` (dropdown Yes/No). In Settings `leadFieldMap` as `custom_198881` / `custom_198884`.
 - HubSpot credential on Showtime's n8n: `HubSpot Service Key account`.
 - TripleSeat Web Lead source ID = `2`. In Settings `leadSourceId`.
 - The couple's general information answer goes into `additional_information`, followed by a new line `Partner Name: <name>` (Settings `partnerNameProperty`, still blank).
@@ -40,7 +40,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 | # | Item | Owner / source | Where it goes |
 |---|---|---|---|
 | 1 | Tripleseat lead form endpoint | Peter Lynch | Settings `tripleseatEndpoint` |
-| 2 | Names, not IDs: venue and "How did you hear" go to Tripleseat as plain name strings (Showtime, 2026-12-07). Confirm the exact Tripleseat field names for both and that Tripleseat accepts the HubSpot option text as is | Peter Lynch | Settings `venueTripleseatField` (default `location_id`), `referralTripleseatField` (default `referral_source_other`, text) |
+| 2 | Names, not IDs: venue and "How did you hear" go to Tripleseat as plain name strings (Showtime, 2026-12-07). Confirm the exact Tripleseat field names for both and that Tripleseat accepts the HubSpot option text as is | Peter Lynch | Settings `leadFieldMap` (`location_id`, `referral_source_other`) |
 | 3 | Tripleseat Lead Form API verified from docs PDF 2026-12-07 (endpoint, JSON body, `custom_field_values_attributes`, errors). **Still open:** `location_id` is numeric in the docs (fill Settings `venueIdMap` name to ID or confirm names work), date format `DD-MM-YYYY` (confirmed by Showtime 2026-12-07, Settings `tripleseatDateFormat`), lead ID in response not documented | Tripleseat docs / Peter | Settings (`leadFieldMap`, `tripleseatDateFormat`), **Build Leads**, **Summarise Results**, **Create Tripleseat Lead** |
 | 4 | Dropdown option text in Tripleseat for Budget Range and Flexible Wedding Date must match what n8n sends (Yes/No, and the HubSpot budget values) | Peter Lynch | Test lead |
 | 5 | Internal name of the HubSpot property that holds the partner's name (if the form collects it) | Showtime | Settings `partnerNameProperty` |

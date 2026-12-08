@@ -20,15 +20,15 @@ Cost: 1 execution per enquiry, plus 1 short one when n8n resets `n8n_trigger`.
 ## The Settings node
 One table with every value Showtime edits. Search for `TODO`.
 
-Also: `tripleseatEndpoint`, `tripleseatDateFormat`, `leadSourceId` (2), `leadFieldMap`, `venuesProperty`, `venueTripleseatField`, `referralProperty`, `referralTripleseatField`, `notesProperty`, `partnerNameProperty`, `venueIdMap`, `customFieldMap`, `propertiesToClear`, `syncStatusValues`. Search for `TODO`.
+Also: `tripleseatEndpoint`, `tripleseatDateFormat`, `leadSourceId` (2), `leadFieldMap` (all field mappings: standard fields, `location_id` = the venue, `custom_<ID>` = custom fields), `venueIdMap`, `customFieldOptions`, `partnerNameProperty`, `propertiesToClear`, `syncStatusValues`. Search for `TODO`.
 
 ## Add or remove a property (all in Settings)
 | I want to | Do this |
 |---|---|
 | Read and send one more field | Add `"tripleseat_field": "hubspot_property"` to `leadFieldMap` |
-| Fill a Tripleseat custom field | Add `"<custom field ID>": "hubspot_property"` to `customFieldMap` (Budget Range 198881, Flexible Wedding Date 198884 are set) |
+| Fill a Tripleseat custom field | Add `"custom_<custom field ID>": "hubspot_property"` to `leadFieldMap` (Budget Range `custom_198881`, Flexible Wedding Date `custom_198884` are set). Add dropdown options to `customFieldOptions` |
 | Clear a property after a sync | Add its name to `propertiesToClear` (comma separated). Remove it to keep it |
-| Add a venue or referral source | Add the option in HubSpot (and Tripleseat). Nothing to change in n8n: the name is sent exactly as HubSpot stores it, in `venueTripleseatField` and `referralTripleseatField` |
+| Add a venue | Add the option in HubSpot, then add `"Venue name": <location ID>` to `venueIdMap`. A referral source needs no change: it is sent as text |
 | Add the partner's name | Put the HubSpot property name in `partnerNameProperty` |
 
 The properties read from HubSpot are built from these automatically. `additional_information` is the partner's name followed by the couple's own words. Never clear: first name, last name, email, phone, email opt-in, the Tripleseat write-back properties, UTM properties.

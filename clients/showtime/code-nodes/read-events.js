@@ -16,8 +16,7 @@ if (!ids.length) return []; // e.g. n8n_trigger reset to false: nothing to do
 
 const properties = [...new Set([
   ...Object.values(cfg.leadFieldMap),
-  cfg.venuesProperty, cfg.referralProperty, cfg.notesProperty, cfg.partnerNameProperty,
-  ...Object.values(cfg.customFieldMap),
+  cfg.partnerNameProperty,
   ...String(cfg.propertiesToClear).split(',').map(s => s.trim()),
   'n8n_trigger', 'tripleseat_lead_id', 'tripleseat_sync_date', 'tripleseat_sync_status',
 ].filter(Boolean))];

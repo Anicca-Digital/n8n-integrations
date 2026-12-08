@@ -29,44 +29,45 @@ for (const c of ($json.results || [])) {
     throw new Error(`${who}: an earlier run created only some leads (tripleseat_sync_status = "${cfg.syncStatusValues.partial}"). Review the leads in Tripleseat, clear tripleseat_sync_status, then retry. Skipped to avoid duplicate leads.`);
   }
 
-  // Lead fields from the Settings map (Tripleseat field -> HubSpot property)
-  const base = {};
+  // Everything comes from the one Settings map (Tripleseat field -> HubSpot property):
+  //   location_id       the venue property (split on ";" into one lead per venue)
+  //   custom_<ID>       a Tripleseat custom field, e.g. custom_198881
+  //   anything else     a standard Tripleseat lead field
+  const base = {}, custom = [];
+  let venueProp = '';
   for (const [tsField, hsProp] of Object.entries(cfg.leadFieldMap)) {
+    if (tsField === 'location_id') { venueProp = hsProp; continue; }
+    if (tsField.startsWith('custom_')) {
+      const id = tsField.slice('custom_'.length);
+      let v = yesNo(get(hsProp));
+      // Dropdown fields only accept Tripleseat's exact option text. Match on the digits (and +) for ranges, so "$200-$250 per person" finds "$200 - $250"; other values match ignoring case and spaces.
+      const options = (cfg.customFieldOptions || {})[id];
+      if (v && Array.isArray(options)) {
+        const norm = s => { const x = String(s).toLowerCase(); return /\d/.test(x) ? x.replace(/[^\d+]/g, '') : x.replace(/\s/g, ''); };
+        const hit = options.find(o => norm(o) === norm(v));
+        if (!hit) throw new Error(`${who}: "${v}" is not a Tripleseat option for custom field ${id} (${hsProp}). Allowed: ${options.join(' | ')}. Nothing was created or cleared.`);
+        v = hit;
+      }
+      // Tripleseat format: custom_field_values_attributes = [{ id: "", custom_field_id, value }]
+      if (v) custom.push({ id: '', custom_field_id: Number(id), value: v });
+      continue;
+    }
     base[tsField] = tsField === 'event_date' ? formatDate(p[hsProp]) : get(hsProp);
   }
   const missing = ['first_name', 'last_name', 'email_address', 'phone_number'].filter(f => !base[f]);
   if (missing.length) throw new Error(`${who}: missing required Tripleseat field(s): ${missing.join(', ')}. Nothing was created or cleared.`);
-
-  // Referral source: sent as text (Tripleseat field referral_source_other by default).
-  const referral = get(cfg.referralProperty);
-  if (referral) base[cfg.referralTripleseatField] = referral;
   base.lead_source_id = cfg.leadSourceId;
-
-  // Custom fields (Tripleseat custom field ID -> value). Yes/No for HubSpot checkboxes.
-  // Tripleseat format: custom_field_values_attributes = [{ id: "", custom_field_id, value }]
-  const custom = [];
-  for (const [id, hsProp] of Object.entries(cfg.customFieldMap)) {
-    let v = yesNo(get(hsProp));
-    // Dropdown fields only accept Tripleseat's exact option text. Match on the digits (and +) for ranges, so "$200-$250 per person" finds "$200 - $250"; other values match ignoring case and spaces.
-    const options = (cfg.customFieldOptions || {})[id];
-    if (v && Array.isArray(options)) {
-      const norm = s => { const x = String(s).toLowerCase(); return /\d/.test(x) ? x.replace(/[^\d+]/g, '') : x.replace(/\s/g, ''); }; // "$200-$250 per person" and "$200 - $250" both become 200250
-      const hit = options.find(o => norm(o) === norm(v));
-      if (!hit) throw new Error(`${who}: "${v}" is not a Tripleseat option for custom field ${id} (${hsProp}). Allowed: ${options.join(' | ')}. Nothing was created or cleared.`);
-      v = hit;
-    }
-    if (v) custom.push({ id: '', custom_field_id: Number(id), value: v });
-  }
   if (custom.length) base.custom_field_values_attributes = custom;
 
   // Additional information: the couple's own words, then the partner name on a new line.
   const notes = [
-    get(cfg.notesProperty),
+    base.additional_information,
     get(cfg.partnerNameProperty) ? `Partner Name: ${get(cfg.partnerNameProperty)}` : '',
   ].filter(Boolean).join('\n');
   if (notes) base.additional_information = notes;
 
-  const venues = [...new Set(get(cfg.venuesProperty).split(';').map(v => v.trim()).filter(Boolean))];
+  if (!venueProp) throw new Error('Settings leadFieldMap has no "location_id" line (the venue property).');
+  const venues = [...new Set(get(venueProp).split(';').map(v => v.trim()).filter(Boolean))];
   if (!venues.length) throw new Error(`${who}: no venue selected.`);
 
   for (const venue of venues) {
@@ -74,7 +75,7 @@ for (const c of ($json.results || [])) {
     const ids = cfg.venueIdMap || {};
     const key = Object.keys(ids).find(k => k.trim().toLowerCase() === venue.toLowerCase());
     if (Object.keys(ids).length && !key) throw new Error(`${who}: venue "${venue}" is not in Settings venueIdMap (known: ${Object.keys(ids).join(', ')}). Nothing was created or cleared.`);
-    const lead = { ...base, [cfg.venueTripleseatField]: key ? ids[key] : venue };
+    const lead = { ...base, location_id: key ? ids[key] : venue };
     for (const k of Object.keys(lead)) if (lead[k] === '' || lead[k] == null) delete lead[k];
 
     const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]
