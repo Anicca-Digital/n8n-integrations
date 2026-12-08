@@ -128,3 +128,11 @@ Validator: each helper reports `trigger-zero-field-schema` on its Start node, ac
 | 40 | Deal properties `hs_all_assigned_business_unit_ids`, `second_tender_flag` (true when Priority is "2nd tenderer", else false) and `project_name` (Jim2 ItemDesc, when not blank) are written on new and existing deals | Agreed 8 Dec. The Business Units property may be refused by the API: check the first test. |
 | 41 | Designer: the quote's `from` card goes through the Create HubSpot Company helper and is linked to the deal with the "Designer" label (ID 25, Company to Deal) | Designer company. A failure here does not stop the sync. |
 Set Deal Amount now reads the deal ID by node name, since the new steps sit in front of it.
+
+## WF08: HubSpot expected close date to Jim2 (new, 8 Dec)
+File: `baresque__hs-close-date-to-jim2__v1.json`. Workflow name `BAR001:Baresque | WF08 | HubSpot Close Date to Jim2 Required Date`, folder `01 Jim2 to HubSpot sync`. Not part of the import order above: import it last, after the quote details workflow exists.
+- Nightly (02:15 Sydney) or by hand. Finds Sales Pipeline deals with a `jim2_quote_id` and a `closedate`, edited in the last 26 hours, excluding Closed Won, Finished and Closed Lost.
+- Compares HubSpot `closedate` (as a calendar day in Australia/Sydney) with the quote's `DateReq`. Writes only when they differ, by PATCH. HubSpot wins (W23 default). Nothing else is written to Jim2.
+- **Unproven (W24):** the PATCH body (`type: "Quote"`) and whether the Jim2 user may write `DateReq`. Test on one quote first. Failures go to ERROR TRACKING.
+- Manual: open `Get Jim2 Quote` and pick the quote details (v2) workflow (`PICK_AFTER_IMPORT`); set the error workflow; confirm the portal time zone in `Settings`.
+- Validator: 0 errors. Warnings accepted: `fanout-side-effect` (the loop runs one deal at a time) and `no-error-workflow` (set after import).

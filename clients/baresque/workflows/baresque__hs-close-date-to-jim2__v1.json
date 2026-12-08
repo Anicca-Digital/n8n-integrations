@@ -1,0 +1,609 @@
+{
+  "name": "BAR001:Baresque | WF08 | HubSpot Close Date to Jim2 Required Date",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 2 * * *"
+            }
+          ]
+        }
+      },
+      "id": "ee4c283f-c2f7-4d75-b93b-974be7a2e120",
+      "name": "Schedule: every night",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6b72fac2-8717-429f-8a68-4665cfea1b31",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Settings for WF08. Edit here only.\nreturn [{ json: {\n  pipelineId: '805555820',\n  // Deals in these stages are never written back: Closed Won, Finished, Closed Lost\n  excludedStageIds: ['1185288089', '1505244321', '1185288090'],\n  // Deals edited in HubSpot in the last N hours are checked. The run is safe to repeat: equal dates are skipped.\n  lookbackHours: 26,\n  // HubSpot stores the close date as a point in time. This zone decides which calendar day it is.\n  portalTimeZone: 'Australia/Sydney',\n  maxDeals: 100,\n  sinceMs: String(Date.now() - 26 * 3600 * 1000)\n} }];"
+      },
+      "id": "567360b3-2316-43a1-967f-6a42f97ae93c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ex3vrRHLcps7hjkm",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Read Token"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "bdd44e07-1f52-4b48-bb94-95931e17bcaf",
+      "name": "Get Jim2 Read Token",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [\n  { propertyName: 'pipeline', operator: 'EQ', value: $('Settings').first().json.pipelineId },\n  { propertyName: 'dealstage', operator: 'NOT_IN', values: $('Settings').first().json.excludedStageIds },\n  { propertyName: 'jim2_quote_id', operator: 'HAS_PROPERTY' },\n  { propertyName: 'closedate', operator: 'HAS_PROPERTY' },\n  { propertyName: 'hs_lastmodifieddate', operator: 'GTE', value: $('Settings').first().json.sinceMs }\n] }], properties: ['closedate', 'jim2_quote_id', 'dealstage', 'dealname'], limit: $('Settings').first().json.maxDeals }) }}",
+        "options": {}
+      },
+      "id": "9a38ff1c-b818-4c0d-b7b2-457688fd754e",
+      "name": "Find changed deals in HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        740,
+        300
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per deal to check. HubSpot close date -> calendar day in the portal time zone.\nconst cfg = $('Settings').first().json;\nconst res = $input.first().json;\nconst deals = res.results || [];\nif ((res.total ?? deals.length) > cfg.maxDeals) {\n  // More changed deals than one page. Keep going with this page; the rest are picked up by the next run only if still inside the window.\n}\nconst day = (iso) => iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: cfg.portalTimeZone }) : '';\nreturn deals\n  .map(d => ({ json: {\n    dealId: d.id,\n    jim2QuoteId: String(d.properties.jim2_quote_id ?? '').trim(),\n    hubspotDay: day(d.properties.closedate),\n    warning: (res.total ?? 0) > cfg.maxDeals ? `HubSpot returned ${res.total} deals, only the first ${cfg.maxDeals} were checked` : ''\n  } }))\n  .filter(i => i.json.jim2QuoteId && i.json.hubspotDay);"
+      },
+      "id": "1013644c-6970-471a-b84b-261b1d6ba1ea",
+      "name": "Prepare deals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "b49500ef-3ada-4ab6-acd9-b606c78218c9",
+      "name": "Loop Over Deals",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PICK_AFTER_IMPORT",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Get Jim2 Quote details (v2)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 Quote ID": "={{ $json.jim2QuoteId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Jim2 Quote ID",
+              "displayName": "Jim2 Quote ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "7efba0ae-3165-4698-94df-667fed3fb8c9",
+      "name": "Get Jim2 Quote",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1460,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Compare the HubSpot day with the Jim2 Required date (DateReq).\nconst cur = $('Loop Over Deals').item.json;\nconst attrs = $input.item.json.return_json?.data?.attributes ?? {};\nconst jim2Raw = attrs.DateReq ?? null;\nconst jim2Day = jim2Raw ? String(jim2Raw).slice(0, 10) : '';\nreturn { json: {\n  dealId: cur.dealId,\n  jim2QuoteId: cur.jim2QuoteId,\n  hubspotDay: cur.hubspotDay,\n  jim2Day,\n  needsUpdate: cur.hubspotDay !== jim2Day\n} };"
+      },
+      "id": "91f6596a-3649-48a6-95d8-88e47cb57010",
+      "name": "Compare dates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cc9d1c25-a542-47f6-aa25-4a285b6e6f06",
+              "leftValue": "={{ String($json.needsUpdate) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "abab2743-2f73-4930-b5da-6be8f475bf8d",
+      "name": "Dates differ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1940,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://baresque.jim2.cloud:28443/Jim_bg/api/v1/quotes/{{ $json.jim2QuoteId }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get Jim2 Read Token').first().json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/vnd.api+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ data: { type: 'Quote', id: String($json.jim2QuoteId), attributes: { DateReq: $json.hubspotDay + 'T00:00:00' } } }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "neverError": false
+            }
+          }
+        }
+      },
+      "id": "6f0764ad-2d7b-4fbb-b486-f9b0edf96ef2",
+      "name": "Write Required Date to Jim2 quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2180,
+        200
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Deal close date to Jim2",
+            "errorStatus": "new",
+            "recordID": "={{ $('Loop Over Deals').item.json.jim2QuoteId }}",
+            "errorNotes": "=Could not read the Jim2 quote for HubSpot deal {{ $('Loop Over Deals').item.json.dealId }}: {{ String($json.error?.message ?? $json.error ?? 'unknown error') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b5f3779a-2f96-425f-955e-cabbbfa0eb33",
+      "name": "Log: could not read Jim2 quote",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Deal close date to Jim2",
+            "errorStatus": "new",
+            "recordID": "={{ $('Loop Over Deals').item.json.jim2QuoteId }}",
+            "errorNotes": "=Jim2 did not accept the Required date {{ $('Loop Over Deals').item.json.hubspotDay }} for HubSpot deal {{ $('Loop Over Deals').item.json.dealId }}: {{ String($json.error?.message ?? $json.error ?? 'unknown error') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3477638b-ae91-4826-8b6c-b0770f49f5ad",
+      "name": "Log: Jim2 refused the date",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## WF08: HubSpot expected close date to Jim2 Required date\nEvery night (or by hand) it finds deals in the Sales Pipeline that have a Jim2 quote number and were edited in the last 26 hours, skips Closed Won, Finished and Closed Lost, and compares HubSpot's Close date with the Jim2 quote's Required date (`DateReq`). When they differ it writes the HubSpot date to Jim2. HubSpot owns this one date. Nothing else is written to Jim2.",
+        "width": 600,
+        "height": 200,
+        "color": 4
+      },
+      "id": "d3860902-6632-4f66-a95f-6cf7a972887a",
+      "name": "Note 13",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Before the first run:** open `Get Jim2 Quote` and pick the Get Jim2 Quote details (v2) workflow. Test on one deal by hand first. Edit lookback, stages and time zone only in `Settings`.",
+        "width": 520,
+        "height": 160,
+        "color": 4
+      },
+      "id": "62f5021a-9d5d-4163-b08c-3ed15b54edf5",
+      "name": "Note 14",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        -160
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule: every night": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Jim2 Read Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Read Token": {
+      "main": [
+        [
+          {
+            "node": "Find changed deals in HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find changed deals in HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Prepare deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare deals": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Deals": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get Jim2 Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Jim2 Quote": {
+      "main": [
+        [
+          {
+            "node": "Compare dates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: could not read Jim2 quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare dates": {
+      "main": [
+        [
+          {
+            "node": "Dates differ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dates differ?": {
+      "main": [
+        [
+          {
+            "node": "Write Required Date to Jim2 quote",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Required Date to Jim2 quote": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Deals",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: Jim2 refused the date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: could not read Jim2 quote": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: Jim2 refused the date": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {}
+}
