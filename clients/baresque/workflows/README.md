@@ -146,3 +146,5 @@ File: `baresque__contact-reply-email-link__v2.json`. Name `BAR001:Baresque | WEB
 | 44 | Errors go to ERROR TRACKING; new random webhook path | Visible failures; the old path stays in git history |
 Cutover: import, copy the Production URL into the HubSpot legacy app `Sales | Contact logged email` (target URL), test with one contact reply, then deactivate the old workflow (do not delete). Validator: `webhook-no-auth` is accepted (legacy apps cannot send a header); `fanout-side-effect` is expected (one contact at a time).
 The attachment helper (`SUB | Add Inbox attachment to HS Deal`) is unchanged and still called by the email worker.
+
+| 45 | `stageMap.fishing` now points at the HubSpot **Fishing** stage `1185288084` (was Booked). The stage exists with 344 deals. Log review on 8 Dec showed 109 planned moves out of Fishing; these now stay put | Decided 8 Dec (option A) |

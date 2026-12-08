@@ -12,7 +12,7 @@ const cfg = {
   stageMap: {
     prospect: '1185288085',              // Prospect
     booked: '1185288086',                // Booked
-    fishing: '1185288086',               // Fishing has no HubSpot stage (removed 29 Oct): mapped to Booked
+    fishing: '1185288084',               // Fishing (HubSpot has this stage; decided 8 Dec)
     sent: '1185288088',                  // Sent
     estimate: '1333718182',              // Estimate
     estcomp: '1333718183',               // Est. Comp.

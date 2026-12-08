@@ -73,7 +73,7 @@ Jim2 quote statuses: ACCEPTED, Booked, CANCEL, Est. Comp., Estimate, Fishing, Pr
 | ACCEPTED | ACCEPTED | 1333718184 | Matches by name |
 | REJECTED | Closed Lost | 1185288090 | Proposed |
 | CANCEL | Closed Lost | 1185288090 | Proposed, to confirm |
-| Fishing | (no HubSpot stage: removed 29 Oct) | to decide | Proposed: Prospect |
+| Fishing | Fishing | 1185288084 | Decided 8 Dec: matches by name (HubSpot has the stage, 344 deals) |
 | (job exists for the quote) | Closed Won | 1185288089 | Per workshop 1 and WF07 |
 | (Jim2 job status FINISH) | Finished | 1505244321 | Only if the stage is switched on (W49); otherwise stay Closed Won |
 
@@ -84,7 +84,7 @@ Note: the nightly feed filters `isActive`, which excludes CANCEL, REJECTED and A
 - The contact comes from the To address.
 
 ## Stage mapping decisions (Yeran, 7 Dec 2026)
-- Fishing maps to Booked.
+- Fishing maps to the HubSpot Fishing stage (1185288084), decided 8 Dec. Earlier note said Booked.
 - CANCEL maps to Closed Lost (like REJECTED).
 - Today deals reach Closed Won by a **HubSpot workflow** when the Jim2 quote is converted to a job and linked to the deal. n8n must not set Closed Won or fight that workflow. Who moves deals to Sent today is still not known.
 - Finished (ACCEPTED, REJECTED, CANCEL) quotes are included in the nightly read.
