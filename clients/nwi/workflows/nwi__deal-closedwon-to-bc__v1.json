@@ -170,7 +170,7 @@
               "name": "lineTypeMap",
               "value": {
                 "item": "Item",
-                "cost": "Charge"
+                "cost": "Cost"
               },
               "type": "object"
             }
