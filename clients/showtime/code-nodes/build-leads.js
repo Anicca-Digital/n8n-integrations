@@ -46,7 +46,15 @@ for (const c of ($json.results || [])) {
   // Tripleseat format: custom_field_values_attributes = [{ id: "", custom_field_id, value }]
   const custom = [];
   for (const [id, hsProp] of Object.entries(cfg.customFieldMap)) {
-    const v = yesNo(get(hsProp));
+    let v = yesNo(get(hsProp));
+    // Dropdown fields only accept Tripleseat's exact option text. Match ignoring spaces, case and dash type.
+    const options = (cfg.customFieldOptions || {})[id];
+    if (v && Array.isArray(options)) {
+      const norm = s => String(s).toLowerCase().replace(/[\u2013\u2014]/g, '-').replace(/\s/g, '');
+      const hit = options.find(o => norm(o) === norm(v));
+      if (!hit) throw new Error(`${who}: "${v}" is not a Tripleseat option for custom field ${id} (${hsProp}). Allowed: ${options.join(' | ')}. Nothing was created or cleared.`);
+      v = hit;
+    }
     if (v) custom.push({ id: '', custom_field_id: Number(id), value: v });
   }
   if (custom.length) base.custom_field_values_attributes = custom;
@@ -62,8 +70,11 @@ for (const c of ($json.results || [])) {
   if (!venues.length) throw new Error(`${who}: no venue selected.`);
 
   for (const venue of venues) {
-    // Tripleseat's location_id is numeric. Use the ID from Settings venueIdMap when there is one, else the name.
-    const lead = { ...base, [cfg.venueTripleseatField]: (cfg.venueIdMap && cfg.venueIdMap[venue]) ?? venue };
+    // Tripleseat's location_id is numeric: look the venue up in Settings venueIdMap (empty map = send the name).
+    const ids = cfg.venueIdMap || {};
+    const key = Object.keys(ids).find(k => k.trim().toLowerCase() === venue.toLowerCase());
+    if (Object.keys(ids).length && !key) throw new Error(`${who}: venue "${venue}" is not in Settings venueIdMap (known: ${Object.keys(ids).join(', ')}). Nothing was created or cleared.`);
+    const lead = { ...base, [cfg.venueTripleseatField]: key ? ids[key] : venue };
     for (const k of Object.keys(lead)) if (lead[k] === '' || lead[k] == null) delete lead[k];
 
     const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]

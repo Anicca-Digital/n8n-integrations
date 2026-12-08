@@ -10,14 +10,18 @@ const groups = new Map();
 
 $input.all().forEach((it, i) => {
   const r = it.json, m = sent[i].json;
-  let body = r.body;
+  let body = r.body ?? r.data; // the response text can arrive as body or data
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { /* keep text */ } }
   const leadId = body && (body.lead_id ?? body.id ?? (body.lead && body.lead.id) ?? (body.results && body.results.id));
   // The docs promise a success message on success and an "errors" collection on failure; no lead ID field is documented.
-  const ok = !r.error && r.statusCode >= 200 && r.statusCode < 300 && !(body && body.errors);
+  // Tripleseat answers HTTP 200 even for rejected leads, so look for a non-empty "errors" collection.
+  const errs = body && body.errors;
+  const hasErrors = Array.isArray(errs) ? errs.length > 0 : !!errs && Object.keys(errs).length > 0;
+  const ok = !r.error && r.statusCode >= 200 && r.statusCode < 300 && body !== undefined && body !== '' && !hasErrors;
   const error = ok ? '' : String(r.error
     ? (typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)))
-    : `HTTP ${r.statusCode}: ${typeof body === 'string' ? body : JSON.stringify(body)}`).slice(0, 300);
+    : hasErrors ? `Tripleseat rejected the lead: ${(Array.isArray(errs) ? errs : Object.entries(errs).map(([k, v]) => `${k} ${v}`)).join('; ')}`
+    : `HTTP ${r.statusCode}: ${typeof body === 'string' ? body : JSON.stringify(body)}`).slice(0, 400);
   if (!groups.has(m.contactId)) groups.set(m.contactId, { contactId: m.contactId, who: m.who, created: [], failed: [] });
   const g = groups.get(m.contactId);
   if (ok) g.created.push({ venue: m.venue, leadId: leadId ? String(leadId) : '' });
