@@ -10,7 +10,7 @@
         -860
       ],
       "parameters": {
-        "content": "## BC Items -> HubSpot Products (daily + full load)\n**What it does, every night at 02:00:** finds BC items created or changed in the last 24 hours (blocked items are skipped). A product is matched on SKU: HubSpot `hs_sku` = the BC item number. Missing in HubSpot -> **created**. Already there -> **updated**, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Nothing is deleted or archived.\n\n**First time:** run the *Full Load (manual)* trigger once to bring across every non-blocked item. After that, publish the workflow and *Every Day* handles the daily changes.\n\n### Three places you may edit\n1. **Settings**: the 24-hour window, the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (from the standard BC items API, for example `displayName`, `unitPrice`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot product property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- The BC item type is converted with the `typeMap` in **Settings** (Inventory / Service / Non-Inventory -> HubSpot product type). The values must be exactly one of the HubSpot product type options: G/L Account, Item, Resource, Fixed Asset, Charge (Item), Allocation Account, Subscription, Cost.\n- A BC cost of 0 is treated as blank. Numeric fields are compared as numbers.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.",
+        "content": "## BC Items, Service Costs and G/L Accounts -> HubSpot Products (daily + full load)\n**What it does, every night at 02:00:** finds BC items and G/L accounts created or changed in the last 24 hours (blocked ones are skipped), plus all service costs. A product is matched on SKU: HubSpot `hs_sku` = the BC item number, service cost code or G/L account number. Missing in HubSpot -> **created**. Already there -> **updated**, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Nothing is deleted or archived.\n\n**First time:** run the *Full Load (manual)* trigger once to bring across every non-blocked item. After that, publish the workflow and *Every Day* handles the daily changes.\n\n### Three places you may edit\n1. **Settings**: the 24-hour window, the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (from the standard BC items API, for example `displayName`, `unitPrice`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot product property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- The BC item type is converted with the `typeMap` in **Settings** (Inventory / Service / Non-Inventory -> HubSpot product type). The values must be exactly one of the HubSpot product type options: G/L Account, Item, Resource, Fixed Asset, Charge (Item), Allocation Account, Subscription, Cost.\n- A BC cost of 0 is treated as blank. Numeric fields are compared as numbers.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.\n\n### Product type\n- BC **items** (Inventory / Service / Non-Inventory) -> **Item** (`typeMap` in Settings).\n- BC **service costs** -> `serviceCostType` in Settings (default **Cost**).\n- BC **G/L accounts** -> `glAccountType` in Settings (default **G/L Account**).\nThe value must exactly match an existing HubSpot product type option, or that batch of 100 fails.\n- G/L accounts synced: `glAccountFilter` in Settings (default: posting, not blocked, direct posting allowed).\n- Service costs and G/L accounts have their own *Service Cost Fields* and *G/L Account Fields* tables, same rules as *Fields To Sync*.",
         "width": 1000,
         "height": 600,
         "color": 5
@@ -22,13 +22,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        408,
+        856,
         -140
       ],
       "parameters": {
-        "content": "## 1. Read BC items\nNon-blocked items: everything on a full load, otherwise changed in the last 24 hours.",
+        "content": "## 1. Read BC\nItems, service costs and G/L accounts (non-blocked). Items and accounts: everything on a full load, otherwise changed in the last 24 hours. Service costs: all (small table).",
         "width": 732,
-        "height": 440,
+        "height": 520,
         "color": 7
       },
       "id": "bac4b884-9a25-5c86-b1eb-b3352ed17a21"
@@ -38,13 +38,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1080,
+        1752,
         -140
       ],
       "parameters": {
         "content": "## 2. Find HubSpot products\nMatched on SKU, 100 per call.",
         "width": 508,
-        "height": 440,
+        "height": 520,
         "color": 4
       },
       "id": "c4b56651-62d4-512d-9c38-8d191870810e"
@@ -54,13 +54,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1528,
+        2200,
         -140
       ],
       "parameters": {
         "content": "## 3. Create new + update changed\nBatches of 100. Only differing properties are updated.",
         "width": 732,
-        "height": 440,
+        "height": 520,
         "color": 6
       },
       "id": "fd6998f6-caa7-502e-a793-2559fcae0276"
@@ -139,15 +139,39 @@
             {
               "id": "e87563e5-93d0-523b-8100-1e10f881fa3d",
               "name": "typeMap",
-              "value": "{\n  \"Inventory\": \"Item\",\n  \"Service\": \"Cost\",\n  \"Non-Inventory\": \"Item\"\n}",
+              "value": "{\n  \"Inventory\": \"Item\",\n  \"Service\": \"Item\",\n  \"Non-Inventory\": \"Item\"\n}",
               "type": "object"
+            },
+            {
+              "id": "031f50f6-55db-5e23-8872-6b9fe84358d8",
+              "name": "bcCompanyName",
+              "value": "National Weighing & Instrument",
+              "type": "string"
+            },
+            {
+              "id": "87ae322c-3693-5b87-bc3a-370ee8e36ffa",
+              "name": "serviceCostType",
+              "value": "Cost",
+              "type": "string"
+            },
+            {
+              "id": "962cedd6-7ed9-5186-baf7-9ef7e1aadabd",
+              "name": "glAccountType",
+              "value": "G/L Account",
+              "type": "string"
+            },
+            {
+              "id": "faaff20a-eca8-511e-90ce-a9edb6ba0d8c",
+              "name": "glAccountFilter",
+              "value": "accountType eq 'Posting' and blocked eq false and directPosting eq true",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "notesInFlow": true,
-      "notes": "lookbackHours: look this far back (daily run only). fullLoad: true when the manual trigger started the run (all items). typeMap: BC item type -> HubSpot product type.",
+      "notes": "lookbackHours: look this far back (daily run only; BC items and G/L accounts). fullLoad: true when the manual trigger started the run. typeMap: BC item type -> HubSpot product type. serviceCostType / glAccountType: the HubSpot product type given to every service cost / G/L account (must be an existing HubSpot option). glAccountFilter: which G/L accounts are synced.",
       "id": "cf4eb853-2f9c-5966-9062-99743c27c2e5"
     },
     {
@@ -204,8 +228,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        508,
-        0
+        956,
+        -170
       ],
       "parameters": {
         "url": "={{ $('Settings').first().json.bcBase }}/api/v2.0/companies({{ $('Settings').first().json.bcCompanyId }})/items",
@@ -262,14 +286,14 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        732,
+        1404,
         0
       ],
       "parameters": {
-        "jsCode": "// BC items -> HubSpot product properties, in batches of 100 (the HubSpot search / batch limit).\n// Blocked items are already excluded by the BC filter. Blank BC values are never sent.\nconst cfg = $('Settings').first().json;\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst map = $('Fields To Sync').first().json;   // BC item field -> HubSpot product property (one row per property)\nconst typeMap = asObj(cfg.typeMap);             // BC type -> HubSpot product type\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\n\nconst rows = $input.all().flatMap((i) => i.json.value || []).filter((it) => norm(it.number)).map((it) => {\n  const properties = { hs_sku: norm(it.number) };\n  for (const [bcField, hsProp] of Object.entries(map)) {\n    let v;\n    if (bcField === 'type') v = typeMap[norm(it.type)] || '';\n    else if (hsProp === 'hs_cost_of_goods_sold') v = Number(it[bcField]) > 0 ? String(Number(it[bcField])) : '';   // 0 = no cost in BC\n    else if (typeof it[bcField] === 'number') v = String(it[bcField]);                                            // any numeric BC field (price, ...)\n    else v = norm(it[bcField]);\n    if (v !== '') properties[hsProp] = v;\n  }\n  return { sku: properties.hs_sku, properties };\n});\n\nconst out = [];\nfor (let i = 0; i < rows.length; i += 100) {\n  const products = rows.slice(i, i + 100);\n  out.push({ json: { skus: products.map((p) => p.sku), products } });\n}\nreturn out;"
+        "jsCode": "// BC items + service costs + G/L accounts -> HubSpot product properties, in batches of 100 (the HubSpot search / batch limit).\n// Blocked items / accounts are already excluded by the BC filters. Blank BC values are never sent.\nconst cfg = $('Settings').first().json;\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst itemMap = $('Fields To Sync').first().json;        // BC item field -> HubSpot property (one row per property)\nconst costMap = $('Service Cost Fields').first().json;   // BC Service_Costs field -> HubSpot property\nconst glMap = $('G/L Account Fields').first().json;      // BC account field -> HubSpot property\nconst typeMap = asObj(cfg.typeMap);                      // BC item type -> HubSpot product type\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\n\nconst rows = $input.all().flatMap((i) => i.json.value || []).map((it) => {\n  // which BC table is this row from?\n  const src = it.Code !== undefined ? 'cost' : it.accountType !== undefined ? 'gl' : 'item';\n  const map = src === 'cost' ? costMap : src === 'gl' ? glMap : itemMap;\n  const sku = norm(src === 'cost' ? it.Code : it.number);\n  if (!sku) return null;\n  const properties = { hs_sku: sku };\n  for (const [bcField, hsProp] of Object.entries(map)) {\n    let v;\n    if (src === 'item' && bcField === 'type') v = typeMap[norm(it.type)] || '';\n    else if (hsProp === 'hs_cost_of_goods_sold') v = Number(it[bcField]) > 0 ? String(Number(it[bcField])) : '';   // 0 = no cost in BC\n    else if (typeof it[bcField] === 'number') v = String(it[bcField]);                                            // any numeric BC field (price, ...)\n    else v = norm(it[bcField]);\n    if (v !== '') properties[hsProp] = v;\n  }\n  if (src === 'cost') {\n    properties.hs_product_type = norm(cfg.serviceCostType);\n    if (!properties.name) properties.name = sku;\n  }\n  if (src === 'gl') {\n    properties.hs_product_type = norm(cfg.glAccountType);\n    if (!properties.name) properties.name = sku;\n  }\n  return { sku, properties };\n}).filter(Boolean);\n\nconst out = [];\nfor (let i = 0; i < rows.length; i += 100) {\n  const products = rows.slice(i, i + 100);\n  out.push({ json: { skus: products.map((p) => p.sku), products } });\n}\nreturn out;\n"
       },
       "notesInFlow": true,
-      "notes": "BC item -> HubSpot product properties (SKU = item number, type mapped, blanks dropped), in batches of 100. No items = the run ends here.",
+      "notes": "BC item / service cost / G/L account -> HubSpot product properties (SKU = item number, service cost code or account number; product type set; blanks dropped), in batches of 100. Nothing to sync = the run ends here.",
       "id": "20e764c4-e17e-5f68-974b-bca88c0ab036"
     },
     {
@@ -277,7 +301,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
+        1792,
         0
       ],
       "parameters": {
@@ -287,7 +311,7 @@
         "nodeCredentialType": "hubspotAppToken",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"hs_sku\", \"operator\": \"IN\", \"values\": $json.skus }] }],\n  \"properties\": [\"hs_sku\", ...Object.values($('Fields To Sync').first().json)],\n  \"limit\": 100\n}) }}",
+        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"hs_sku\", \"operator\": \"IN\", \"values\": $json.skus }] }],\n  \"properties\": [\"hs_sku\", ...new Set([...Object.values($('Fields To Sync').first().json), ...Object.values($('Service Cost Fields').first().json), ...Object.values($('G/L Account Fields').first().json), \"hs_product_type\"])],\n  \"limit\": 100\n}) }}",
         "options": {
           "batching": {
             "batch": {
@@ -314,7 +338,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
+        2016,
         0
       ],
       "parameters": {
@@ -329,7 +353,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        1568,
+        2240,
         0
       ],
       "parameters": {
@@ -396,7 +420,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1792,
+        2464,
         -170
       ],
       "parameters": {
@@ -430,7 +454,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1792,
+        2464,
         170
       ],
       "parameters": {
@@ -461,6 +485,180 @@
       "notesInFlow": true,
       "notes": "Batch update, up to 100 products per call. Only differing properties are sent.",
       "id": "33d9de49-18c6-5b42-a216-7f36d0d3260a"
+    },
+    {
+      "name": "Service Cost Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        508,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67fbfa11-5744-5318-8c36-5f614ebc7968",
+              "name": "Description",
+              "value": "name",
+              "type": "string"
+            },
+            {
+              "id": "fc356ae4-4e97-5aeb-b26c-b416897af3e2",
+              "name": "Default_Unit_Price",
+              "value": "price",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "Same idea as Fields To Sync, for BC Service Costs: Name = BC Service_Costs field, Value = HubSpot property internal name. Service costs always get the product type in Settings -> serviceCostType.",
+      "id": "5e913fca-55d1-5cf6-ae47-69507be0f00e"
+    },
+    {
+      "name": "G/L Account Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        732,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "584f1722-66cc-5f33-bae9-5570ebe63ce0",
+              "name": "displayName",
+              "value": "name",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "Same idea, for BC G/L accounts (standard API field names). G/L accounts always get the product type in Settings -> glAccountType. The account number is the SKU.",
+      "id": "8783bf8a-fa97-5914-b8ed-840a03ff5e33"
+    },
+    {
+      "name": "List BC Service Costs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        956,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Settings').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Settings').first().json.bcCompanyName) }}')/Service_Costs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body['@odata.nextLink'] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body['@odata.nextLink'] }}",
+              "limitPagesFetched": false
+            }
+          }
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Business Central – NWI Group (client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Every service cost (the table is small, and BC cannot filter it by modified date). Unchanged ones are skipped later, so nothing is rewritten.",
+      "id": "ae3b3e29-ebd3-5d97-9cf2-4b3f6047f16e"
+    },
+    {
+      "name": "List BC G/L Accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        956,
+        170
+      ],
+      "parameters": {
+        "url": "={{ $('Settings').first().json.bcBase }}/api/v2.0/companies({{ $('Settings').first().json.bcCompanyId }})/accounts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body['@odata.nextLink'] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body['@odata.nextLink'] }}",
+              "limitPagesFetched": false
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$filter",
+              "value": "={{ $('Settings').first().json.glAccountFilter + ($('Settings').first().json.fullLoad ? \"\" : \" and lastModifiedDateTime ge \" + $now.minus({ hours: Number($('Settings').first().json.lookbackHours) }).toUTC().toISO()) }}"
+            },
+            {
+              "name": "$select",
+              "value": "={{ ['number', ...Object.keys($('G/L Account Fields').first().json)].join(',') }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Business Central – NWI Group (client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "G/L accounts matching Settings -> glAccountFilter: all on a full load, otherwise changed in the last 24 hours.",
+      "id": "1fa4b2e7-2002-5081-b1d2-33731a2539a1"
+    },
+    {
+      "name": "Merge BC Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1180,
+        0
+      ],
+      "parameters": {
+        "numberInputs": 3
+      },
+      "notesInFlow": true,
+      "notes": "Joins the three BC reads so the product batches are built once.",
+      "id": "fc380740-38d7-594e-9105-f87ab294dfef"
     }
   ],
   "connections": {
@@ -501,7 +699,7 @@
       "main": [
         [
           {
-            "node": "List BC Items",
+            "node": "Service Cost Fields",
             "type": "main",
             "index": 0
           }
@@ -512,7 +710,7 @@
       "main": [
         [
           {
-            "node": "Build Product Batches",
+            "node": "Merge BC Sources",
             "type": "main",
             "index": 0
           }
@@ -564,6 +762,71 @@
         [
           {
             "node": "Update Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Service Cost Fields": {
+      "main": [
+        [
+          {
+            "node": "G/L Account Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "G/L Account Fields": {
+      "main": [
+        [
+          {
+            "node": "List BC Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "List BC Service Costs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "List BC G/L Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List BC Service Costs": {
+      "main": [
+        [
+          {
+            "node": "Merge BC Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "List BC G/L Accounts": {
+      "main": [
+        [
+          {
+            "node": "Merge BC Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge BC Sources": {
+      "main": [
+        [
+          {
+            "node": "Build Product Batches",
             "type": "main",
             "index": 0
           }
