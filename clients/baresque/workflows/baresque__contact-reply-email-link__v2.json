@@ -1,0 +1,626 @@
+{
+  "name": "BAR001:Baresque | WEBHOOK | Link contact reply email to Deal (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "03f7ccd3-283b-47cb-a1c0-b4c910f273ea",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "97d31025-4548-4a70-9492-b934e2da640b",
+      "name": "Webhook: contact email activity",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "ed99d24e-bd72-4af9-88f7-be44bc99d931"
+    },
+    {
+      "parameters": {
+        "jsCode": "// HubSpot sends an array of events. One contact id per distinct, numeric objectId.\nconst body = $input.first().json.body;\nconst events = Array.isArray(body) ? body : [];\nconst ids = [...new Set(events.map(e => String(e.objectId ?? '').trim()).filter(id => /^\\d+$/.test(id)))];\nreturn ids.map(contactId => ({ json: { contactId } }));"
+      },
+      "id": "feb89f2e-b565-403d-bca1-d2d85d8bf4a5",
+      "name": "Get contact IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "eb581f0b-8b29-40d3-9616-4b504bc7ab63",
+      "name": "Loop Over Contacts",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/emails/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [{ propertyName: 'associations.contact', operator: 'EQ', value: $json.contactId }] }], sorts: [{ propertyName: 'hs_timestamp', direction: 'DESCENDING' }], properties: ['hs_email_subject', 'hs_timestamp'], limit: 1 }) }}"
+      },
+      "id": "e59971ff-70ec-4693-aaf3-6563741d6f4a",
+      "name": "Find contact's latest email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        720,
+        400
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Quote (Q#123) and job (J#123) numbers from the subject of the contact's latest email.\nconst email = $input.item.json.results?.[0];\nif (!email) return { json: { contactId: $('Loop Over Contacts').item.json.contactId, emailId: '', quoteNumber: '', jobNumber: '' } };\nconst subject = String(email.properties?.hs_email_subject ?? '');\nreturn { json: {\n  contactId: $('Loop Over Contacts').item.json.contactId,\n  emailId: String(email.id),\n  quoteNumber: subject.match(/Q#(\\d+)/)?.[1] ?? '',\n  jobNumber: subject.match(/J#(\\d+)/)?.[1] ?? ''\n} };"
+      },
+      "id": "0bf4d422-8f63-41e4-b6c9-7785a1bc7b6e",
+      "name": "Read Q# and J# from subject",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3cfdd95c-29ca-4d71-a429-eb3acd84a313",
+              "leftValue": "={{ String(!!$json.emailId && !!($json.quoteNumber || $json.jobNumber)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3a1e33e9-a0d6-4763-bca4-2a2bdd8fca67",
+      "name": "Quote or job number found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [\n  ...($json.quoteNumber ? [{ filters: [{ propertyName: 'jim2_quote_id', operator: 'EQ', value: $json.quoteNumber }] }] : []),\n  ...($json.jobNumber ? [{ filters: [{ propertyName: 'jim2_job_id', operator: 'EQ', value: $json.jobNumber }] }] : [])\n], properties: ['dealname'], limit: 1 }) }}"
+      },
+      "id": "aa6ba747-43fe-476a-8f8c-c67d99054a0b",
+      "name": "Find deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1440,
+        300
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4e6f1d91-c2ef-43e2-8563-12e7f1e80d76",
+              "leftValue": "={{ String(($json.results || []).length > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "eead7636-db2e-4c6f-bf9a-cbe026ecd048",
+      "name": "Deal found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/emails/{{ $('Read Q# and J# from subject').item.json.emailId }}/associations/default/deals/{{ $('Find deal').item.json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "id": "92aca040-54a9-464d-a4a8-c6711acf8f8e",
+      "name": "Link email to deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1920,
+        200
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Contact reply email",
+            "errorStatus": "new",
+            "recordID": "={{ $('Loop Over Contacts').item.json.contactId }}",
+            "errorNotes": "=Could not find the latest email for HubSpot contact {{ $('Loop Over Contacts').item.json.contactId }}: {{ String($json.error?.message ?? $json.error ?? 'unknown error') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "803b227a-f47f-4ee1-8f89-6978e2056f90",
+      "name": "Log: email search failed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        960,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Contact reply email",
+            "errorStatus": "new",
+            "recordID": "={{ $('Loop Over Contacts').item.json.contactId }}",
+            "errorNotes": "=Could not search deals for contact {{ $('Loop Over Contacts').item.json.contactId }}: {{ String($json.error?.message ?? $json.error ?? 'unknown error') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3681c12b-87b7-4c45-8da4-c6d4162bff01",
+      "name": "Log: deal search failed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gA9M2rRFrhWrpyL3",
+          "mode": "list",
+          "cachedResultName": "ERROR TRACKING (Primary Log for reviewing)",
+          "cachedResultUrl": "/projects/hwyTt2PrGi6SSr9s/datatables/gA9M2rRFrhWrpyL3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "errorObject": "Contact reply email",
+            "errorStatus": "new",
+            "recordID": "={{ $('Loop Over Contacts').item.json.contactId }}",
+            "errorNotes": "=Could not link email {{ $('Read Q# and J# from subject').item.json.emailId }} to the deal: {{ String($json.error?.message ?? $json.error ?? 'unknown error') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "errorObject",
+              "displayName": "errorObject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorStatus",
+              "displayName": "errorStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recordID",
+              "displayName": "recordID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "errorNotes",
+              "displayName": "errorNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "32e684bf-9e3f-4940-baea-a67b0007f00c",
+      "name": "Log: could not link email",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Contact reply email to deal (v2)\nHubSpot sends contact email events here. For each contact in the event it finds the contact's **latest** email, reads Q#/J# from the subject, finds the deal and **links that same email record to the deal** (no copy, so no duplicates). The old workflow ignored the event and always read one fixed contact.\n\n**After import:** copy this webhook's Production URL into the HubSpot legacy app `Sales | Contact logged email` (target URL), then turn the old workflow off. Keep the URL private.",
+        "width": 560,
+        "height": 260,
+        "color": 4
+      },
+      "id": "9340bbb3-691b-4a7b-83d5-a92fac98a008",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook: contact email activity": {
+      "main": [
+        [
+          {
+            "node": "Get contact IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get contact IDs": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Contacts": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Find contact's latest email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find contact's latest email": {
+      "main": [
+        [
+          {
+            "node": "Read Q# and J# from subject",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: email search failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Q# and J# from subject": {
+      "main": [
+        [
+          {
+            "node": "Quote or job number found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote or job number found?": {
+      "main": [
+        [
+          {
+            "node": "Find deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find deal": {
+      "main": [
+        [
+          {
+            "node": "Deal found?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: deal search failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal found?": {
+      "main": [
+        [
+          {
+            "node": "Link email to deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link email to deal": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: could not link email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: email search failed": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: deal search failed": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: could not link email": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Sydney",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {}
+}

@@ -136,3 +136,13 @@ File: `baresque__hs-close-date-to-jim2__v1.json`. Workflow name `BAR001:Baresque
 - **W24 confirmed 8 Dec:** the user ran it on the instance; the PATCH body (`type: "Quote"`) works and Jim2 accepts the `DateReq` write. Failures go to ERROR TRACKING.
 - Manual: open `Get Jim2 Quote` and pick the quote details (v2) workflow (`PICK_AFTER_IMPORT`); set the error workflow; confirm the portal time zone in `Settings`.
 - Validator: 0 errors. Warnings accepted: `fanout-side-effect` (the loop runs one deal at a time) and `no-error-workflow` (set after import).
+
+## Contact reply email to deal (new v2, 8 Dec)
+File: `baresque__contact-reply-email-link__v2.json`. Name `BAR001:Baresque | WEBHOOK | Link contact reply email to Deal (v2)`, folder `02 Email logging`. Replaces `WEBHOOK | Get latest email from Contact and log to Deal`.
+| # | Change | Why |
+|---|---|---|
+| 42 | Reads the contact IDs from the HubSpot event. The old one ignored the event and always read one hard-coded contact (`198846453916`) | It was logging that one contact's latest email on every event |
+| 43 | Finds the contact's latest email with one sorted search, reads Q#/J# from the subject, finds the deal, and **links the existing email record to the deal** (default association). The old one created a copy with the legacy engagement call | No duplicate emails; replies already in HubSpot are reused |
+| 44 | Errors go to ERROR TRACKING; new random webhook path | Visible failures; the old path stays in git history |
+Cutover: import, copy the Production URL into the HubSpot legacy app `Sales | Contact logged email` (target URL), test with one contact reply, then deactivate the old workflow (do not delete). Validator: `webhook-no-auth` is accepted (legacy apps cannot send a header); `fanout-side-effect` is expected (one contact at a time).
+The attachment helper (`SUB | Add Inbox attachment to HS Deal`) is unchanged and still called by the email worker.
