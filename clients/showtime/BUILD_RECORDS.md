@@ -25,6 +25,17 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 - No webhook signature check (Showtime decision 2026-12-07; no HubSpot client secret needed).
 - Error notification must name the venue whose lead failed, so the team can fix it by hand without duplicating the successful leads (the **Finish** node does this).
 
+**Resolved on Showtime's instance (from their export, 2026-12-08)**
+| Item | Value |
+|---|---|
+| Main workflow ID | `PwUPGlhdChzMd6ED` |
+| Error workflow ID | `6gisiSg9ecphsMBB` |
+| Credential `HubSpot Service Key account` | `arZif3h5fNJtsJqd` |
+| Credential `Query Auth account` | `eOJfI2SYSc3SNNZc` |
+| Tripleseat lead form ID | `49480` (in Settings `tripleseatEndpoint`) |
+| Tripleseat location IDs | Abbotsford Convent 37171, Aerial 32207, Cargo Hall 32208, Melbourne Town Hall 32210, Showtime Events Centre 32373 |
+| Budget Range options (field 198881) | `$100 - $200`, `$200 - $250`, `$250 - $300`, `$300+` |
+
 **Open items (`TODO` in the Settings node unless noted)**
 | # | Item | Owner / source | Where it goes |
 |---|---|---|---|
