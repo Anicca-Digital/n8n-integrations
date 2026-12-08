@@ -120,3 +120,11 @@ Also changed: `jim2-quote-sync-worker__v2` node "Contact ID (matched on card)" r
 Validator: each helper reports `trigger-zero-field-schema` on its Start node, accepted (defined fields, as the live ones).
 
 | 38 | Quote worker: an existing deal's amount is updated whenever the Jim2 total is above 0 and differs from HubSpot (previously only when HubSpot was blank or 0) | Agreed 8 Dec: revised Jim2 totals overwrite HubSpot |
+
+## Quote worker: brand, second tender, project name, designer (8 Dec)
+| # | Change | Why |
+|---|---|---|
+| 39 | New Code node "Deal Jim2 Properties" with `BRAND_MAP` (Jim2 branch code to HubSpot Business Unit option). Mapped: BF, BIP, BT = Baresque Group (`0`), BG = B+G (`344677`). Others leave the brand unchanged. | Brand on the deal. Add JARV/func./Zintra codes when known |
+| 40 | Deal properties `hs_all_assigned_business_unit_ids`, `second_tender_flag` (true when Priority is "2nd tenderer", else false) and `project_name` (Jim2 ItemDesc, when not blank) are written on new and existing deals | Agreed 8 Dec. The Business Units property may be refused by the API: check the first test. |
+| 41 | Designer: the quote's `from` card goes through the Create HubSpot Company helper and is linked to the deal with the "Designer" label (ID 25, Company to Deal) | Designer company. A failure here does not stop the sync. |
+Set Deal Amount now reads the deal ID by node name, since the new steps sit in front of it.

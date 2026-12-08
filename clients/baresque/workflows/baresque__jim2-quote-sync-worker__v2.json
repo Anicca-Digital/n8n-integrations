@@ -838,7 +838,7 @@
         "operation": "update",
         "dealId": {
           "__rl": true,
-          "value": "={{ $json.results[0].id }}",
+          "value": "={{ $('Find Deal by Quote ID').first().json.results[0].id }}",
           "mode": "id"
         },
         "updateFields": {
@@ -1360,6 +1360,279 @@
       ],
       "id": "1da7f536-a697-443e-83fb-6e8cf747b7eb",
       "name": "Account Manager Initials"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Jim2 quote -> the HubSpot deal properties that are not part of the base sync.\n// Edit BRAND_MAP when a branch is added. Branch codes that are not listed leave the brand unchanged.\nconst BRAND_MAP = {\n  BF:  '0',        // Baresque Factory  -> Baresque Group\n  BIP: '0',        // Baresque I.P      -> Baresque Group\n  BT:  '0',        // Baresque Trading  -> Baresque Group\n  BG:  '344677'    // Botton Gardiner   -> B+G\n  // HubSpot options also exist for func. (348152) and Zintra (378848): add their Jim2 branch codes here\n};\nconst q = $('Get Jim2 Quote').first().json.return_json.data;\nconst a = q.attributes || {};\nconst branch = String(a.BranchCode ?? '').trim().toUpperCase();\nconst props = {};\nconst brand = BRAND_MAP[branch];\nif (brand !== undefined) props.hs_all_assigned_business_unit_ids = brand;\nprops.second_tender_flag = String(a.Priority ?? '').trim().toLowerCase() === '2nd tenderer' ? 'true' : 'false';\nconst projectName = String(a.ItemDesc ?? '').trim();\nif (projectName) props.project_name = projectName;\nreturn [{ json: {\n  dealProps: props,\n  unmappedBranch: brand === undefined ? branch : '',\n  designerCardId: q.relationships?.from?.data?.id ?? null\n} }];"
+      },
+      "id": "899fd9a0-2cbf-409c-a22d-b1490aa95927",
+      "name": "Deal Jim2 Properties",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        1100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/v3/objects/deals/{{ $('Create Deal').first().json.dealId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: $('Deal Jim2 Properties').first().json.dealProps }) }}",
+        "options": {}
+      },
+      "id": "466300bd-ef55-446e-bb83-bcf4b6758ad8",
+      "name": "Update Deal Jim2 Properties (new deal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3824,
+        400
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "61ec3ff4-e0f2-4869-b7f6-d5369077be00",
+              "leftValue": "={{ String(!!$('Deal Jim2 Properties').first().json.designerCardId) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "7e721ff1-ded7-4806-a745-85ac515382a4",
+      "name": "Designer on quote? (new deal)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4048,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "fg9pEC8k7f7WTcFG",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Create HubSpot Company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 ID": "={{ $('Deal Jim2 Properties').first().json.designerCardId }}"
+          },
+          "matchingColumns": [
+            "Jim2 ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 ID",
+              "displayName": "Jim2 ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "f1034481-935f-4b8b-83c9-d90c0d9be74d",
+      "name": "Find or Create Designer Company (new deal)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        4272,
+        320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/companies/{{ $('Find or Create Designer Company (new deal)').first().json.HSCompanyID }}/associations/deals/{{ $('Create Deal').first().json.dealId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=[{\"associationCategory\":\"USER_DEFINED\",\"associationTypeId\":25}]",
+        "options": {}
+      },
+      "id": "fb0f82d3-0f6b-48f7-b807-da67423cbd8f",
+      "name": "Add Designer label to deal (new deal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4496,
+        320
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/v3/objects/deals/{{ $('Find Deal by Quote ID').first().json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: $('Deal Jim2 Properties').first().json.dealProps }) }}",
+        "options": {}
+      },
+      "id": "9492692b-fa41-48b1-83e2-17cff26290d7",
+      "name": "Update Deal Jim2 Properties (existing deal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1056,
+        1000
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d232630d-2669-4b81-9275-e9d3dc9926dd",
+              "leftValue": "={{ String(!!$('Deal Jim2 Properties').first().json.designerCardId) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0098da24-1432-4785-b3cc-1064d7df1b43",
+      "name": "Designer on quote? (existing deal)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        1160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "fg9pEC8k7f7WTcFG",
+          "mode": "list",
+          "cachedResultName": "BAR001:Baresque | SUB | Create HubSpot Company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jim2 ID": "={{ $('Deal Jim2 Properties').first().json.designerCardId }}"
+          },
+          "matchingColumns": [
+            "Jim2 ID"
+          ],
+          "schema": [
+            {
+              "id": "Jim2 ID",
+              "displayName": "Jim2 ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "c45a88b6-f957-45c1-a533-4105ff2bd99f",
+      "name": "Find or Create Designer Company (existing deal)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        1080
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/crm/v4/objects/companies/{{ $('Find or Create Designer Company (existing deal)').first().json.HSCompanyID }}/associations/deals/{{ $('Find Deal by Quote ID').first().json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=[{\"associationCategory\":\"USER_DEFINED\",\"associationTypeId\":25}]",
+        "options": {}
+      },
+      "id": "6a6ea7b1-1624-4915-aba6-92a32449b906",
+      "name": "Add Designer label to deal (existing deal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1504,
+        1080
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "BAR001:Baresque Prod HubSpot (App Token)"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -1407,7 +1680,7 @@
         ],
         [
           {
-            "node": "Existing deal has an owner?",
+            "node": "Update Deal Jim2 Properties (existing deal)",
             "type": "main",
             "index": 0
           }
@@ -1710,7 +1983,7 @@
       "main": [
         [
           {
-            "node": "Contact email supplied?",
+            "node": "Update Deal Jim2 Properties (new deal)",
             "type": "main",
             "index": 0
           }
@@ -1793,7 +2066,120 @@
       "main": [
         [
           {
+            "node": "Deal Jim2 Properties",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal Jim2 Properties": {
+      "main": [
+        [
+          {
             "node": "Find Deal by Quote ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Deal Jim2 Properties (new deal)": {
+      "main": [
+        [
+          {
+            "node": "Designer on quote? (new deal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Designer on quote? (new deal)": {
+      "main": [
+        [
+          {
+            "node": "Find or Create Designer Company (new deal)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contact email supplied?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find or Create Designer Company (new deal)": {
+      "main": [
+        [
+          {
+            "node": "Add Designer label to deal (new deal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Designer label to deal (new deal)": {
+      "main": [
+        [
+          {
+            "node": "Contact email supplied?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Deal Jim2 Properties (existing deal)": {
+      "main": [
+        [
+          {
+            "node": "Designer on quote? (existing deal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Designer on quote? (existing deal)": {
+      "main": [
+        [
+          {
+            "node": "Find or Create Designer Company (existing deal)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Existing deal has an owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find or Create Designer Company (existing deal)": {
+      "main": [
+        [
+          {
+            "node": "Add Designer label to deal (existing deal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Designer label to deal (existing deal)": {
+      "main": [
+        [
+          {
+            "node": "Existing deal has an owner?",
             "type": "main",
             "index": 0
           }
