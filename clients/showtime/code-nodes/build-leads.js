@@ -1,8 +1,7 @@
 // Node: Build Leads (Code, run once for all items)
-// FAN-OUT: one contact becomes one lead per ticked venue. Everything after this node
-// runs once per lead until Summarise Results.
+// ONE lead per contact (all ticked venues go on the same lead).
 // Stops the whole run with a clear message on the first problem (missing field, no venue,
-// half-synced contact). Contacts in the same HubSpot batch keep n8n_trigger = true.
+// unknown venue). Contacts in the same HubSpot batch keep n8n_trigger = true.
 // Field names and the custom field format follow the Tripleseat Lead Form API docs (checked 2026-12-07).
 const cfg = $('Settings').first().json;
 const isTodo = v => String(v ?? '').startsWith('TODO');
@@ -25,12 +24,9 @@ for (const c of ($json.results || [])) {
   if (get('n8n_trigger') !== 'true') continue; // late or duplicate event
 
   const who = `Contact ${c.id} (${get('firstname')} ${get('lastname')}, ${get('email')})`;
-  if (get('tripleseat_sync_status') === cfg.syncStatusValues.partial) {
-    throw new Error(`${who}: an earlier run created only some leads (tripleseat_sync_status = "${cfg.syncStatusValues.partial}"). Review the leads in Tripleseat, clear tripleseat_sync_status, then retry. Skipped to avoid duplicate leads.`);
-  }
 
   // Everything comes from the one Settings map (Tripleseat field -> HubSpot property):
-  //   location_id       the venue property (split on ";" into one lead per venue)
+  //   location_id       the venue property (first ticked venue becomes the lead location)
   //   custom_<ID>       a Tripleseat custom field, e.g. custom_198881
   //   anything else     a standard Tripleseat lead field
   const base = {}, custom = [];
@@ -59,30 +55,33 @@ for (const c of ($json.results || [])) {
   base.lead_source_id = cfg.leadSourceId;
   if (custom.length) base.custom_field_values_attributes = custom;
 
-  // Additional information: the couple's own words, then the partner name on a new line.
-  const notes = [
-    base.additional_information,
-    get(cfg.partnerNameProperty) ? `Partner Name: ${get(cfg.partnerNameProperty)}` : '',
-  ].filter(Boolean).join('\n');
-  if (notes) base.additional_information = notes;
-
+  // Venues: Tripleseat takes ONE location_id per lead. The first ticked venue is the location,
+  // and every ticked venue is listed in Additional Information.
   if (!venueProp) throw new Error('Settings leadFieldMap has no "location_id" line (the venue property).');
   const venues = [...new Set(get(venueProp).split(';').map(v => v.trim()).filter(Boolean))];
   if (!venues.length) throw new Error(`${who}: no venue selected.`);
-
+  const ids = cfg.venueIdMap || {};
+  const idOf = venue => Object.keys(ids).find(k => k.trim().toLowerCase() === venue.toLowerCase());
   for (const venue of venues) {
-    // Tripleseat's location_id is numeric: look the venue up in Settings venueIdMap (empty map = send the name).
-    const ids = cfg.venueIdMap || {};
-    const key = Object.keys(ids).find(k => k.trim().toLowerCase() === venue.toLowerCase());
-    if (Object.keys(ids).length && !key) throw new Error(`${who}: venue "${venue}" is not in Settings venueIdMap (known: ${Object.keys(ids).join(', ')}). Nothing was created or cleared.`);
-    const lead = { ...base, location_id: key ? ids[key] : venue };
-    for (const k of Object.keys(lead)) if (lead[k] === '' || lead[k] == null) delete lead[k];
-
-    const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]
-      .filter(([, v]) => isTodo(v)).map(([k]) => k);
-    if (todo.length) throw new Error(`${who}, venue "${venue}": Settings still has TODO for ${todo.join(', ')}.`);
-
-    out.push({ json: { contactId: c.id, who, venue, lead } });
+    if (Object.keys(ids).length && !idOf(venue)) throw new Error(`${who}: venue "${venue}" is not in Settings venueIdMap (known: ${Object.keys(ids).join(', ')}). Nothing was created or cleared.`);
   }
+  const first = idOf(venues[0]);
+  base.location_id = first ? ids[first] : venues[0];
+
+  // Additional information: the couple's own words, the partner name, then all venues of interest.
+  const notes = [
+    base.additional_information,
+    get(cfg.partnerNameProperty) ? `Partner Name: ${get(cfg.partnerNameProperty)}` : '',
+    `Venues of interest: ${venues.join(', ')}`,
+  ].filter(Boolean).join('\n');
+  base.additional_information = notes;
+
+  for (const k of Object.keys(base)) if (base[k] === '' || base[k] == null) delete base[k];
+
+  const todo = [['leadSourceId', cfg.leadSourceId], ['tripleseatEndpoint', cfg.tripleseatEndpoint]]
+    .filter(([, v]) => isTodo(v)).map(([k]) => k);
+  if (todo.length) throw new Error(`${who}: Settings still has TODO for ${todo.join(', ')}.`);
+
+  out.push({ json: { contactId: c.id, who, venues, lead: base } });
 }
 return out;

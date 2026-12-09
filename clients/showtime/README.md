@@ -1,19 +1,19 @@
 # Showtime: HubSpot wedding enquiry → Tripleseat leads
 
-A wedding enquiry on the HubSpot form creates one lead per selected venue in Tripleseat. Showtime owns and maintains this flow. Rules for editors: `CLAUDE.md`. Open items: `BUILD_RECORDS.md`.
+A wedding enquiry on the HubSpot form creates one lead in Tripleseat, with every selected venue listed on it. Showtime owns and maintains this flow. Rules for editors: `CLAUDE.md`. Open items: `BUILD_RECORDS.md`.
 
-## How it works (left to right on the canvas, 10 nodes)
+## How it works (left to right on the canvas, 9 nodes)
 1. The enquiry form updates the contact and `n8n_trigger` becomes `true`. A HubSpot project-app webhook posts to **HubSpot Webhook**. n8n answers 200 straight away.
 2. **Settings**: every value Showtime edits, in one table.
 3. **Read Events** keeps only contacts whose `n8n_trigger` changed to `true` (the reset to `false` fires an event too and ends here). It also works out which properties to read from Settings.
 4. **Get Contacts** reads all those contacts with one HubSpot batch call.
-5. **Build Leads** checks each contact (required fields, a venue selected, half-synced guard) and builds one lead per ticked venue. Any problem stops the run with a plain message.
-6. **Create Tripleseat Lead** posts each lead. No automatic retry.
-7. **Summarise Results** works out `synced`, `partial` or `failed` per contact and prepares one HubSpot batch update:
-   - all created: first lead ID, date and status written, form properties cleared, `n8n_trigger` set to `false`
-   - some or none created: status (and first lead ID) only. Nothing is cleared.
+5. **Build Leads** checks each contact (required fields, a venue selected, every venue known) and builds ONE lead. The first ticked venue is the lead's location; all ticked venues are listed in Additional Information. Any problem stops the run with a plain message.
+6. **Create Tripleseat Lead** posts the lead. No automatic retry.
+7. **Summarise Results** works out `synced` or `failed` per contact and prepares one HubSpot batch update:
+   - lead created: lead ID, date and status written, form properties cleared, `n8n_trigger` set to `false`
+   - not created: status `failed` only. Nothing is cleared.
 8. **Update HubSpot Contacts** writes it in one call.
-9. **Finish** fails the run if any lead failed or the update failed, so the error workflow emails Showtime. The email names the venue that failed and the leads that already exist.
+9. **Finish** fails the run if the lead failed or the update failed, so the error workflow emails Showtime. The email names the contact and Tripleseat's reason.
 
 Cost: 1 execution per enquiry, plus 1 short one when n8n resets `n8n_trigger`.
 
@@ -57,7 +57,7 @@ Free on any HubSpot tier. The file schema is from memory and unverified: check i
 There is no test mode, so a test creates real leads in live Tripleseat.
 1. Create a HubSpot contact you can delete afterwards, with a test email and the required fields, one venue and the form fields.
 2. Publish the workflow, then set `n8n_trigger` to `true` on that contact (if already `true`: `false`, save, `true`).
-3. In n8n **Executions** open the run. In Tripleseat find the lead and check the venue, referral source, budget and flexible-date custom fields, and the notes.
+3. In n8n **Executions** open the run. In Tripleseat find the lead and check the venue (first ticked venue as location, all venues in Additional Information), referral source, budget and flexible-date custom fields, and the notes.
 4. Delete the test lead in Tripleseat and the test contact in HubSpot. Tell Sales first so they ignore it.
 5. Nothing arrives? Check that the HubSpot app is installed, its webhook points at the Production URL (not the test URL), and the workflow is published.
 6. To look at a lead without sending it, run **Build Leads** from the editor with pinned data and open its output.
@@ -65,8 +65,7 @@ There is no test mode, so a test creates real leads in live Tripleseat.
 ## When it fails
 The alert email says what happened. n8n cannot resume a run.
 - **FAILED (no lead created):** fix the cause, then on the contact set `n8n_trigger` to `false`, save, then `true`.
-- **PARTIAL:** the email lists the leads that exist and the venue that failed. Create the failed venue's lead by hand in Tripleseat, then clear `tripleseat_sync_status` and set `n8n_trigger` to `false`. Do not re-trigger: that duplicates the existing leads. A contact left on `partial` is skipped with an email.
-- **HubSpot update failed:** leads exist. Update the contact by hand (lead ID, status, clear the form, `n8n_trigger` = false). Do not re-trigger.
+- **HubSpot update failed:** the lead exists. Update the contact by hand (lead ID, status, clear the form, `n8n_trigger` = false). Do not re-trigger.
 - Missing field or no venue: the message names it. One such contact stops the run; other contacts in the same HubSpot batch keep `n8n_trigger = true`, so toggle them as above.
 
 ## Cannot be verified from this repo

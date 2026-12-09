@@ -5,7 +5,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 ---
 
 ## 1. HubSpot wedding enquiry → Tripleseat leads
-*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (10 nodes, 4 Code nodes), no validate-only or test mode. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
+*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (9 nodes, 4 Code nodes), no validate-only or test mode. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
 
 **Workflow IDs**
 | Workflow | ID |
@@ -19,7 +19,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 - HubSpot credential on Showtime's n8n: `HubSpot Service Key account`.
 - TripleSeat Web Lead source ID = `2`. In Settings `leadSourceId`.
 - The couple's general information answer goes into `additional_information`, followed by a new line `Partner Name: <name>` (Settings `partnerNameProperty`, `partners_name`).
-- Only the first lead ID is written back to HubSpot.
+- One lead per enquiry (decision 2026-12-09, replaces one lead per venue). Lead ID, date and status are written back; the earlier per-venue HubSpot note was dropped.
 - No validate-only or test mode (Showtime decision 2026-12-07): test leads are real, delete them afterwards.
 - The `Query Auth account` credential (created and editable only by Tanuj Gupta) holds the key that authorises lead creation.
 - No webhook signature check (Showtime decision 2026-12-07; no HubSpot client secret needed).
@@ -47,7 +47,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 | 6 | HubSpot stored values for the venue checkboxes and "How did you hear" must equal the names Tripleseat expects | HubSpot properties API / Showtime | Test lead |
 | 7 | Error email address (W18) and sender | Showtime | **Email Showtime** node (error workflow) |
 | 8 | Sync status values (W19), type of `tripleseat_sync_date` (date vs date-time) | Anicca creates the properties | Settings `syncStatusValues`; `new Date().toISOString()` in **Summarise Results** (use `.slice(0, 10)` for a date property) |
-| 9 | One lead per venue confirmed by Sales (W30) | Showtime Sales | Build is per-venue as agreed |
+| 9 | One overall lead (not per venue) per Showtime 2026-12-09. Tripleseat needs one `location_id`, so the first ticked venue is used and all venues are listed in Additional Information. Confirm this is acceptable | Showtime | Build Leads |
 | 10 | How `n8n_trigger` is set to true on form submit (hidden form field or a HubSpot workflow) | Anicca / Showtime | HubSpot side, see README |
 | 11 | Email opt-in is not sent to Tripleseat | Agreed 2026-12-06: confirm with Showtime before adding | |
 
