@@ -155,3 +155,10 @@ The attachment helper (`SUB | Add Inbox attachment to HS Deal`) is unchanged and
 | 46 | `Create HubSpot Company`: an existing company is returned as it is, nothing is written. A new company is created with its address, Jim2 ID, legal name and ABN in one call. The "Update Company with Jim2 Details" step is gone | Jim2 must not overwrite the cleaned HubSpot data. Side effect: a company matched by ABN or name keeps a blank `jim2_id`, so it is matched by ABN or name again next time |
 | 47 | `Create HubSpot Contact` and `Data - Associate Contacts to single Company`: an existing contact (found by Jim2 ID or email) is returned as it is. The step that wrote the Jim2 IDs on it is gone. New contacts are still created with their Jim2 IDs. Linking the contact to the company is unchanged | Same rule |
 Paste over the live workflows as before (Ctrl+A, Delete, paste, save). Names and IDs are unchanged. Validator: `trigger-zero-field-schema` on Start is accepted (defined fields).
+
+## Fishing quotes are skipped (8 Dec, from the 8 Dec sync call)
+| # | Change | Why |
+|---|---|---|
+| 48 | Quote dispatcher: new `Settings.skipStatuses: ['fishing']`. `Parse Quotes` drops those quotes before the loop, so no deal is created and no existing deal is touched. `stageMap.fishing` is removed | Fishing belongs in leads, not deals. The 344 existing Fishing deals are being converted to leads separately (Yeran, JJ's request) |
+| 49 | Quote worker: new `Status never pushed? (Fishing)` check after `Get Jim2 Quote` returns `NO_SYNC` / `SKIPPED_STATUS` without creating a deal. Covers a Fishing quote arriving through the quote email | Same rule on the email path |
+To allow Fishing again: remove `'fishing'` from `skipStatuses`, re-add it to `stageMap`, and change the worker check. Lee is confirming with JJ how Fishing is handled in Jim2 from now on.

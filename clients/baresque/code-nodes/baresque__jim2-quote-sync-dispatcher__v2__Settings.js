@@ -9,10 +9,11 @@ const cfg = {
   updateStatusProperty: true,            // copy the Jim2 status into the deal text property jim2_quote_status when it changes
   stageWriteMode: 'log',                 // 'log' = only record the planned stage moves in the run log. 'write' = move the deals. Start on 'log', review, then switch.
   // Jim2 quote status (lower case, letters and digits only) -> HubSpot stage id. Confirmed 7 Dec 2026.
+  // Jim2 quote statuses (lower case, letters and digits only) that are never pushed to HubSpot. Fishing belongs in leads, not deals (decided 8 Dec).
+  skipStatuses: ['fishing'],
   stageMap: {
     prospect: '1185288085',              // Prospect
     booked: '1185288086',                // Booked
-    fishing: '1185288084',               // Fishing (HubSpot has this stage; decided 8 Dec)
     sent: '1185288088',                  // Sent
     estimate: '1333718182',              // Estimate
     estcomp: '1333718183',               // Est. Comp.

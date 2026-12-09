@@ -1633,6 +1633,88 @@
         }
       },
       "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5576b499-2704-4923-8734-32af8efbd6d2",
+              "leftValue": "={{ String(['fishing'].includes(String($('Get Jim2 Quote').first().json.return_json.data.attributes.Status ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "9d99787d-733b-4411-a6dc-f185be90edd4",
+      "name": "Status never pushed? (Fishing)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        568,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12a7a9c8-0a00-4950-a081-056fd842a1f8",
+              "name": "resultSuccess",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "a0a69546-d47c-4e20-9653-73ec4e9c7825",
+              "name": "resultStatus",
+              "value": "NO_SYNC",
+              "type": "string"
+            },
+            {
+              "id": "42d4e008-9495-4a13-aa91-595eda9a5a33",
+              "name": "resultSubStatus",
+              "value": "SKIPPED_STATUS",
+              "type": "string"
+            },
+            {
+              "id": "8f88e3ce-8830-46e9-b0a1-35021c27f13d",
+              "name": "resultDescription",
+              "value": "=Status: Skipped - Jim2 quote {{ $('Start').item.json['Jim2 Quote ID'] }} has status {{ $('Get Jim2 Quote').first().json.return_json.data.attributes.Status }}, which is never pushed to HubSpot.",
+              "type": "string"
+            },
+            {
+              "id": "f457ab59-78c7-4b25-9793-3979e9437791",
+              "name": "id",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1728,
+        1300
+      ],
+      "id": "b89cb5c6-546e-4273-9a22-9e000919adad",
+      "name": "Result: skipped, Fishing quote"
     }
   ],
   "connections": {
@@ -1899,7 +1981,7 @@
       "main": [
         [
           {
-            "node": "Need account manager lookup?",
+            "node": "Status never pushed? (Fishing)",
             "type": "main",
             "index": 0
           }
@@ -2180,6 +2262,24 @@
         [
           {
             "node": "Existing deal has an owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status never pushed? (Fishing)": {
+      "main": [
+        [
+          {
+            "node": "Result: skipped, Fishing quote",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Need account manager lookup?",
             "type": "main",
             "index": 0
           }
