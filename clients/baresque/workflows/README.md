@@ -148,3 +148,10 @@ Cutover: import, copy the Production URL into the HubSpot legacy app `Sales | Co
 The attachment helper (`SUB | Add Inbox attachment to HS Deal`) is unchanged and still called by the email worker.
 
 | 45 | `stageMap.fishing` now points at the HubSpot **Fishing** stage `1185288084` (was Booked). The stage exists with 344 deals. Log review on 8 Dec showed 109 planned moves out of Fishing; these now stay put | Decided 8 Dec (option A) |
+
+## Helpers are create-only (8 Dec, from the 8 Dec sync call)
+| # | Change | Why |
+|---|---|---|
+| 46 | `Create HubSpot Company`: an existing company is returned as it is, nothing is written. A new company is created with its address, Jim2 ID, legal name and ABN in one call. The "Update Company with Jim2 Details" step is gone | Jim2 must not overwrite the cleaned HubSpot data. Side effect: a company matched by ABN or name keeps a blank `jim2_id`, so it is matched by ABN or name again next time |
+| 47 | `Create HubSpot Contact` and `Data - Associate Contacts to single Company`: an existing contact (found by Jim2 ID or email) is returned as it is. The step that wrote the Jim2 IDs on it is gone. New contacts are still created with their Jim2 IDs. Linking the contact to the company is unchanged | Same rule |
+Paste over the live workflows as before (Ctrl+A, Delete, paste, save). Names and IDs are unchanged. Validator: `trigger-zero-field-schema` on Start is accepted (defined fields).

@@ -203,7 +203,7 @@
         "options": {},
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ ({ properties: $('Parse Card').first().json.createProps }) }}"
+        "jsonBody": "={{ ({ properties: Object.assign({}, $('Parse Card').first().json.createProps, $('Parse Card').first().json.updateProps) }) }}"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
@@ -244,40 +244,12 @@
     },
     {
       "parameters": {
-        "method": "PATCH",
-        "url": "=https://api.hubapi.com/crm/v3/objects/companies/{{ $json.hsCompanyId }}",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "hubspotAppToken",
-        "options": {},
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ ({ properties: $('Parse Card').first().json.updateProps }) }}"
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        1680,
-        200
-      ],
-      "id": "c7cbbcb2-616b-41e1-9de3-5bc1617d4eb0",
-      "name": "Update Company with Jim2 Details",
-      "credentials": {
-        "hubspotAppToken": {
-          "name": "BAR001:Baresque Prod HubSpot (App Token)"
-        }
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
-    },
-    {
-      "parameters": {
         "assignments": {
           "assignments": [
             {
               "id": "724e81f6-a5ee-4e25-89c0-789157794988",
               "name": "HSCompanyID",
-              "value": "={{ String($json.id) }}",
+              "value": "={{ String($json.hsCompanyId) }}",
               "type": "string"
             },
             {
@@ -307,7 +279,7 @@
     },
     {
       "parameters": {
-        "content": "## Find or create the HubSpot company for a Jim2 card\nInput `Jim2 ID` (card number). Reads the card, looks for the HubSpot company (Jim2 ID, ABN, legal name, name), creates it if missing, then writes Jim2 ID, legal name and ABN.\n**No longer creates a HubSpot contact for every contact on the card** (decided 7 Dec): contacts come from the quote's To address or the migration.\nReturns `HSCompanyID`, `Jim2 ID`, `created`.",
+        "content": "## Find or create the HubSpot company for a Jim2 card\nInput `Jim2 ID` (card number). Reads the card, looks for the HubSpot company (Jim2 ID, ABN, legal name, name), creates it only if missing (new companies get the Jim2 ID, legal name and ABN). **An existing company is returned as it is: nothing is written to it** (decided 8 Dec).\n**No longer creates a HubSpot contact for every contact on the card** (decided 7 Dec): contacts come from the quote's To address or the migration.\nReturns `HSCompanyID`, `Jim2 ID`, `created`.",
         "height": 200,
         "width": 560,
         "color": 4
@@ -400,7 +372,7 @@
       "main": [
         [
           {
-            "node": "Update Company with Jim2 Details",
+            "node": "Result: company ready",
             "type": "main",
             "index": 0
           }
@@ -408,17 +380,6 @@
       ]
     },
     "Company ID (new)": {
-      "main": [
-        [
-          {
-            "node": "Update Company with Jim2 Details",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update Company with Jim2 Details": {
       "main": [
         [
           {

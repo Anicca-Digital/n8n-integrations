@@ -224,34 +224,6 @@
     },
     {
       "parameters": {
-        "method": "PATCH",
-        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/{{ $('Find HubSpot Contact by Email').first().json.results[0].id }}",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "hubspotAppToken",
-        "options": {},
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ ({ properties: $('Find Card Contact by Email').first().json.jim2Props }) }}"
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        1680,
-        120
-      ],
-      "id": "181d3404-f469-4aad-aa5f-497711429068",
-      "name": "Set Jim2 Properties on Contact",
-      "credentials": {
-        "hubspotAppToken": {
-          "name": "BAR001:Baresque Prod HubSpot (App Token)"
-        }
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
-    },
-    {
-      "parameters": {
         "method": "POST",
         "url": "https://api.hubapi.com/crm/v3/objects/contacts",
         "authentication": "predefinedCredentialType",
@@ -282,7 +254,7 @@
             {
               "id": "8c3fe3a8-f25f-41bc-9058-dfc9bbd97428",
               "name": "contactId",
-              "value": "={{ String($json.id) }}",
+              "value": "={{ String($json.contactId ?? $json.id) }}",
               "type": "string"
             }
           ]
@@ -389,7 +361,7 @@
     },
     {
       "parameters": {
-        "content": "## Is this email one of the Jim2 card's contacts?\nInputs `contact_email` (the quote's To address), `jim2_id` (Jim2 company card), optional `hs_company_id`. Reads the card's contacts from Jim2. If the email matches one, finds or creates the HubSpot contact (the first match by email), writes the Jim2 ids on it and, if `hs_company_id` is given, links it to the company.\nReturns `contact_matched_and_created` and **`matched_hs_contact_id`** (the old version left this blank, so the quote worker could not link the contact).",
+        "content": "## Is this email one of the Jim2 card's contacts?\nInputs `contact_email` (the quote's To address), `jim2_id` (Jim2 company card), optional `hs_company_id`. Reads the card's contacts from Jim2. If the email matches one, finds the HubSpot contact (the first match by email) or creates it (new contacts get the Jim2 ids). **An existing contact is returned as it is: nothing is written to it** (decided 8 Dec). If `hs_company_id` is given, links it to the company.\nReturns `contact_matched_and_created` and **`matched_hs_contact_id`** (the old version left this blank, so the quote worker could not link the contact).",
         "height": 200,
         "width": 560,
         "color": 4
@@ -402,6 +374,29 @@
       ],
       "id": "d078d76f-60a8-496b-bdc9-757b70db5960",
       "name": "Note 1: Is this email one of the Jim2 card's c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "895778fe-f01a-4ab2-ba52-047172ee6f0d",
+              "name": "contactId",
+              "value": "={{ String($('Find HubSpot Contact by Email').first().json.results[0].id) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "89a5c809-1675-4780-a726-c054845679eb",
+      "name": "Contact ID (found by email)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        120
+      ]
     }
   ],
   "connections": {
@@ -482,7 +477,7 @@
       "main": [
         [
           {
-            "node": "Set Jim2 Properties on Contact",
+            "node": "Contact ID (found by email)",
             "type": "main",
             "index": 0
           }
@@ -490,17 +485,6 @@
         [
           {
             "node": "Create Contact",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set Jim2 Properties on Contact": {
-      "main": [
-        [
-          {
-            "node": "Contact Resolved",
             "type": "main",
             "index": 0
           }
@@ -552,6 +536,17 @@
         [
           {
             "node": "Result: matched on the Jim2 card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID (found by email)": {
+      "main": [
+        [
+          {
+            "node": "Contact Resolved",
             "type": "main",
             "index": 0
           }

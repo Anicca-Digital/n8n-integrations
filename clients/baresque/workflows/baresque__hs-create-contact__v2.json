@@ -330,34 +330,6 @@
     },
     {
       "parameters": {
-        "method": "PATCH",
-        "url": "=https://api.hubapi.com/crm/v3/objects/contacts/{{ $('Find HubSpot Contact by Email').first().json.results[0].id }}",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "hubspotAppToken",
-        "options": {},
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ ({ properties: $('Parse Contact').first().json.jim2Props }) }}"
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        2160,
-        240
-      ],
-      "id": "39419615-4763-44ea-976c-cb5910b75036",
-      "name": "Set Jim2 Properties on Contact",
-      "credentials": {
-        "hubspotAppToken": {
-          "name": "BAR001:Baresque Prod HubSpot (App Token)"
-        }
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
-    },
-    {
-      "parameters": {
         "method": "POST",
         "url": "https://api.hubapi.com/crm/v3/objects/contacts",
         "authentication": "predefinedCredentialType",
@@ -552,7 +524,7 @@
     },
     {
       "parameters": {
-        "content": "## Find or create the HubSpot contact for one Jim2 contact\nInput `Jim2 Contact Card ID` like `25028-1` (card number, contact number). Reads the contact from Jim2, finds the HubSpot contact by Jim2 ID, else by email (the first match), else creates it, writes the Jim2 ids on it and links it to the company.\n**No shared counter table and no probing loop any more**: the contact number comes straight from the id.\nReturns `HS Contact ID` and `returnVal`.",
+        "content": "## Find or create the HubSpot contact for one Jim2 contact\nInput `Jim2 Contact Card ID` like `25028-1` (card number, contact number). Reads the contact from Jim2, finds the HubSpot contact by Jim2 ID, else by email (the first match), else creates it (new contacts get the Jim2 ids). **An existing contact is returned as it is: nothing is written to it** (decided 8 Dec). Then it links the contact to the company.\n**No shared counter table and no probing loop any more**: the contact number comes straight from the id.\nReturns `HS Contact ID` and `returnVal`.",
         "height": 200,
         "width": 560,
         "color": 4
@@ -565,6 +537,29 @@
       ],
       "id": "9e138496-6d79-4f4a-9484-04a4e4055723",
       "name": "Note 1: Find or create the HubSpot contact for"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4a55f4cf-b55d-404b-ae7d-e4510bf32e2f",
+              "name": "contactId",
+              "value": "={{ String($('Find HubSpot Contact by Email').first().json.results[0].id) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14c20085-d69c-4569-b03c-d8a990cbb976",
+      "name": "Contact ID (found by email)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2160,
+        240
+      ]
     }
   ],
   "connections": {
@@ -681,7 +676,7 @@
       "main": [
         [
           {
-            "node": "Set Jim2 Properties on Contact",
+            "node": "Contact ID (found by email)",
             "type": "main",
             "index": 0
           }
@@ -696,17 +691,6 @@
       ]
     },
     "Contact ID (by Jim2 ID)": {
-      "main": [
-        [
-          {
-            "node": "Contact Resolved",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set Jim2 Properties on Contact": {
       "main": [
         [
           {
@@ -773,6 +757,17 @@
         [
           {
             "node": "Result: contact linked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact ID (found by email)": {
+      "main": [
+        [
+          {
+            "node": "Contact Resolved",
             "type": "main",
             "index": 0
           }
