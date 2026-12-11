@@ -170,9 +170,26 @@
               "name": "lineTypeMap",
               "value": {
                 "item": "Item",
+                "g/l account": "Account",
+                "resource": "Resource",
+                "charge (item)": "Charge",
+                "fixed asset": "Fixed_x0020_Asset"
+              },
+              "type": "object"
+            },
+            {
+              "id": "64a1f485-cb38-5218-b2c9-33840c38dfd2",
+              "name": "odataLineTypes",
+              "value": {
                 "cost": "Cost"
               },
               "type": "object"
+            },
+            {
+              "id": "73c7a4c2-356c-51e5-b1ef-77ca66ae214a",
+              "name": "bcSalesLinePage",
+              "value": "SalesOrderSalesLines",
+              "type": "string"
             }
           ]
         },
@@ -857,7 +874,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ ({\n  \"customerNumber\": $json.customerNumber,\n  \"orderDate\": ($('Get Deal').first().json.properties.order_date || \"\").slice(0, 10) || undefined,\n  \"postingDate\": ($('Get Deal').first().json.properties.posting_date || \"\").slice(0, 10) || undefined,\n  \"requestedDeliveryDate\": ($('Get Deal').first().json.properties.requested_delivery_date || \"\").slice(0, 10) || undefined,\n  \"salesOrderLines\": $('Get Line Items').first().json.results.map((li) => ({\n    \"lineType\": $('Workflow Config').first().json.lineTypeMap[String(li.properties.hs_product_type || \"item\").trim().toLowerCase()] || \"Item\",\n    \"lineObjectNumber\": String(li.properties.hs_sku).trim(),\n    \"quantity\": Number(li.properties.quantity),\n    \"unitPrice\": Number(li.properties.price)\n  }))\n}) }}",
+        "jsonBody": "={{ ({\n  \"customerNumber\": $json.customerNumber,\n  \"orderDate\": ($('Get Deal').first().json.properties.order_date || \"\").slice(0, 10) || undefined,\n  \"postingDate\": ($('Get Deal').first().json.properties.posting_date || \"\").slice(0, 10) || undefined,\n  \"requestedDeliveryDate\": ($('Get Deal').first().json.properties.requested_delivery_date || \"\").slice(0, 10) || undefined,\n  \"salesOrderLines\": $('Get Line Items').first().json.results.filter((li) => !(String(li.properties.hs_product_type || \"item\").trim().toLowerCase() in $('Workflow Config').first().json.odataLineTypes)).map((li) => ({\n    \"lineType\": $('Workflow Config').first().json.lineTypeMap[String(li.properties.hs_product_type || \"item\").trim().toLowerCase()] || \"Item\",\n    \"lineObjectNumber\": String(li.properties.hs_sku).trim(),\n    \"quantity\": Number(li.properties.quantity),\n    \"unitPrice\": Number(li.properties.price)\n  }))\n}) }}",
         "options": {}
       },
       "name": "Create BC Sales Order",
@@ -1736,6 +1753,89 @@
         }
       },
       "notes": "Copies Segment and Sub Segment from the HubSpot contact to the BC contact card (the standard contacts API cannot carry them). Uses the Contact_Card web service named in Workflow Config (bcContactPage)."
+    },
+    {
+      "name": "Cost Lines",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4464,
+        1500
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "affa43b3-ecdb-5c25-a88e-8673fae5ed00",
+              "name": "costLines",
+              "type": "array",
+              "value": "={{ $('Get Line Items').first().json.results.filter((li) => String(li.properties.hs_product_type || \"item\").trim().toLowerCase() in $('Workflow Config').first().json.odataLineTypes).map((li) => ({ \"Type\": $('Workflow Config').first().json.odataLineTypes[String(li.properties.hs_product_type).trim().toLowerCase()], \"No\": String(li.properties.hs_sku).trim(), \"Quantity\": Number(li.properties.quantity), \"Unit_Price\": Number(li.properties.price) })) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "HubSpot lines whose product type is in Workflow Config -> odataLineTypes (Cost). The BC API cannot create these, so they are added through the BC web service after the order exists.",
+      "id": "145c714c-cf52-5fd2-877d-8d588545b3d0"
+    },
+    {
+      "name": "One Item Per Cost Line",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        4688,
+        1500
+      ],
+      "parameters": {
+        "fieldToSplitOut": "costLines",
+        "options": {}
+      },
+      "id": "ced5c62f-f9ac-5621-b30b-8b4621f74818"
+    },
+    {
+      "name": "Create BC Cost Line",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4912,
+        1500
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow Config').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Workflow Config').first().json.bcCompanyName) }}')/{{ $('Workflow Config').first().json.bcSalesLinePage }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"Document_Type\": \"Order\",\n  \"Document_No\": $('Create BC Sales Order').first().json.number,\n  \"Type\": $json.Type,\n  \"No\": $json.No,\n  \"Quantity\": $json.Quantity,\n  \"Unit_Price\": $json.Unit_Price\n}) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "id": "YPXK2LmAIUaC2Fbb",
+          "name": "Business Central – NWI Group (client credentials)"
+        }
+      },
+      "notesInFlow": true,
+      "notes": "Adds each Cost line (service cost such as FREIGHT or CON023) to the order through the BC sales lines web service, one call per line.",
+      "id": "b055efae-3a69-54db-ab5c-c910202e7337"
     }
   ],
   "pinData": {},
@@ -2042,6 +2142,11 @@
             "node": "Deal Has A Contact",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Cost Lines",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -2258,6 +2363,28 @@
         [
           {
             "node": "Set Primary Contact On Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cost Lines": {
+      "main": [
+        [
+          {
+            "node": "One Item Per Cost Line",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item Per Cost Line": {
+      "main": [
+        [
+          {
+            "node": "Create BC Cost Line",
             "type": "main",
             "index": 0
           }
