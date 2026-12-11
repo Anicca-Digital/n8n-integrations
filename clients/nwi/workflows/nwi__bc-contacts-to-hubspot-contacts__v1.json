@@ -1,5 +1,5 @@
 {
-  "name": "[NWI] BC Contacts -> HubSpot Contacts (daily)",
+  "name": "[NWI] BC Contacts -> HubSpot Contacts (every 15 min)",
   "nodes": [
     {
       "name": "READ ME - How this works",
@@ -10,7 +10,7 @@
         -900
       ],
       "parameters": {
-        "content": "## BC Contacts -> HubSpot Contacts (daily)\n**What it does, every night at 01:00:** finds BC Person contacts created or changed in the last 24 hours. A contact with no HubSpot contact yet is **created**, already linked to the company of its BC customer. A contact already in HubSpot is **updated** (only properties whose value differs) and **linked to its company** too. BC wins. A blank in BC never clears HubSpot. Contacts are matched on the HubSpot property `business_central_record_id` (= the BC contact number). A contact whose BC customer has no HubSpot company yet (for example a blocked customer) is skipped.\n\n### Three places you may edit\n1. **Settings**: the 24-hour window, BC connection details, and which HubSpot properties receive the first and last name.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name on the Contact Card web service (`Contact_Card`), for example `Salutation_Code`. Check the exact name with a GET on `Contact_Card('<contact no>')`.\n- **Value** = the HubSpot contact property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal property: calculated ones such as `segment` cannot be written.\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**. (To stop syncing names, empty `nameFirstProperty` and `nameLastProperty` in **Settings**.)\n\n### Rules to know\n- BC has one name field; it is split at the first space into first and last name.\n- Any mapped HubSpot property with *email* in its name is checked: only a valid address is sent, otherwise it is left blank.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish. Run it after the company sync (00:00).",
+        "content": "## BC Contacts -> HubSpot Contacts (every 15 min)\n**What it does, every 15 minutes:** finds BC Person contacts created or changed in the look-back window (default 1 hour). A contact with no HubSpot contact yet is **created**, already linked to the company of its BC customer. A contact already in HubSpot is **updated** (only properties whose value differs) and **linked to its company** too. BC wins. A blank in BC never clears HubSpot. Contacts are matched on the HubSpot property `business_central_record_id` (= the BC contact number). A contact whose BC customer has no HubSpot company yet (for example a blocked customer) is skipped.\n\n### Three places you may edit\n1. **Settings**: the look-back window (default 1 hour), BC connection details, and which HubSpot properties receive the first and last name.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name on the Contact Card web service (`Contact_Card`), for example `Salutation_Code`. Check the exact name with a GET on `Contact_Card('<contact no>')`.\n- **Value** = the HubSpot contact property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal property: calculated ones such as `segment` cannot be written.\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**. (To stop syncing names, empty `nameFirstProperty` and `nameLastProperty` in **Settings**.)\n\n### Rules to know\n- BC has one name field; it is split at the first space into first and last name.\n- Any mapped HubSpot property with *email* in its name is checked: only a valid address is sent, otherwise it is left blank.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish. Run it after the company sync.",
         "width": 1000,
         "height": 600,
         "color": 5
@@ -66,7 +66,7 @@
       "id": "c0837574-b510-593b-9c56-18dd7d5615fd"
     },
     {
-      "name": "Every Day",
+      "name": "Every 15 Minutes",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -77,15 +77,14 @@
         "rule": {
           "interval": [
             {
-              "field": "days",
-              "daysInterval": 1,
-              "triggerAtHour": 1
+              "field": "cronExpression",
+              "expression": "4,19,34,49 * * * *"
             }
           ]
         }
       },
       "notesInFlow": true,
-      "notes": "Runs once a day at 01:00 (set the workflow timezone to Australia/Sydney). Production runs only - publish the workflow.",
+      "notes": "Runs every 15 minutes, staggered from the other sync workflows (set the workflow timezone to Australia/Sydney). Production runs only - publish the workflow.",
       "id": "4a9c5aa1-efd2-5f99-983c-04cf0b13c760"
     },
     {
@@ -102,7 +101,7 @@
             {
               "id": "6f4e9caa-bdea-52cd-82db-e04a6d2a539b",
               "name": "lookbackHours",
-              "value": "24",
+              "value": "1",
               "type": "number"
             },
             {
@@ -760,17 +759,6 @@
     }
   ],
   "connections": {
-    "Every Day": {
-      "main": [
-        [
-          {
-            "node": "Settings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Settings": {
       "main": [
         [
@@ -918,6 +906,17 @@
         [
           {
             "node": "Associate Existing Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Settings",
             "type": "main",
             "index": 0
           }

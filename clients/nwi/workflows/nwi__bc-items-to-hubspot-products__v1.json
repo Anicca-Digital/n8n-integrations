@@ -1,5 +1,5 @@
 {
-  "name": "[NWI] BC Items -> HubSpot Products (daily + full load)",
+  "name": "[NWI] BC Items -> HubSpot Products (every 15 min + full load)",
   "nodes": [
     {
       "name": "READ ME - How this works",
@@ -10,7 +10,7 @@
         -860
       ],
       "parameters": {
-        "content": "## BC Items, Service Costs and G/L Accounts -> HubSpot Products (daily + full load)\n**What it does, every night at 02:00:** finds BC items and G/L accounts created or changed in the last 24 hours (blocked ones are skipped), plus all service costs. A product is matched on SKU: HubSpot `hs_sku` = the BC item number, service cost code or G/L account number. Missing in HubSpot -> **created**. Already there -> **updated**, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Nothing is deleted or archived.\n\n**First time:** run the *Full Load (manual)* trigger once to bring across every non-blocked item. After that, publish the workflow and *Every Day* handles the daily changes.\n\n### Three places you may edit\n1. **Settings**: the 24-hour window, the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (from the standard BC items API, for example `displayName`, `unitPrice`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot product property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- The BC item type is converted with the `typeMap` in **Settings** (Inventory / Service / Non-Inventory -> HubSpot product type). The values must be exactly one of the HubSpot product type options: G/L Account, Item, Resource, Fixed Asset, Charge (Item), Allocation Account, Subscription, Cost.\n- A BC cost of 0 is treated as blank. Numeric fields are compared as numbers.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.\n\n### Product type\n- BC **items** (Inventory / Service / Non-Inventory) -> **Item** (`typeMap` in Settings).\n- BC **service costs** -> `serviceCostType` in Settings (default **Cost**).\n- BC **G/L accounts** -> `glAccountType` in Settings (default **G/L Account**).\nThe value must exactly match an existing HubSpot product type option, or that batch of 100 fails.\n- G/L accounts synced: `glAccountFilter` in Settings (default: posting, not blocked, direct posting allowed).\n- Service costs and G/L accounts have their own *Service Cost Fields* and *G/L Account Fields* tables, same rules as *Fields To Sync*.\n\n### Stock quantities\nItems also get their BC stock quantities (on purchase / sales / production / service order and component lines) in the HubSpot properties listed in *Item Stock Fields*. These are calculated by BC and change without the item itself changing, so they are read for every matching item every night (Settings -> stockFilter). They only update products that already exist in HubSpot. The HubSpot properties must already exist (number type).",
+        "content": "## BC Items, Service Costs and G/L Accounts -> HubSpot Products (every 15 min + full load)\n**What it does, every 15 minutes:** finds BC items and G/L accounts created or changed in the look-back window (default 1 hour) (blocked ones are skipped), plus all service costs. A product is matched on SKU: HubSpot `hs_sku` = the BC item number, service cost code or G/L account number. Missing in HubSpot -> **created**. Already there -> **updated**, only properties whose value differs. BC wins. A blank in BC never clears HubSpot. Nothing is deleted or archived.\n\n**First time:** run the *Full Load (manual)* trigger once to bring across every non-blocked item. After that, publish the workflow and *Every 15 Minutes* handles the changes.\n\n### Three places you may edit\n1. **Settings**: the look-back window (default 1 hour), the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (from the standard BC items API, for example `displayName`, `unitPrice`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot product property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- The BC item type is converted with the `typeMap` in **Settings** (Inventory / Service / Non-Inventory -> HubSpot product type). The values must be exactly one of the HubSpot product type options: G/L Account, Item, Resource, Fixed Asset, Charge (Item), Allocation Account, Subscription, Cost.\n- A BC cost of 0 is treated as blank. Numeric fields are compared as numbers.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.\n\n### Product type\n- BC **items** (Inventory / Service / Non-Inventory) -> **Item** (`typeMap` in Settings).\n- BC **service costs** -> `serviceCostType` in Settings (default **Cost**).\n- BC **G/L accounts** -> `glAccountType` in Settings (default **G/L Account**).\nThe value must exactly match an existing HubSpot product type option, or that batch of 100 fails.\n- G/L accounts synced: `glAccountFilter` in Settings (default: posting, not blocked, direct posting allowed).\n- Service costs and G/L accounts have their own *Service Cost Fields* and *G/L Account Fields* tables, same rules as *Fields To Sync*.\n\n### Stock quantities\nItems also get their BC stock quantities (on purchase / sales / production / service order and component lines) in the HubSpot properties listed in *Item Stock Fields*. These are calculated by BC and change without the item itself changing, so they are read for every matching item every run (Settings -> stockFilter). They only update products that already exist in HubSpot. The HubSpot properties must already exist (number type).",
         "width": 1000,
         "height": 600,
         "color": 5
@@ -26,7 +26,7 @@
         -140
       ],
       "parameters": {
-        "content": "## 1. Read BC\nItems, service costs, G/L accounts (non-blocked) and item stock quantities. Items and accounts: everything on a full load, otherwise changed in the last 24 hours. Service costs and stock quantities: all, every run.",
+        "content": "## 1. Read BC\nItems, service costs, G/L accounts (non-blocked) and item stock quantities. Items and accounts: everything on a full load, otherwise changed in the look-back window (default 1 hour). Service costs and stock quantities: all, every run.",
         "width": 956,
         "height": 520,
         "color": 7
@@ -66,7 +66,7 @@
       "id": "fd6998f6-caa7-502e-a793-2559fcae0276"
     },
     {
-      "name": "Every Day",
+      "name": "Every 15 Minutes",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -77,15 +77,14 @@
         "rule": {
           "interval": [
             {
-              "field": "days",
-              "daysInterval": 1,
-              "triggerAtHour": 2
+              "field": "cronExpression",
+              "expression": "6,21,36,51 * * * *"
             }
           ]
         }
       },
       "notesInFlow": true,
-      "notes": "Runs once a day at 02:00 (set the workflow timezone to Australia/Sydney). Production runs only - publish the workflow.",
+      "notes": "Runs every 15 minutes, staggered from the other sync workflows (set the workflow timezone to Australia/Sydney). Production runs only - publish the workflow.",
       "id": "21fe96ae-f73b-5fb4-8ac9-742f6cbf2bae"
     },
     {
@@ -115,7 +114,7 @@
             {
               "id": "5c86d8cd-25be-5cb6-89fb-ad3fb2051464",
               "name": "lookbackHours",
-              "value": "24",
+              "value": "1",
               "type": "number"
             },
             {
@@ -177,7 +176,7 @@
         "options": {}
       },
       "notesInFlow": true,
-      "notes": "lookbackHours: look this far back (daily run only; BC items and G/L accounts). fullLoad: true when the manual trigger started the run. typeMap: BC item type -> HubSpot product type. serviceCostType / glAccountType: the HubSpot product type given to every service cost / G/L account (must be an existing HubSpot option). glAccountFilter: which G/L accounts are synced. stockFilter: which BC items have their stock quantities (on purchase / sales / production / service order, component lines) read every night.",
+      "notes": "lookbackHours: look this far back (scheduled runs only; BC items and G/L accounts). fullLoad: true when the manual trigger started the run. typeMap: BC item type -> HubSpot product type. serviceCostType / glAccountType: the HubSpot product type given to every service cost / G/L account (must be an existing HubSpot option). glAccountFilter: which G/L accounts are synced. stockFilter: which BC items have their stock quantities (on purchase / sales / production / service order, component lines) read every run.",
       "id": "cf4eb853-2f9c-5966-9062-99743c27c2e5"
     },
     {
@@ -284,7 +283,7 @@
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "Every non-blocked item (full load) or those created / changed in the window (daily). All pages are read.",
+      "notes": "Every non-blocked item (full load) or those created / changed in the window (every 15 min). All pages are read.",
       "id": "19110437-fcce-51b0-9a44-93383e2deb62"
     },
     {
@@ -648,7 +647,7 @@
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "notesInFlow": true,
-      "notes": "G/L accounts matching Settings -> glAccountFilter: all on a full load, otherwise changed in the last 24 hours.",
+      "notes": "G/L accounts matching Settings -> glAccountFilter: all on a full load, otherwise changed in the look-back window (default 1 hour).",
       "id": "1fa4b2e7-2002-5081-b1d2-33731a2539a1"
     },
     {
@@ -776,17 +775,6 @@
     }
   ],
   "connections": {
-    "Every Day": {
-      "main": [
-        [
-          {
-            "node": "Settings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Full Load (manual)": {
       "main": [
         [
@@ -970,6 +958,17 @@
             "node": "Merge BC Sources",
             "type": "main",
             "index": 3
+          }
+        ]
+      ]
+    },
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
           }
         ]
       ]

@@ -1,5 +1,5 @@
 {
-  "name": "[NWI] HubSpot Contacts -> BC Contacts (daily, update only)",
+  "name": "[NWI] HubSpot Contacts -> BC Contacts (every 15 min, update only)",
   "nodes": [
     {
       "name": "READ ME - How this works",
@@ -10,7 +10,7 @@
         -860
       ],
       "parameters": {
-        "content": "## HubSpot Contacts -> BC Contacts (daily, update only)\n**What it does, every night at 03:00:** finds HubSpot contacts modified in the last 24 hours that already have a BC contact number (`business_central_record_id`), reads their BC contacts (50 per call) and **updates** the BC contact, sending only the fields whose value differs. HubSpot wins. A blank in HubSpot never clears BC. Nothing is ever created in BC. The BC name is the HubSpot first name + last name.\n\n### Three places you may edit\n1. **Settings**: the 24-hour window, the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (on the Contact Card web service `Contact_Card`, for example `Salutation_Code`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot contact property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- The BC name is built from the two HubSpot properties named in **Settings** (nameFirstProperty / nameLastProperty); empty both to skip names.\n- A record BC rejects is skipped and the run carries on: check the execution list for failed *Update BC Contact* items.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.",
+        "content": "## HubSpot Contacts -> BC Contacts (every 15 min, update only)\n**What it does, every 15 minutes:** finds HubSpot contacts modified in the look-back window (default 1 hour) that already have a BC contact number (`business_central_record_id`), reads their BC contacts (50 per call) and **updates** the BC contact, sending only the fields whose value differs. HubSpot wins. A blank in HubSpot never clears BC. Nothing is ever created in BC. The BC name is the HubSpot first name + last name.\n\n### Three places you may edit\n1. **Settings**: the look-back window (default 1 hour), the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (on the Contact Card web service `Contact_Card`, for example `Salutation_Code`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot contact property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- The BC name is built from the two HubSpot properties named in **Settings** (nameFirstProperty / nameLastProperty); empty both to skip names.\n- A record BC rejects is skipped and the run carries on: check the execution list for failed *Update BC Contact* items.\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.",
         "width": 1000,
         "height": 580,
         "color": 5
@@ -26,7 +26,7 @@
         -140
       ],
       "parameters": {
-        "content": "## 1. Find changed HubSpot contacts\nModified in the last 24 hours, with a BC number.",
+        "content": "## 1. Find changed HubSpot contacts\nModified in the look-back window (default 1 hour), with a BC number.",
         "width": 284,
         "height": 420,
         "color": 7
@@ -66,7 +66,7 @@
       "id": "9f77c2d4-3c78-535c-8dfa-71b16b01ed18"
     },
     {
-      "name": "Every Day",
+      "name": "Every 15 Minutes",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -77,15 +77,14 @@
         "rule": {
           "interval": [
             {
-              "field": "days",
-              "daysInterval": 1,
-              "triggerAtHour": 3
+              "field": "cronExpression",
+              "expression": "10,25,40,55 * * * *"
             }
           ]
         }
       },
       "notesInFlow": true,
-      "notes": "Runs once a day at 03:00 (set the workflow timezone to Australia/Sydney). Production runs only - publish the workflow.",
+      "notes": "Runs every 15 minutes, staggered from the other sync workflows (set the workflow timezone to Australia/Sydney). Production runs only - publish the workflow.",
       "id": "889bddaf-a3fd-5d0a-a991-61d0fb3643dc"
     },
     {
@@ -102,7 +101,7 @@
             {
               "id": "99a1c591-0a5b-5b16-9650-eb43286acf8c",
               "name": "lookbackHours",
-              "value": "24",
+              "value": "1",
               "type": "number"
             },
             {
@@ -432,17 +431,6 @@
     }
   ],
   "connections": {
-    "Every Day": {
-      "main": [
-        [
-          {
-            "node": "Settings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Settings": {
       "main": [
         [
@@ -503,6 +491,17 @@
         [
           {
             "node": "Update BC Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
