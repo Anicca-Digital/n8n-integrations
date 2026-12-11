@@ -1,5 +1,5 @@
 // Node: Build Leads (Code, run once for all items)
-// ONE lead per contact (all ticked venues go on the same lead).
+// ONE lead per contact. Other venues of interest and website activity go in Additional Information.
 // Stops the whole run with a clear message on the first problem (missing field, no venue,
 // unknown venue). Contacts in the same HubSpot batch keep n8n_trigger = true.
 // Field names and the custom field format follow the Tripleseat Lead Form API docs (checked 2026-12-07).
@@ -26,7 +26,7 @@ for (const c of ($json.results || [])) {
   const who = `Contact ${c.id} (${get('firstname')} ${get('lastname')}, ${get('email')})`;
 
   // Everything comes from the one Settings map (Tripleseat field -> HubSpot property):
-  //   location_id       the venue property (first ticked venue becomes the lead location)
+  //   location_id       the primary venue property (single choice, looked up in venueIdMap)
   //   custom_<ID>       a Tripleseat custom field, e.g. custom_198881
   //   anything else     a standard Tripleseat lead field
   const base = {}, custom = [];
@@ -55,26 +55,28 @@ for (const c of ($json.results || [])) {
   base.lead_source_id = cfg.leadSourceId;
   if (custom.length) base.custom_field_values_attributes = custom;
 
-  // Venues: Tripleseat takes ONE location_id per lead. The first ticked venue is the location,
-  // and every ticked venue is listed in Additional Information.
-  if (!venueProp) throw new Error('Settings leadFieldMap has no "location_id" line (the venue property).');
-  const venues = [...new Set(get(venueProp).split(';').map(v => v.trim()).filter(Boolean))];
-  if (!venues.length) throw new Error(`${who}: no venue selected.`);
+  // Primary venue: the single-select answer becomes the lead's location (Tripleseat wants a numeric ID).
+  if (!venueProp) throw new Error('Settings leadFieldMap has no "location_id" line (the primary venue property).');
+  const venue = get(venueProp).split(';')[0].trim();
+  if (!venue) throw new Error(`${who}: no venue selected.`);
   const ids = cfg.venueIdMap || {};
-  const idOf = venue => Object.keys(ids).find(k => k.trim().toLowerCase() === venue.toLowerCase());
-  for (const venue of venues) {
-    if (Object.keys(ids).length && !idOf(venue)) throw new Error(`${who}: venue "${venue}" is not in Settings venueIdMap (known: ${Object.keys(ids).join(', ')}). Nothing was created or cleared.`);
-  }
-  const first = idOf(venues[0]);
-  base.location_id = first ? ids[first] : venues[0];
+  const key = Object.keys(ids).find(k => k.trim().toLowerCase() === venue.toLowerCase());
+  if (Object.keys(ids).length && !key) throw new Error(`${who}: venue "${venue}" is not in Settings venueIdMap (known: ${Object.keys(ids).join(', ')}). Nothing was created or cleared.`);
+  base.location_id = key ? ids[key] : venue;
 
-  // Additional information: the couple's own words, the partner name, then all venues of interest.
-  const notes = [
-    base.additional_information,
-    get(cfg.partnerNameProperty) ? `Partner Name: ${get(cfg.partnerNameProperty)}` : '',
-    `Venues of interest: ${venues.join(', ')}`,
-  ].filter(Boolean).join('\n');
-  base.additional_information = notes;
+  // Additional information, built as readable text. Anything that is empty is simply left out.
+  const pretty = v => (/^[A-Z0-9_]+$/.test(v) ? v.toLowerCase().split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : v); // ORGANIC_SEARCH -> Organic Search
+  const others = get(cfg.additionalVenuesProperty).split(';').map(v => v.trim()).filter(Boolean);
+  const activity = Object.entries(cfg.activityFields || {})
+    .map(([label, prop]) => [label, pretty(get(prop))]).filter(([, v]) => v)
+    .map(([label, v]) => `${label}: ${v}`);
+  const blocks = [
+    base.additional_information, // the couple's own words
+    [get(cfg.partnerNameProperty) ? `Partner Name: ${get(cfg.partnerNameProperty)}` : '',
+     others.length ? `Additional venues of interest: ${others.join(', ')}` : ''].filter(Boolean).join('\n'),
+    activity.length ? ['Website activity', ...activity].join('\n') : '',
+  ].filter(Boolean).join('\n\n');
+  base.additional_information = blocks;
 
   for (const k of Object.keys(base)) if (base[k] === '' || base[k] == null) delete base[k];
 
@@ -82,6 +84,6 @@ for (const c of ($json.results || [])) {
     .filter(([, v]) => isTodo(v)).map(([k]) => k);
   if (todo.length) throw new Error(`${who}: Settings still has TODO for ${todo.join(', ')}.`);
 
-  out.push({ json: { contactId: c.id, who, venues, lead: base } });
+  out.push({ json: { contactId: c.id, who, venue, lead: base } });
 }
 return out;

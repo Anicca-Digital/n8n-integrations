@@ -47,7 +47,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 | 6 | HubSpot stored values for the venue checkboxes and "How did you hear" must equal the names Tripleseat expects | HubSpot properties API / Showtime | Test lead |
 | 7 | Error email address (W18) and sender | Showtime | **Email Showtime** node (error workflow) |
 | 8 | Sync status values (W19), type of `tripleseat_sync_date` (date vs date-time) | Anicca creates the properties | Settings `syncStatusValues`; `new Date().toISOString()` in **Summarise Results** (use `.slice(0, 10)` for a date property) |
-| 9 | One overall lead (not per venue) per Showtime 2026-12-09. Tripleseat needs one `location_id`, so the first ticked venue is used and all venues are listed in Additional Information. Confirm this is acceptable | Showtime | Build Leads |
+| 9 | RESOLVED 2026-12-11 (Showtime email): one lead per submission for the primary venue (single choice, reworded 'Which venue are you most interested in?'). Optional multi-checkbox `wedding_enquiry_form__information_on_any_of_our_other_venues_if_yes_please_indicate_below` goes in Additional Information. Website activity: `enquiry_conversion_page` (hidden form field), `hs_analytics_first_url`, `hs_analytics_num_page_views`, `hs_analytics_num_visits`, `hs_analytics_source` | Showtime | Settings `additionalVenuesProperty`, `activityFields` |
 | 10 | How `n8n_trigger` is set to true on form submit (hidden form field or a HubSpot workflow) | Anicca / Showtime | HubSpot side, see README |
 | 11 | Email opt-in is not sent to Tripleseat | Agreed 2026-12-06: confirm with Showtime before adding | |
 

@@ -29,6 +29,6 @@ $input.all().forEach((it, i) => {
     props.n8n_trigger = 'false';
   }
   inputs.push({ id: m.contactId, properties: props });
-  report.push({ contactId: m.contactId, who: m.who, venues: m.venues, ok, leadId: ok && leadId ? String(leadId) : '', error });
+  report.push({ contactId: m.contactId, who: m.who, venue: m.venue, ok, leadId: ok && leadId ? String(leadId) : '', error });
 });
 return [{ json: { inputs, report } }];

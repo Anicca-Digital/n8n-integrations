@@ -7,7 +7,7 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 
 ## Systems
 - **HubSpot**: the enquiry form updates a contact. A HubSpot **project app** webhook subscription on `n8n_trigger` calls n8n. n8n reads and updates contacts in batches through the API. Credential on Showtime's instance: **`HubSpot Service Key account`** (credential type `hubspotAppToken`, shown as "HubSpot Service Key" in n8n 3.x; confirmed from screenshots 2026-12-07).
-- **Tripleseat**: Lead Form API, one lead per enquiry (all ticked venues on it). Public key is stored by Showtime in n8n as credential **`Query Auth account`** (`httpQueryAuth`), per Tanuj Gupta's email 2026-12-07. Spam detection must be off on the lead form.
+- **Tripleseat**: Lead Form API, one lead per enquiry (primary venue; other venues and website activity in Additional Information). Public key is stored by Showtime in n8n as credential **`Query Auth account`** (`httpQueryAuth`), per Tanuj Gupta's email 2026-12-07. Spam detection must be off on the lead form.
 - **Alerts**: SMTP credential `Showtime SMTP` (`smtp`, not yet created).
 
 ## Files
@@ -21,7 +21,7 @@ Leads only. No Tripleseat contact or account lookup or creation. No HubSpot comp
 
 ## Rules
 - **Versioning:** a behaviour change is a new `v<n+1>` file; `git mv` the old one into `archive/`. (An interim v2 with no Code nodes was deleted on request before it was ever imported; the current v2 replaces it.)
-- **One mapping table:** Settings `leadFieldMap` holds every Tripleseat field to HubSpot property pair. `location_id` is the venue (the FIRST ticked venue, looked up in `venueIdMap`; all ticked venues are also listed in Additional Information as `Venues of interest: ...`, and every venue must be in `venueIdMap`), `custom_<ID>` is a custom field (checked against `customFieldOptions`), `additional_information` is the general-information answer (Partner Name is appended on a new line from `partnerNameProperty`). Referral is plain text in `referral_source_other`.
+- **One mapping table:** Settings `leadFieldMap` holds every Tripleseat field to HubSpot property pair. `location_id` is the primary single-choice venue (looked up in `venueIdMap`; an unknown venue stops the run). Additional venues come from Settings `additionalVenuesProperty` and website activity from `activityFields`, both written into Additional Information, `custom_<ID>` is a custom field (checked against `customFieldOptions`), `additional_information` is the general-information answer (Partner Name is appended on a new line from `partnerNameProperty`). Referral is plain text in `referral_source_other`.
 - **Settings node is the only place for values.** Property lists are derived from it (`leadFieldMap`, `partnerNameProperty`, `propertiesToClear`), so there is no second list to keep in step.
 - **Never commit pinData or any token.** The webhook output in pinData can carry request headers and cookies. Strip it before every export, then search the export for `eyJ` and `Bearer`.
 - **No retry on Create Tripleseat Lead.** Retry only on HubSpot batch read and batch update (idempotent).
