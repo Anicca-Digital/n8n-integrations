@@ -57,7 +57,8 @@ return $input.all().flatMap((item, i) => {
   if (updates.length) out.push({ json: { op: 'update', inputs: updates } });
   if (withCustomer.length || links.length) {
     const customerNumbers = [...new Set([...withCustomer, ...links].map((c) => c.customerNumber))];
-    out.push({ json: { op: 'plan', candidates: withCustomer, links, customerNumbers } });
+    const emails = [...new Set(withCustomer.map((c) => norm(c.properties.email).toLowerCase()).filter(Boolean))];   // to find contacts HubSpot already has under that email
+    out.push({ json: { op: 'plan', candidates: withCustomer, links, customerNumbers, emails } });
   }
   return out;
 });

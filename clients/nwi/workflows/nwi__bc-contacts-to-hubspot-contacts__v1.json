@@ -59,7 +59,7 @@
       ],
       "parameters": {
         "content": "## 3. Update, create and link to company\nChanged contacts are updated. New contacts are created already linked to their company. Existing contacts are linked to their company too. 100 per call.",
-        "width": 1180,
+        "width": 1404,
         "height": 780,
         "color": 6
       },
@@ -457,7 +457,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// Daily contact sync, step 1. For each batch of changed BC Person contacts:\n//  - already in HubSpot (matched on business_central_record_id) -> UPDATE, only properties that differ\n//  - a \"plan\" item with the new contacts AND the existing ones, plus the BC customers they belong to\n//    (companies are looked up next, so every contact can be associated to its company)\n// BC wins; blanks are never sent. First name / surname are taken from the BC contact name.\nconst cfg = $('Settings').first().json;\nconst map = $('Fields To Sync').first().json;   // BC contact card field -> HubSpot contact property (one row per property)\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'\nconst title = (s) => s.replace(/\\b\\w/g, (c) => c.toUpperCase());\nconst countryName = Object.fromEntries(Object.entries(countries).map(([n, c]) => [c, title(n)]));   // 'AU' -> 'Australia'\nconst toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || s); };\n// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses\n// (\"a@x.io; b@x.io\"), free text or invisible characters, so keep the first strictly valid ASCII address\n// (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.\nconst EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$/;\nconst cleanEmail = (v) => (String(v || '').split(/[;,\\s]+/).find((e) => EMAIL.test(e) && !e.includes('..') && !e.startsWith('.') && !e.split('@')[0].endsWith('.')) || '');\nconst batches = $('Build Search Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties[cfg.matchProperty])] = r;\n  const updates = [], candidates = [], links = [];\n  for (const bc of batches[i].json.contacts) {\n    const number = norm(bc.No);\n    const hs = found[number];\n    const properties = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      let v = norm(bc[bcField]);\n      if (/email/i.test(hsProp)) v = cleanEmail(v);   // any mapped HubSpot property with \"email\" in its name\n      if (v && bcField === 'Country_Region_Code') v = countryName[v.toUpperCase()] || v;   // BC holds a code (AU), HubSpot a name (Australia)\n      if (v) properties[hsProp] = v;\n    }\n    // The BC contact card has only a full name: split it at the first space into first / last name\n    // (\"Yeran Hettiarachchy\" -> Yeran / Hettiarachchy; a one-word name like \"ACCOUNTS\" is the first name).\n    // Leave nameFirstProperty / nameLastProperty blank in Settings to skip names.\n    const full = norm(bc.Name);\n    const space = full.indexOf(' ');\n    if (cfg.nameFirstProperty && full) properties[cfg.nameFirstProperty] = space < 0 ? full : full.slice(0, space);\n    if (cfg.nameLastProperty && space >= 0) properties[cfg.nameLastProperty] = full.slice(space + 1).trim();\n    if (!hs) {\n      candidates.push({ number, customerNumber: norm(bc.IntegrationCustomerNo), properties: { [cfg.matchProperty]: number, ...properties } });\n      continue;\n    }\n    if (norm(bc.IntegrationCustomerNo)) links.push({ number, hsId: hs.id, customerNumber: norm(bc.IntegrationCustomerNo) });\n    const changed = {};\n    for (const [prop, value] of Object.entries(properties)) {\n      const cur = norm(hs.properties[prop]);\n      const same = prop === 'email' ? value.toLowerCase() === cur.toLowerCase() : prop === 'country' ? toCode(value) === toCode(cur) : value === cur;\n      if (!same) changed[prop] = value;\n    }\n    if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });\n  }\n  const withCustomer = candidates.filter((c) => c.customerNumber);   // only contacts we can link to a customer\n  const out = [];\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  if (withCustomer.length || links.length) {\n    const customerNumbers = [...new Set([...withCustomer, ...links].map((c) => c.customerNumber))];\n    out.push({ json: { op: 'plan', candidates: withCustomer, links, customerNumbers } });\n  }\n  return out;\n});\n"
+        "jsCode": "// Daily contact sync, step 1. For each batch of changed BC Person contacts:\n//  - already in HubSpot (matched on business_central_record_id) -> UPDATE, only properties that differ\n//  - a \"plan\" item with the new contacts AND the existing ones, plus the BC customers they belong to\n//    (companies are looked up next, so every contact can be associated to its company)\n// BC wins; blanks are never sent. First name / surname are taken from the BC contact name.\nconst cfg = $('Settings').first().json;\nconst map = $('Fields To Sync').first().json;   // BC contact card field -> HubSpot contact property (one row per property)\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'\nconst title = (s) => s.replace(/\\b\\w/g, (c) => c.toUpperCase());\nconst countryName = Object.fromEntries(Object.entries(countries).map(([n, c]) => [c, title(n)]));   // 'AU' -> 'Australia'\nconst toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || s); };\n// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses\n// (\"a@x.io; b@x.io\"), free text or invisible characters, so keep the first strictly valid ASCII address\n// (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.\nconst EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$/;\nconst cleanEmail = (v) => (String(v || '').split(/[;,\\s]+/).find((e) => EMAIL.test(e) && !e.includes('..') && !e.startsWith('.') && !e.split('@')[0].endsWith('.')) || '');\nconst batches = $('Build Search Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties[cfg.matchProperty])] = r;\n  const updates = [], candidates = [], links = [];\n  for (const bc of batches[i].json.contacts) {\n    const number = norm(bc.No);\n    const hs = found[number];\n    const properties = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      let v = norm(bc[bcField]);\n      if (/email/i.test(hsProp)) v = cleanEmail(v);   // any mapped HubSpot property with \"email\" in its name\n      if (v && bcField === 'Country_Region_Code') v = countryName[v.toUpperCase()] || v;   // BC holds a code (AU), HubSpot a name (Australia)\n      if (v) properties[hsProp] = v;\n    }\n    // The BC contact card has only a full name: split it at the first space into first / last name\n    // (\"Yeran Hettiarachchy\" -> Yeran / Hettiarachchy; a one-word name like \"ACCOUNTS\" is the first name).\n    // Leave nameFirstProperty / nameLastProperty blank in Settings to skip names.\n    const full = norm(bc.Name);\n    const space = full.indexOf(' ');\n    if (cfg.nameFirstProperty && full) properties[cfg.nameFirstProperty] = space < 0 ? full : full.slice(0, space);\n    if (cfg.nameLastProperty && space >= 0) properties[cfg.nameLastProperty] = full.slice(space + 1).trim();\n    if (!hs) {\n      candidates.push({ number, customerNumber: norm(bc.IntegrationCustomerNo), properties: { [cfg.matchProperty]: number, ...properties } });\n      continue;\n    }\n    if (norm(bc.IntegrationCustomerNo)) links.push({ number, hsId: hs.id, customerNumber: norm(bc.IntegrationCustomerNo) });\n    const changed = {};\n    for (const [prop, value] of Object.entries(properties)) {\n      const cur = norm(hs.properties[prop]);\n      const same = prop === 'email' ? value.toLowerCase() === cur.toLowerCase() : prop === 'country' ? toCode(value) === toCode(cur) : value === cur;\n      if (!same) changed[prop] = value;\n    }\n    if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });\n  }\n  const withCustomer = candidates.filter((c) => c.customerNumber);   // only contacts we can link to a customer\n  const out = [];\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  if (withCustomer.length || links.length) {\n    const customerNumbers = [...new Set([...withCustomer, ...links].map((c) => c.customerNumber))];\n    const emails = [...new Set(withCustomer.map((c) => norm(c.properties.email).toLowerCase()).filter(Boolean))];   // to find contacts HubSpot already has under that email\n    out.push({ json: { op: 'plan', candidates: withCustomer, links, customerNumbers, emails } });\n  }\n  return out;\n});\n"
       },
       "notesInFlow": true,
       "notes": "Existing contacts -> update payload with only the properties that differ. New and existing contacts -> a plan to link them to their company.",
@@ -609,14 +609,14 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
+        2464,
         170
       ],
       "parameters": {
-        "jsCode": "// Daily contact sync, step 2. With the HubSpot company of each BC customer now known:\n//  - NEW contacts are created already associated to their company (primary company), in the same call\n//  - EXISTING contacts are associated to their company (default association: safe to repeat)\n// Contacts whose BC customer has no HubSpot company (blocked / not yet synced) are skipped.\nconst cfg = $('Settings').first().json;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst plans = $('Plan Contact Writes').all().filter((i) => i.json.op === 'plan');\n// HUBSPOT_DEFINED type 1 = contact -> company (primary), so the company becomes the contact's primary company.\nconst primaryCompany = (id) => ({ to: { id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 1 }] });\n\nreturn $input.all().flatMap((item, i) => {\n  const companyId = {};\n  for (const r of item.json.results || []) companyId[norm(r.properties[cfg.companyMatchProperty])] = r.id;\n  const plan = plans[i].json;\n  const creates = plan.candidates\n    .filter((c) => companyId[c.customerNumber])\n    .map((c) => ({ properties: c.properties, associations: [primaryCompany(companyId[c.customerNumber])] }));\n  const associations = plan.links\n    .filter((l) => companyId[l.customerNumber])\n    .map((l) => ({ from: { id: l.hsId }, to: { id: companyId[l.customerNumber] } }));\n  const out = [];\n  if (creates.length) out.push({ json: { op: 'create', inputs: creates } });\n  if (associations.length) out.push({ json: { op: 'associate', inputs: associations } });\n  return out;\n});"
+        "jsCode": "// Daily contact sync, step 2. With the HubSpot company of each BC customer and any existing HubSpot contact\n// with the same email now known:\n//  - NEW contacts are created already associated to their company (primary company), in the same call\n//  - a \"new\" contact whose email already exists in HubSpot (created by hand, a form, the deal sync...) is NOT\n//    created (HubSpot allows one contact per email): that contact is UPDATED with the BC number and values, and linked\n//  - EXISTING contacts are associated to their company (default association: safe to repeat)\n// Contacts whose BC customer has no HubSpot company (blocked / not yet synced) are skipped.\n// Two BC contacts sharing one email: the first keeps it, the others are created without an email.\nconst cfg = $('Settings').first().json;\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst plans = $('Plan Contact Writes').all().filter((i) => i.json.op === 'plan');\nconst companies = $('Find Companies For Contacts').all();\n// HUBSPOT_DEFINED type 1 = contact -> company (primary), so the company becomes the contact's primary company.\nconst primaryCompany = (id) => ({ to: { id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 1 }] });\n\nreturn $input.all().flatMap((item, i) => {\n  const companyId = {};\n  for (const r of companies[i].json.results || []) companyId[norm(r.properties[cfg.companyMatchProperty])] = r.id;\n  const byEmail = {};\n  for (const r of item.json.results || []) byEmail[norm(r.properties.email).toLowerCase()] = r;\n  const plan = plans[i].json;\n  const creates = [], claims = [], associations = [];\n  const used = new Set();\n  for (const c of plan.candidates) {\n    const cid = companyId[c.customerNumber];\n    if (!cid) continue;\n    const email = norm(c.properties.email).toLowerCase();\n    const props = { ...c.properties };\n    const hs = email ? byEmail[email] : null;\n    const owner = hs ? norm(hs.properties[cfg.matchProperty]) : '';\n    if (hs && (!owner || owner === c.number)) {                  // the HubSpot contact is free to claim\n      claims.push({ id: hs.id, properties: props });\n      associations.push({ from: { id: hs.id }, to: { id: cid } });\n      used.add(email);\n      continue;\n    }\n    if (email && (hs || used.has(email))) delete props.email;    // email taken by another BC contact: create without it\n    else if (email) used.add(email);\n    creates.push({ properties: props, associations: [primaryCompany(cid)] });\n  }\n  for (const l of plan.links) if (companyId[l.customerNumber]) associations.push({ from: { id: l.hsId }, to: { id: companyId[l.customerNumber] } });\n  const out = [];\n  if (creates.length) out.push({ json: { op: 'create', inputs: creates } });\n  if (claims.length) out.push({ json: { op: 'update', inputs: claims } });\n  if (associations.length) out.push({ json: { op: 'associate', inputs: associations } });\n  return out;\n});\n"
       },
       "notesInFlow": true,
-      "notes": "New contacts -> create payload with the company link built in. Existing contacts -> link payload. Skips contacts whose BC customer has no HubSpot company.",
+      "notes": "New contacts -> create payload with the company link built in. A new contact whose email already exists in HubSpot -> update + link of that contact instead. Existing contacts -> link payload. Skips contacts whose BC customer has no HubSpot company.",
       "id": "cc094e0e-be35-5fc8-8334-1779a8131dda"
     },
     {
@@ -624,7 +624,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        2464,
+        2688,
         170
       ],
       "parameters": {
@@ -677,13 +677,37 @@
               },
               "renameOutput": true,
               "outputKey": "associate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c49b4be8-32b1-5010-b02a-e1f2638a7513",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
             }
           ]
         },
         "options": {}
       },
       "notesInFlow": true,
-      "notes": "create = new contacts (created already linked to their company). associate = existing contacts linked to their company.",
+      "notes": "create = new contacts (created already linked to their company). update = new contacts whose email already exists in HubSpot (that contact is updated with the BC number). associate = existing contacts linked to their company.",
       "id": "ff5ebe50-d6a9-5f0a-a197-085ca840357e"
     },
     {
@@ -691,7 +715,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2688,
+        2912,
         10
       ],
       "parameters": {
@@ -717,7 +741,7 @@
         }
       },
       "notesInFlow": true,
-      "notes": "Batch create, up to 100 contacts per call, each created already linked to its company. Create call: no retry, by design. A contact whose email already exists in HubSpot is rejected: the run stops with the details.",
+      "notes": "Batch create, up to 100 contacts per call, each created already linked to its company. Create call: no retry, by design. Contacts whose email already exists in HubSpot are updated instead (see Build Create And Associate), so a 409 should not happen.",
       "id": "f18d2adc-6a19-5c6e-8593-63aab4f92a3e"
     },
     {
@@ -725,7 +749,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2688,
+        2912,
         340
       ],
       "parameters": {
@@ -756,6 +780,43 @@
       "notesInFlow": true,
       "notes": "Links EXISTING contacts to their company (the company becomes the contact's primary company), up to 100 per call. Safe to repeat.",
       "id": "b0dd10f3-b695-5fe4-969c-57b48748853f"
+    },
+    {
+      "name": "Find Contacts By Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        170
+      ],
+      "parameters": {
+        "url": "=https://api.hubapi.com/crm/v3/objects/companies/search",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"email\", \"operator\": \"IN\", \"values\": $('Plan Contact Writes').all().filter((p) => p.json.op === 'plan')[$itemIndex].json.emails.length ? $('Plan Contact Writes').all().filter((p) => p.json.op === 'plan')[$itemIndex].json.emails : ['no-email-in-this-batch@example.invalid'] }] }],\n  \"properties\": [\"email\", $('Settings').first().json.matchProperty],\n  \"limit\": 100\n}) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "notes": "Read-only search: HubSpot contacts that already have the email of a contact about to be created. HubSpot allows one contact per email, so those are updated (and linked) instead of created.",
+      "id": "60f1a5ae-04ec-5a13-9493-f149eaf6fe62"
     }
   ],
   "connections": {
@@ -858,7 +919,7 @@
       "main": [
         [
           {
-            "node": "Build Create And Associate",
+            "node": "Find Contacts By Email",
             "type": "main",
             "index": 0
           }
@@ -909,6 +970,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Update Contacts",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -917,6 +985,17 @@
         [
           {
             "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Contacts By Email": {
+      "main": [
+        [
+          {
+            "node": "Build Create And Associate",
             "type": "main",
             "index": 0
           }
