@@ -158,6 +158,12 @@
               "name": "nameLastProperty",
               "value": "lastname",
               "type": "string"
+            },
+            {
+              "id": "0404f658-4e9a-5217-aa36-9b17520acf65",
+              "name": "countryMap",
+              "value": "{\"australia\":\"AU\",\"new zealand\":\"NZ\",\"united states\":\"US\",\"united kingdom\":\"GB\",\"singapore\":\"SG\"}",
+              "type": "object"
             }
           ]
         },
@@ -206,6 +212,36 @@
               "id": "3ccea9ed-25fe-5f46-bd89-b9028b0b7782",
               "name": "Sub_Segment",
               "value": "sub_segment",
+              "type": "string"
+            },
+            {
+              "id": "9c547af2-d70d-5e7f-945a-601bb744b120",
+              "name": "Address",
+              "value": "address",
+              "type": "string"
+            },
+            {
+              "id": "5768bba9-6f4f-51d0-ae65-e88e14fb14a4",
+              "name": "City",
+              "value": "city",
+              "type": "string"
+            },
+            {
+              "id": "ece1cef6-8e82-572f-a744-985782fb73fd",
+              "name": "County",
+              "value": "state",
+              "type": "string"
+            },
+            {
+              "id": "73bb99ba-6b2f-5135-a70c-2838e9afed54",
+              "name": "Post_Code",
+              "value": "zip",
+              "type": "string"
+            },
+            {
+              "id": "e0fc6a7e-6186-594a-a8b9-2baf4d75fbc9",
+              "name": "Country_Region_Code",
+              "value": "country",
               "type": "string"
             }
           ]
@@ -344,7 +380,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// HubSpot contact -> BC contact. Compares each changed contact with its BC contact and returns one\n// item per BC contact that needs an update, with ONLY the differing fields. HubSpot wins.\n// The BC name is the HubSpot first name + last name. Blank HubSpot values are never sent.\nconst cfg = $('Settings').first().json;\nconst map = $('Fields To Sync').first().json;   // BC Contact_Card field -> HubSpot contact property (one row per property)\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst batches = $('Build BC Read Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const bc = {};\n  for (const c of item.json.value || []) bc[norm(c.No)] = c;\n  const out = [];\n  for (const rec of batches[i].json.records) {\n    const cur = bc[rec.number];\n    if (!cur) continue;                                          // not in BC: never created here\n    const wanted = { ...Object.fromEntries(Object.entries(map).map(([bcField, hsProp]) => [bcField, norm(rec.properties[hsProp])])) };\n    // The BC name is the HubSpot first name + last name (properties named in Settings; empty = skip names).\n    wanted.Name = [rec.properties[cfg.nameFirstProperty], rec.properties[cfg.nameLastProperty]].map(norm).filter(Boolean).join(' ');\n    const body = {};\n    for (const [bcField, value] of Object.entries(wanted)) {\n      if (!value) continue;                                      // blank in HubSpot: never clears BC\n      const same = bcField === 'E_Mail' ? value.toLowerCase() === norm(cur[bcField]).toLowerCase() : value === norm(cur[bcField]);\n      if (!same) body[bcField] = value;\n    }\n    if (Object.keys(body).length) out.push({ json: { number: rec.number, body } });\n  }\n  return out;\n});"
+        "jsCode": "// HubSpot contact -> BC contact. Compares each changed contact with its BC contact and returns one\n// item per BC contact that needs an update, with ONLY the differing fields. HubSpot wins.\n// The BC name is the HubSpot first name + last name. Blank HubSpot values are never sent.\nconst cfg = $('Settings').first().json;\nconst map = $('Fields To Sync').first().json;   // BC Contact_Card field -> HubSpot contact property (one row per property)\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || ''); };\nconst batches = $('Build BC Read Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const bc = {};\n  for (const c of item.json.value || []) bc[norm(c.No)] = c;\n  const out = [];\n  for (const rec of batches[i].json.records) {\n    const cur = bc[rec.number];\n    if (!cur) continue;                                          // not in BC: never created here\n    const wanted = { ...Object.fromEntries(Object.entries(map).map(([bcField, hsProp]) => [bcField, norm(rec.properties[hsProp])])) };\n    // The BC name is the HubSpot first name + last name (properties named in Settings; empty = skip names).\n    wanted.Name = [rec.properties[cfg.nameFirstProperty], rec.properties[cfg.nameLastProperty]].map(norm).filter(Boolean).join(' ');\n    const body = {};\n    for (const [bcField, value] of Object.entries(wanted)) {\n      if (!value) continue;                                      // blank in HubSpot: never clears BC\n      if (bcField === 'Country_Region_Code') {                   // HubSpot holds a name (Australia), BC a code (AU)\n        const code = toCode(value);\n        if (code && code !== norm(cur[bcField]).toUpperCase()) body[bcField] = code;\n        continue;\n      }\n      const same = bcField === 'E_Mail' ? value.toLowerCase() === norm(cur[bcField]).toLowerCase() : value === norm(cur[bcField]);\n      if (!same) body[bcField] = value;\n    }\n    if (Object.keys(body).length) out.push({ json: { number: rec.number, body } });\n  }\n  return out;\n});\n"
       },
       "notesInFlow": true,
       "notes": "One item per BC record that needs an update, with only the differing fields. HubSpot wins; blanks are never sent.",

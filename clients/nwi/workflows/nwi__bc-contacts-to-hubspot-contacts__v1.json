@@ -152,6 +152,12 @@
               "name": "nameLastProperty",
               "value": "lastname",
               "type": "string"
+            },
+            {
+              "id": "a1763f50-2d4d-5d4e-ad9b-e8c5d6363a31",
+              "name": "countryMap",
+              "value": "{\"australia\":\"AU\",\"new zealand\":\"NZ\",\"united states\":\"US\",\"united kingdom\":\"GB\",\"singapore\":\"SG\"}",
+              "type": "object"
             }
           ]
         },
@@ -188,6 +194,36 @@
               "id": "f824f415-0cbf-5744-983a-f290c514783c",
               "name": "Mobile_Phone_No",
               "value": "mobilephone",
+              "type": "string"
+            },
+            {
+              "id": "36cb8b14-bbd1-51f6-81be-ec6961a71f3a",
+              "name": "Address",
+              "value": "address",
+              "type": "string"
+            },
+            {
+              "id": "53631f67-4769-5830-b767-ee5a52fbc6c6",
+              "name": "City",
+              "value": "city",
+              "type": "string"
+            },
+            {
+              "id": "26c54a92-39f1-5039-a876-38f3b28a69be",
+              "name": "County",
+              "value": "state",
+              "type": "string"
+            },
+            {
+              "id": "a16c7157-12a9-5bc5-8737-0bcbb2aae15c",
+              "name": "Post_Code",
+              "value": "zip",
+              "type": "string"
+            },
+            {
+              "id": "4be8ac20-d298-5002-938c-b81324da4963",
+              "name": "Country_Region_Code",
+              "value": "country",
               "type": "string"
             }
           ]
@@ -422,7 +458,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// Daily contact sync, step 1. For each batch of changed BC Person contacts:\n//  - already in HubSpot (matched on business_central_record_id) -> UPDATE, only properties that differ\n//  - a \"plan\" item with the new contacts AND the existing ones, plus the BC customers they belong to\n//    (companies are looked up next, so every contact can be associated to its company)\n// BC wins; blanks are never sent. First name / surname are taken from the BC contact name.\nconst cfg = $('Settings').first().json;\nconst map = $('Fields To Sync').first().json;   // BC contact card field -> HubSpot contact property (one row per property)\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\n// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses\n// (\"a@x.io; b@x.io\"), free text or invisible characters, so keep the first strictly valid ASCII address\n// (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.\nconst EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$/;\nconst cleanEmail = (v) => (String(v || '').split(/[;,\\s]+/).find((e) => EMAIL.test(e) && !e.includes('..') && !e.startsWith('.') && !e.split('@')[0].endsWith('.')) || '');\nconst batches = $('Build Search Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties[cfg.matchProperty])] = r;\n  const updates = [], candidates = [], links = [];\n  for (const bc of batches[i].json.contacts) {\n    const number = norm(bc.No);\n    const hs = found[number];\n    const properties = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      let v = norm(bc[bcField]);\n      if (/email/i.test(hsProp)) v = cleanEmail(v);   // any mapped HubSpot property with \"email\" in its name\n      if (v) properties[hsProp] = v;\n    }\n    // The BC contact card has only a full name: split it at the first space into first / last name\n    // (\"Yeran Hettiarachchy\" -> Yeran / Hettiarachchy; a one-word name like \"ACCOUNTS\" is the first name).\n    // Leave nameFirstProperty / nameLastProperty blank in Settings to skip names.\n    const full = norm(bc.Name);\n    const space = full.indexOf(' ');\n    if (cfg.nameFirstProperty && full) properties[cfg.nameFirstProperty] = space < 0 ? full : full.slice(0, space);\n    if (cfg.nameLastProperty && space >= 0) properties[cfg.nameLastProperty] = full.slice(space + 1).trim();\n    if (!hs) {\n      candidates.push({ number, customerNumber: norm(bc.IntegrationCustomerNo), properties: { [cfg.matchProperty]: number, ...properties } });\n      continue;\n    }\n    if (norm(bc.IntegrationCustomerNo)) links.push({ number, hsId: hs.id, customerNumber: norm(bc.IntegrationCustomerNo) });\n    const changed = {};\n    for (const [prop, value] of Object.entries(properties)) {\n      const cur = norm(hs.properties[prop]);\n      const same = prop === 'email' ? value.toLowerCase() === cur.toLowerCase() : value === cur;\n      if (!same) changed[prop] = value;\n    }\n    if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });\n  }\n  const withCustomer = candidates.filter((c) => c.customerNumber);   // only contacts we can link to a customer\n  const out = [];\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  if (withCustomer.length || links.length) {\n    const customerNumbers = [...new Set([...withCustomer, ...links].map((c) => c.customerNumber))];\n    out.push({ json: { op: 'plan', candidates: withCustomer, links, customerNumbers } });\n  }\n  return out;\n});"
+        "jsCode": "// Daily contact sync, step 1. For each batch of changed BC Person contacts:\n//  - already in HubSpot (matched on business_central_record_id) -> UPDATE, only properties that differ\n//  - a \"plan\" item with the new contacts AND the existing ones, plus the BC customers they belong to\n//    (companies are looked up next, so every contact can be associated to its company)\n// BC wins; blanks are never sent. First name / surname are taken from the BC contact name.\nconst cfg = $('Settings').first().json;\nconst map = $('Fields To Sync').first().json;   // BC contact card field -> HubSpot contact property (one row per property)\nconst norm = (v) => (v === null || v === undefined ? '' : String(v).trim());\nconst asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);\nconst countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'\nconst title = (s) => s.replace(/\\b\\w/g, (c) => c.toUpperCase());\nconst countryName = Object.fromEntries(Object.entries(countries).map(([n, c]) => [c, title(n)]));   // 'AU' -> 'Australia'\nconst toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || s); };\n// HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses\n// (\"a@x.io; b@x.io\"), free text or invisible characters, so keep the first strictly valid ASCII address\n// (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.\nconst EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$/;\nconst cleanEmail = (v) => (String(v || '').split(/[;,\\s]+/).find((e) => EMAIL.test(e) && !e.includes('..') && !e.startsWith('.') && !e.split('@')[0].endsWith('.')) || '');\nconst batches = $('Build Search Batches').all();\n\nreturn $input.all().flatMap((item, i) => {\n  const found = {};\n  for (const r of item.json.results || []) found[norm(r.properties[cfg.matchProperty])] = r;\n  const updates = [], candidates = [], links = [];\n  for (const bc of batches[i].json.contacts) {\n    const number = norm(bc.No);\n    const hs = found[number];\n    const properties = {};\n    for (const [bcField, hsProp] of Object.entries(map)) {\n      let v = norm(bc[bcField]);\n      if (/email/i.test(hsProp)) v = cleanEmail(v);   // any mapped HubSpot property with \"email\" in its name\n      if (v && bcField === 'Country_Region_Code') v = countryName[v.toUpperCase()] || v;   // BC holds a code (AU), HubSpot a name (Australia)\n      if (v) properties[hsProp] = v;\n    }\n    // The BC contact card has only a full name: split it at the first space into first / last name\n    // (\"Yeran Hettiarachchy\" -> Yeran / Hettiarachchy; a one-word name like \"ACCOUNTS\" is the first name).\n    // Leave nameFirstProperty / nameLastProperty blank in Settings to skip names.\n    const full = norm(bc.Name);\n    const space = full.indexOf(' ');\n    if (cfg.nameFirstProperty && full) properties[cfg.nameFirstProperty] = space < 0 ? full : full.slice(0, space);\n    if (cfg.nameLastProperty && space >= 0) properties[cfg.nameLastProperty] = full.slice(space + 1).trim();\n    if (!hs) {\n      candidates.push({ number, customerNumber: norm(bc.IntegrationCustomerNo), properties: { [cfg.matchProperty]: number, ...properties } });\n      continue;\n    }\n    if (norm(bc.IntegrationCustomerNo)) links.push({ number, hsId: hs.id, customerNumber: norm(bc.IntegrationCustomerNo) });\n    const changed = {};\n    for (const [prop, value] of Object.entries(properties)) {\n      const cur = norm(hs.properties[prop]);\n      const same = prop === 'email' ? value.toLowerCase() === cur.toLowerCase() : prop === 'country' ? toCode(value) === toCode(cur) : value === cur;\n      if (!same) changed[prop] = value;\n    }\n    if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });\n  }\n  const withCustomer = candidates.filter((c) => c.customerNumber);   // only contacts we can link to a customer\n  const out = [];\n  if (updates.length) out.push({ json: { op: 'update', inputs: updates } });\n  if (withCustomer.length || links.length) {\n    const customerNumbers = [...new Set([...withCustomer, ...links].map((c) => c.customerNumber))];\n    out.push({ json: { op: 'plan', candidates: withCustomer, links, customerNumbers } });\n  }\n  return out;\n});\n"
       },
       "notesInFlow": true,
       "notes": "Existing contacts -> update payload with only the properties that differ. New and existing contacts -> a plan to link them to their company.",

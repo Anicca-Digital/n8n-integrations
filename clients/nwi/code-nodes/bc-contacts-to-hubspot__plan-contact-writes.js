@@ -6,6 +6,11 @@
 const cfg = $('Settings').first().json;
 const map = $('Fields To Sync').first().json;   // BC contact card field -> HubSpot contact property (one row per property)
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
+const asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+const countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'
+const title = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+const countryName = Object.fromEntries(Object.entries(countries).map(([n, c]) => [c, title(n)]));   // 'AU' -> 'Australia'
+const toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || s); };
 // HubSpot rejects the WHOLE batch if one email is malformed. BC email fields can hold several addresses
 // ("a@x.io; b@x.io"), free text or invisible characters, so keep the first strictly valid ASCII address
 // (name@domain.tld, TLD of 2+ letters, no stray dots) and drop anything else.
@@ -24,6 +29,7 @@ return $input.all().flatMap((item, i) => {
     for (const [bcField, hsProp] of Object.entries(map)) {
       let v = norm(bc[bcField]);
       if (/email/i.test(hsProp)) v = cleanEmail(v);   // any mapped HubSpot property with "email" in its name
+      if (v && bcField === 'Country_Region_Code') v = countryName[v.toUpperCase()] || v;   // BC holds a code (AU), HubSpot a name (Australia)
       if (v) properties[hsProp] = v;
     }
     // The BC contact card has only a full name: split it at the first space into first / last name
@@ -41,7 +47,7 @@ return $input.all().flatMap((item, i) => {
     const changed = {};
     for (const [prop, value] of Object.entries(properties)) {
       const cur = norm(hs.properties[prop]);
-      const same = prop === 'email' ? value.toLowerCase() === cur.toLowerCase() : value === cur;
+      const same = prop === 'email' ? value.toLowerCase() === cur.toLowerCase() : prop === 'country' ? toCode(value) === toCode(cur) : value === cur;
       if (!same) changed[prop] = value;
     }
     if (Object.keys(changed).length) updates.push({ id: hs.id, properties: changed });

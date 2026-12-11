@@ -3,7 +3,10 @@
 // The BC name is the HubSpot first name + last name. Blank HubSpot values are never sent.
 const cfg = $('Settings').first().json;
 const map = $('Fields To Sync').first().json;   // BC Contact_Card field -> HubSpot contact property (one row per property)
+const asObj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+const countries = asObj(cfg.countryMap);    // 'australia' -> 'AU'
 const norm = (v) => (v === null || v === undefined ? '' : String(v).trim());
+const toCode = (v) => { const s = norm(v); return /^[A-Za-z]{2}$/.test(s) ? s.toUpperCase() : (countries[s.toLowerCase()] || ''); };
 const batches = $('Build BC Read Batches').all();
 
 return $input.all().flatMap((item, i) => {
@@ -19,6 +22,11 @@ return $input.all().flatMap((item, i) => {
     const body = {};
     for (const [bcField, value] of Object.entries(wanted)) {
       if (!value) continue;                                      // blank in HubSpot: never clears BC
+      if (bcField === 'Country_Region_Code') {                   // HubSpot holds a name (Australia), BC a code (AU)
+        const code = toCode(value);
+        if (code && code !== norm(cur[bcField]).toUpperCase()) body[bcField] = code;
+        continue;
+      }
       const same = bcField === 'E_Mail' ? value.toLowerCase() === norm(cur[bcField]).toLowerCase() : value === norm(cur[bcField]);
       if (!same) body[bcField] = value;
     }
