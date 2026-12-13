@@ -37,6 +37,9 @@ Simpro -> HubSpot only processes test records (set in the Workflow Config node):
 - **Exception, Quotes Sync (2026-11-22):** quote name starts with `HSTEST-` (any case; `HS TEST - ` no longer counts for quotes in that workflow). The Real Time workflow uses its own, different rule (name starts with `HSTEST-` OR email domain `aniccadigital.io` / `spl.com.au`, see the Real Time section). Companies, Sites, Jobs and Quotes syncs now use `HSTEST-` (Companies also the email rule). Only the Contacts sync still uses its own rule (email domain incl. `spl.com`, no name rule), so it disagrees with Real Time until aligned.
 Do not loosen this without asking.
 
+## Error handler (added 2026-12-13)
+`workflows/error-handler/spl__error-handler__v1.json` = `[SPL] Error Handler`: Error Trigger -> Format Alert -> Email Alert (emailSend 2.1, SMTP credential). Placeholders to replace by hand: sender, recipient, SMTP credential name. Then set it as **Settings > Error Workflow** on each of the 12 sync/Real Time workflows (instance-specific ID, so it cannot be pre-set in the files). typeVersions checked against the n8n 2.45.5 package (errorTrigger 1, set 3.5, emailSend 2.1); not yet imported on SPL's instance.
+
 ## Importing
 Credentials must be re-linked after import. Sub-workflow references use n8n workflow IDs, so re-select them when importing into a different instance.
 

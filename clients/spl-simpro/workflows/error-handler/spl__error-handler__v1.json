@@ -1,0 +1,112 @@
+{
+  "name": "[SPL] Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "subject",
+              "type": "string",
+              "value": "={{ '[SPL n8n] FAILED: ' + $json.workflow.name }}"
+            },
+            {
+              "id": "s2",
+              "name": "body",
+              "type": "string",
+              "value": "={{ 'Workflow: ' + $json.workflow.name + '\\nFailed node: ' + ($json.execution.lastNodeExecuted || 'unknown') + '\\nError: ' + ($json.execution.error?.message || 'unknown') + '\\nMode: ' + ($json.execution.mode || '') + '\\nExecution ID: ' + ($json.execution.id || 'n/a (manual/test run)') + '\\nOpen the execution: ' + ($json.execution.url || 'n/a') + '\\n\\nFor the Simpro <-> HubSpot syncs: the sync window is NOT advanced after a failed run, so the next run retries the same records. Check the execution, fix the cause, and re-run if needed.' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Format Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "REPLACE_WITH_SENDER_ADDRESS",
+        "toEmail": "REPLACE_WITH_ALERT_RECIPIENT",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Email Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        520,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "name": "REPLACE_WITH_SMTP_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## [SPL] Error Handler\nShared Error Workflow for all 12 Simpro <-> HubSpot workflows. Emails the workflow name, failed node and error message when any of them fails.\n\n**Before use (manual):**\n1. Open Email Alert: pick your SMTP/email credential and replace the sender and recipient addresses.\n2. Publish this workflow.\n3. In EACH of the 12 workflows: Settings > Error Workflow > pick `[SPL] Error Handler`.\n4. Test: run any workflow with a deliberate failure, or use the Error Workflow test option.",
+        "height": 260,
+        "width": 420
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Setup note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -300
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Alert": {
+      "main": [
+        [
+          {
+            "node": "Email Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
