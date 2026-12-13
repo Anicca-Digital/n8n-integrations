@@ -6,6 +6,10 @@
 const cfg = $('Settings').first().json;
 const isTodo = v => String(v ?? '').startsWith('TODO');
 const out = [];
+// Checkbox answers arrive as HubSpot's internal option values. Get Venue Labels reads the property's options so we can show the labels people see on the form.
+const labelOf = {};
+for (const o of ($json.options || [])) labelOf[String(o.value).toLowerCase()] = o.label;
+const tidy = v => labelOf[v.toLowerCase()] ?? (/^[a-z0-9_]+$/.test(v) && v.includes('_') ? v.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : v);
 
 const formatDate = v => {
   const s = String(v ?? '').trim();
@@ -18,7 +22,7 @@ const formatDate = v => {
 };
 const yesNo = v => (v === 'true' ? 'Yes' : v === 'false' ? 'No' : v);
 
-for (const c of ($json.results || [])) {
+for (const c of ($('Get Contacts').first().json.results || [])) {
   const p = c.properties || {};
   const get = k => String(k ? (p[k] ?? '') : '').trim();
   if (get('n8n_trigger') !== 'true') continue; // late or duplicate event
@@ -66,7 +70,7 @@ for (const c of ($json.results || [])) {
 
   // Additional information, built as readable text. Anything that is empty is simply left out.
   const pretty = v => (/^[A-Z0-9_]+$/.test(v) ? v.toLowerCase().split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : v); // ORGANIC_SEARCH -> Organic Search
-  const others = get(cfg.additionalVenuesProperty).split(';').map(v => v.trim()).filter(Boolean);
+  const others = get(cfg.additionalVenuesProperty).split(';').map(v => v.trim()).filter(Boolean).map(tidy);
   const activity = Object.entries(cfg.activityFields || {})
     .map(([label, prop]) => [label, pretty(get(prop))]).filter(([, v]) => v)
     .map(([label, v]) => `${label}: ${v}`);

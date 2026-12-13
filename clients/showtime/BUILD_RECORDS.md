@@ -5,7 +5,7 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 ---
 
 ## 1. HubSpot wedding enquiry → Tripleseat leads
-*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (9 nodes, 4 Code nodes), no validate-only or test mode. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
+*HubSpot project-app webhook → n8n → Tripleseat Lead Form API. 2 workflows: main + error handler. Status: v2 built (10 nodes, 4 Code nodes), no validate-only or test mode. Not imported. Build Mon 7 to Wed 9 Dec 2026; walkthrough Fri 11 Dec; UAT 11, 14, 15 Dec; go-live Fri 18 Dec.*
 
 **Workflow IDs**
 | Workflow | ID |
@@ -54,3 +54,5 @@ Resolved, instance-specific values for Showtime builds. **Only Showtime values b
 **Findings to tell Showtime**
 - Budget option `#300+ per person` looks like a typo for `$300+ per person`. The flow passes the value through as text, so it works either way.
 - Any test lead is created in live Tripleseat (no test mode). Sales should ignore it and it must be deleted afterwards (W31).
+
+**2026-12-13 (Showtime email, Tanuj):** primary venue and additional venues properties removed from `propertiesToClear` (7 props now cleared) so the brochure automation can read them; Showtime clears the additional venues property in HubSpot. Added `Get Venue Labels` node (GET /crm/v3/properties/contacts/<additionalVenuesProperty>) to show option labels instead of internal values. `Page enquired from` (`enquiry_conversion_page`) was reported empty: unresolved, check the property's internal name and that the form hidden field populates it.
