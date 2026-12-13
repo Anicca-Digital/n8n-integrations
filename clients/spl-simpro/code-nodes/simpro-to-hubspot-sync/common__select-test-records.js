@@ -47,7 +47,7 @@ $input.all().forEach((item, k) => {
     failures.push({ type: cfg.recordType, id: simproId, error: 'Simpro returned a record with no ID' });
     return;
   }
-  if (isTestRecord(j)) records.push(j);
+  if (cfg.testOnly === false || isTestRecord(j)) records.push(j); // testOnly false = no test filter
   else skippedNonTest++;
 });
 

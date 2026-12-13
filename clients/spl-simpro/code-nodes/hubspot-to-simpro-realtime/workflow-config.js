@@ -5,7 +5,7 @@
 // (quotes and jobs), deletions and anything else are ignored. If nothing is left, the run ends here on purpose.
 const CONFIG = {
   // --- TEST MODE: while true, only TEST records are created in Simpro. Set to false to create everything. ---
-  testOnly: true,
+  testOnly: false, // test-record rule removed 2026-12-13: everything syncs. Set true to restrict to testRecords again
   // A record is a test record when its name starts with namePrefix OR its own email domain is in emailDomains (case-insensitive).
   testRecords: { namePrefix: 'HSTEST-', emailDomains: ['aniccadigital.io', 'spl.com.au'] },
   hubspotApiBase: 'https://api.hubapi.com',

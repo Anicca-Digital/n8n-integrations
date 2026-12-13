@@ -27,6 +27,8 @@ Read this before editing anything in `clients/spl-simpro/`. Full detail is in `R
 | sub | [SPL] Upsert Company / Contact / Site / Quote / Job in Simpro | Called by a workflow. HubSpot record to Simpro |
 
 ## Test-record rule
+**UPDATE 2026-12-13: the test-record rule is OFF in all twelve sync workflows (both directions, scheduled and Real Time): `testOnly: false` in each `Build Sync Window` / `Workflow Config`, so every record syncs. The rules described below and in the per-workflow sections are kept in the code and apply again if `testOnly` is set back to `true`.**
+
 Simpro -> HubSpot only processes test records (set in the Workflow Config node):
 - Contacts: email domain is `aniccadigital.io`, `spl.com` or `spl.com.au`.
 - Everything else: name starts with `HS TEST - `.

@@ -5,7 +5,7 @@ const CONFIG = {
   recordType: 'quote', // company | contact | site | quote | job
   label: 'Quotes',
   // --- TEST MODE: while true, only TEST records are sent to Simpro. Set to false to send everything. ---
-  testOnly: true,
+  testOnly: false, // test-record rule removed 2026-12-13: everything syncs. Set true to restrict to testRecords again
   // A record is a test record when its name starts with namePrefix OR its own email domain is in emailDomains (case-insensitive).
   testRecords: { namePrefix: 'HSTEST-', emailDomains: ['aniccadigital.io', 'spl.com.au'], nameFields: ['dealname'], emailField: null },
   // --- HubSpot ---

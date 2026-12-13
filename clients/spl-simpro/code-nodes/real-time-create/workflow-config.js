@@ -8,6 +8,7 @@ const CONFIG = {
   // --- Test-record rule (do not loosen without asking SPL) ---
   // A record is a test record when EITHER its name starts with testNamePrefix OR its email (if it has one) has one
   // of testEmailDomains. Both checks are case-insensitive; the domain must match exactly.
+  testOnly: false, // test-record rule removed 2026-12-13: every record is created. Set true to restrict to the rule below
   testNamePrefix: 'HSTEST-',
   testEmailDomains: ['aniccadigital.io', 'spl.com.au'],
   // --- HubSpot object paths, unique Simpro-ID properties and association API names ---

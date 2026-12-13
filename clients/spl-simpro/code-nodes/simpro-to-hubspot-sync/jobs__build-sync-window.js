@@ -16,6 +16,7 @@ const CONFIG = {
   needsReadBack: true, // read the HubSpot IDs back after the write
   hubspotBatchSize: 100, // HubSpot batch limit
   // --- Test-record rule (do not loosen without asking SPL) ---
+  testOnly: false, // test-record rule removed 2026-12-13: every record syncs. Set true to restrict to testRecords again
   testRecords: { namePrefix: 'HSTEST-', contactEmailDomains: ['aniccadigital.io', 'spl.com', 'spl.com.au'] },
   deal: {
     pipeline: '2172954069',

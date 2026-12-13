@@ -17,7 +17,7 @@ const nameMatches = name.startsWith(String(cfg.testNamePrefix).toLowerCase());
 const email = String(rec.Email ?? '').trim().toLowerCase();
 const domain = email.includes('@') ? email.split('@').pop() : '';
 const domainMatches = domain !== '' && cfg.testEmailDomains.map(d => String(d).trim().toLowerCase()).includes(domain);
-const isTest = nameMatches || domainMatches;
+const isTest = cfg.testOnly === false || nameMatches || domainMatches; // testOnly false = no test filter
 if (!isTest) return [];
 
 const o = cfg.objects[cfg.type];
