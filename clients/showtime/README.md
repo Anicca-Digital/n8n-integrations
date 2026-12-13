@@ -2,11 +2,11 @@
 
 A wedding enquiry on the HubSpot form creates one lead in Tripleseat for the primary venue; other venues of interest and website activity go in Additional Information. Showtime owns and maintains this flow. Rules for editors: `CLAUDE.md`. Open items: `BUILD_RECORDS.md`.
 
-## How it works (left to right on the canvas, 10 nodes)
+## How it works (left to right on the canvas, 9 nodes)
 1. The enquiry form updates the contact and `n8n_trigger` becomes `true`. A HubSpot project-app webhook posts to **HubSpot Webhook**. n8n answers 200 straight away.
 2. **Settings**: every value Showtime edits, in one table.
 3. **Read Events** keeps only contacts whose `n8n_trigger` changed to `true` (the reset to `false` fires an event too and ends here). It also works out which properties to read from Settings.
-4. **Get Contacts** reads all those contacts with one HubSpot batch call. **Get Venue Labels** then reads the option labels of the other-venues checkbox, so Tripleseat shows venue names and not HubSpot internal values (if it fails, the raw values are tidied instead).
+4. **Get Contacts** reads all those contacts with one HubSpot batch call.
 5. **Build Leads** checks each contact (required fields, a primary venue that is in `venueIdMap`) and builds ONE lead. The primary (single-choice) venue is the lead's location. Additional Information gets the couple's words, Partner Name, additional venues of interest and a Website activity block (page enquired from, first page seen, page views, sessions, original traffic source). Anything empty is left out. Any problem stops the run with a plain message.
 6. **Create Tripleseat Lead** posts the lead. No automatic retry.
 7. **Summarise Results** works out `synced` or `failed` per contact and prepares one HubSpot batch update:
