@@ -238,7 +238,8 @@
           "id": "t5mdhP4EGV51VOhT",
           "name": "HubSpot Service Key account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -263,7 +264,8 @@
           "id": "t5mdhP4EGV51VOhT",
           "name": "HubSpot Service Key account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -288,7 +290,8 @@
           "id": "t5mdhP4EGV51VOhT",
           "name": "HubSpot Service Key account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -313,7 +316,8 @@
           "id": "t5mdhP4EGV51VOhT",
           "name": "HubSpot Service Key account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -401,11 +405,21 @@
     },
     {
       "parameters": {
-        "errorMessage": "=Deal {{ $('Get Deal').first().json.id }} needs an associated company (ideally marked Primary) and at least one line item (found {{ $('Get Deal Company Associations').first().json.results.length }} companies, {{ $('Get Deal Line Item Associations').first().json.results.length }} line items)"
+        "assignments": {
+          "assignments": [
+            {
+              "id": "451d4117-91a5-5282-b3da-406a6613ea73",
+              "name": "failureReason",
+              "value": "=Deal {{ $('Get Deal').first().json.id }} needs an associated company (ideally marked Primary) and at least one line item (found {{ $('Get Deal Company Associations').first().json.results.length }} companies, {{ $('Get Deal Line Item Associations').first().json.results.length }} line items)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
       },
       "name": "Stop - Deal Missing Company Or Lines",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         1552,
         1504
@@ -444,7 +458,8 @@
           "id": "t5mdhP4EGV51VOhT",
           "name": "HubSpot Service Key account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -485,11 +500,21 @@
     },
     {
       "parameters": {
-        "errorMessage": "=HubSpot company {{ $('Selected Records').first().json.companyId }} has no Company name, which becomes the BC customer name"
+        "assignments": {
+          "assignments": [
+            {
+              "id": "21c02d59-34ad-545b-8415-f7347bac1633",
+              "name": "failureReason",
+              "value": "=HubSpot company {{ $('Selected Records').first().json.companyId }} has no Company name, which becomes the BC customer name",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
       },
       "name": "Stop - Company Has No Name",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         2000,
         1504
@@ -525,7 +550,8 @@
           "name": "HubSpot Service Key account"
         }
       },
-      "notes": "Read-only batch call (POST is only the HubSpot batch-read convention), so retry is safe."
+      "notes": "Read-only batch call (POST is only the HubSpot batch-read convention), so retry is safe.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -576,11 +602,21 @@
     },
     {
       "parameters": {
-        "errorMessage": "=Deal {{ $('Get Deal').first().json.id }} cannot become a sales order. Every line item needs a SKU, a quantity above 0 and a unit price. Problem lines: {{ $('Get Line Items').first().json.results.filter((li) => !String(li.properties.hs_sku || '').trim() || !(Number(li.properties.quantity) > 0) || li.properties.price === null || li.properties.price === '' || !Number.isFinite(Number(li.properties.price))).map((li) => li.properties.name || li.id).join(', ') || 'line count from HubSpot does not match the deal' }}"
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4cf3e88b-e2f1-58d8-bc27-86869dbdbf7e",
+              "name": "failureReason",
+              "value": "=Deal {{ $('Get Deal').first().json.id }} cannot become a sales order. Every line item needs a SKU, a quantity above 0 and a unit price. Problem lines: {{ $('Get Line Items').first().json.results.filter((li) => !String(li.properties.hs_sku || '').trim() || !(Number(li.properties.quantity) > 0) || li.properties.price === null || li.properties.price === '' || !Number.isFinite(Number(li.properties.price))).map((li) => li.properties.name || li.id).join(', ') || 'line count from HubSpot does not match the deal' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
       },
       "name": "Stop - Order Lines Invalid",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         2448,
         1504
@@ -669,7 +705,8 @@
           "id": "YPXK2LmAIUaC2Fbb",
           "name": "Business Central – NWI Group (client credentials)"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -709,11 +746,21 @@
     },
     {
       "parameters": {
-        "errorMessage": "=HubSpot company has business_central_id \"{{ $('Get Company').first().json.properties.business_central_id }}\" but Business Central returned {{ $json.value.length }} matching customers. Not creating a duplicate - fix the ID in HubSpot."
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8cd7cf1b-9f02-58a7-a99b-dc7904f5e8b3",
+              "name": "failureReason",
+              "value": "=HubSpot company has business_central_id \"{{ $('Get Company').first().json.properties.business_central_id }}\" but Business Central returned {{ $json.value.length }} matching customers. Not creating a duplicate - fix the ID in HubSpot.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
       },
       "name": "Stop - BC Customer Not Found",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         3344,
         960
@@ -762,7 +809,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "OData Customer_Card PATCH. A blank HubSpot value is left out so it never wipes what is in BC. Posting groups are never touched."
+      "notes": "OData Customer_Card PATCH. A blank HubSpot value is left out so it never wipes what is in BC. Posting groups are never touched.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -799,7 +847,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "Creates via OData Customer_Card (the standard API create fails on the template GST group). Create call: no retry, by design."
+      "notes": "Creates via OData Customer_Card (the standard API create fails on the template GST group). Create call: no retry, by design.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -830,7 +879,8 @@
           "name": "HubSpot Service Key account"
         }
       },
-      "notes": "Written straight after the create so a later failure cannot lose the link."
+      "notes": "Written straight after the create so a later failure cannot lose the link.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -892,7 +942,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "Single call (header + lines). Purchase order No. is left blank. Blank dates are left out so BC defaults apply. Create call: no retry, by design."
+      "notes": "Single call (header + lines). Purchase order No. is left blank. Blank dates are left out so BC defaults apply. Create call: no retry, by design.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -921,7 +972,8 @@
           "id": "t5mdhP4EGV51VOhT",
           "name": "HubSpot Service Key account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1042,7 +1094,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "Runs after bc_order_id is written, so a failure here cannot cause a duplicate order. Document_Date is listed before Due_Date on purpose: BC recalculates the due date from the document date."
+      "notes": "Runs after bc_order_id is written, so a failure here cannot cause a duplicate order. Document_Date is listed before Due_Date on purpose: BC recalculates the due date from the document date.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1124,7 +1177,8 @@
           "id": "t5mdhP4EGV51VOhT",
           "name": "HubSpot Service Key account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1218,7 +1272,8 @@
           "id": "YPXK2LmAIUaC2Fbb",
           "name": "Business Central – NWI Group (client credentials)"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1294,11 +1349,21 @@
     },
     {
       "parameters": {
-        "errorMessage": "=BC customer {{ $json.customerNumber }} has no company contact, so the BC contact cannot be created"
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a377e514-1bf6-5dd9-8422-424a99f3e313",
+              "name": "failureReason",
+              "value": "=BC customer {{ $json.customerNumber }} has no company contact, so the BC contact cannot be created",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
       },
       "name": "Stop - No Company Contact In BC",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         5808,
         1504
@@ -1387,7 +1452,8 @@
           "id": "YPXK2LmAIUaC2Fbb",
           "name": "Business Central – NWI Group (client credentials)"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1427,11 +1493,21 @@
     },
     {
       "parameters": {
-        "errorMessage": "=HubSpot contact has business_central_record_id \"{{ $('Get Contact').first().json.properties.business_central_record_id }}\" but Business Central returned {{ $json.value.length }} matching contacts. Not creating a duplicate - fix the ID in HubSpot."
+        "assignments": {
+          "assignments": [
+            {
+              "id": "56dce722-abb3-5b08-8e32-9016da3e18de",
+              "name": "failureReason",
+              "value": "=HubSpot contact has business_central_record_id \"{{ $('Get Contact').first().json.properties.business_central_record_id }}\" but Business Central returned {{ $json.value.length }} matching contacts. Not creating a duplicate - fix the ID in HubSpot.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
       },
       "name": "Stop - BC Contact Not Found",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         6480,
         880
@@ -1480,7 +1556,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "Blank HubSpot values are left out so they never wipe what is in BC."
+      "notes": "Blank HubSpot values are left out so they never wipe what is in BC.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1517,7 +1594,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "Creates a Person contact under the customer's company contact, which links the two in BC. Create call: no retry, by design."
+      "notes": "Creates a Person contact under the customer's company contact, which links the two in BC. Create call: no retry, by design.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1548,7 +1626,8 @@
           "name": "HubSpot Service Key account"
         }
       },
-      "notes": "Written straight after the create so a later failure cannot lose the link."
+      "notes": "Written straight after the create so a later failure cannot lose the link.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1617,7 +1696,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "Sets Primary Contact No. so BC shows the contact as \"ERC Primary Contact Name\"."
+      "notes": "Sets Primary Contact No. so BC shows the contact as \"ERC Primary Contact Name\".",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1661,7 +1741,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "Links the BC contact to the sales order (BC fills in the contact name from the number). Runs last so a failure here never blocks the order or the contact."
+      "notes": "Links the BC contact to the sales order (BC fills in the contact name from the number). Runs last so a failure here never blocks the order or the contact.",
+      "onError": "continueErrorOutput"
     },
     {
       "name": "Contact Has Segment",
@@ -1752,7 +1833,8 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "notes": "Copies Segment and Sub Segment from the HubSpot contact to the BC contact card (the standard contacts API cannot carry them). Uses the Contact_Card web service named in Workflow Config (bcContactPage)."
+      "notes": "Copies Segment and Sub Segment from the HubSpot contact to the BC contact card (the standard contacts API cannot carry them). Uses the Contact_Card web service named in Workflow Config (bcContactPage).",
+      "onError": "continueErrorOutput"
     },
     {
       "name": "Cost Lines",
@@ -1835,7 +1917,223 @@
       },
       "notesInFlow": true,
       "notes": "Adds each Cost line (service cost such as FREIGHT or CON023) to the order through the BC sales lines web service, one call per line.",
-      "id": "b055efae-3a69-54db-ab5c-c910202e7337"
+      "id": "b055efae-3a69-54db-ab5c-c910202e7337",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Deal Is Closed Won",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        592,
+        1280
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8aac3d8b-7b89-555b-82cd-3fd0d8dbc918",
+              "leftValue": "={{ (['', 'false', 'null', 'no', '0'].includes(String($json.properties.closed_won ?? '').trim().toLowerCase()) && String($json.properties.hs_is_closed_won ?? '').trim().toLowerCase() !== 'true') ? 'no' : 'yes' }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "Stops quietly when the deal is no longer closed won. This is what ends the loop after a failure: the failure handler moves the deal back and clears closed_won, which can fire this webhook again.",
+      "id": "af6172fa-b69a-5eb0-9dfd-4ae1be273c52"
+    },
+    {
+      "name": "Ignore - Deal Not Closed Won",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        816,
+        1480
+      ],
+      "parameters": {},
+      "id": "169065f2-f874-55b8-b979-03183a6f5de6"
+    },
+    {
+      "name": "Build Failure Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        2000
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ea6c677-7487-54da-90e1-fbe6d0d1483e",
+              "name": "dealId",
+              "type": "string",
+              "value": "={{ String($('Receive HubSpot Deal Events').first().json.body[0].objectId) }}"
+            },
+            {
+              "id": "e52a2809-3360-589b-80c0-83cb120323ea",
+              "name": "resetStage",
+              "type": "string",
+              "value": "qualifiedtobuy"
+            },
+            {
+              "id": "fa27f2f0-a093-500e-ae1e-ab71ddb3cbc4",
+              "name": "reason",
+              "type": "string",
+              "value": "={{ (() => { const e = $json.error; let m = $json.failureReason || ''; if (!m && e) { m = typeof e === 'string' ? e : [e.message, e.description, e.error && e.error.message].filter(Boolean).join(' - '); } if (!m) m = $json.message || 'Unknown error (open the n8n execution for details)'; return String(m).replace(/\\s+/g, ' ').slice(0, 1500); })() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "Every failure in this workflow lands here once. resetStage = the HubSpot internal stage value the deal is moved back to. reason = the error text (from BC / HubSpot, or the stop message).",
+      "id": "fb64ed1a-76db-5576-a1b6-95e4c9efb46c"
+    },
+    {
+      "name": "Get Failed Deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        704,
+        2000
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/v3/objects/deals/{{ $json.dealId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "properties",
+              "value": "dealname,hubspot_owner_id,bc_order_id"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "t5mdhP4EGV51VOhT",
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notesInFlow": true,
+      "notes": "Reads the deal owner (the task is assigned to them) and whether a BC order was already created.",
+      "id": "1f8a6d1c-4fb0-54c3-a4d3-57858bec5a4b",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "Reset Deal Stage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        928,
+        2000
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/v3/objects/deals/{{ $('Build Failure Details').first().json.dealId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  \"properties\": { \"dealstage\": $('Build Failure Details').first().json.resetStage, \"closed_won\": \"\" }\n}) }}"
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "t5mdhP4EGV51VOhT",
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notesInFlow": true,
+      "notes": "Moves the deal back to Qualified To Buy and clears closed_won.",
+      "id": "f9383d43-35e9-5ce7-ad8c-7706aec21e7d",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "Create Failure Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1152,
+        2000
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.hubapi.com/crm/v3/objects/tasks",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const fd = $('Build Failure Details').first().json;\n  const deal = $('Get Failed Deal').first().json.properties || {};\n  const order = deal.bc_order_id ? '<p><b>Note:</b> sales order ' + esc(deal.bc_order_id) + ' was already created in Business Central before the failure. Check it in BC (delete it or finish it) before closing the deal again, so a duplicate order is not created.</p>' : '';\n  return {\n    properties: {\n      hs_task_subject: 'Integration failed: ' + (deal.dealname || 'deal') + ' was not sent to Business Central',\n      hs_task_body: '<p>The automatic sync of this deal to Business Central failed. The deal was moved back to Qualified To Buy and the Closed Won flag was cleared.</p><p><b>Reason:</b> ' + esc(fd.reason) + '</p>' + order + '<p><b>Next step:</b> fix the problem above, then move the deal stage back to Closed Won to run the integration again.</p><p>n8n execution: ' + esc($execution.id) + '</p>',\n      hs_task_status: 'NOT_STARTED',\n      hs_task_priority: 'HIGH',\n      hs_task_type: 'TODO',\n      hs_timestamp: $now.toUTC().toISO(),\n      hubspot_owner_id: deal.hubspot_owner_id || undefined\n    },\n    associations: [{ to: { id: fd.dealId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 216 }] }]\n  };\n})() }}"
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "t5mdhP4EGV51VOhT",
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notesInFlow": true,
+      "notes": "Creates a task on the deal, assigned to the deal owner, saying the integration failed, why, and to set the stage back to Closed Won after the fix. Type 216 = task -> deal.",
+      "id": "969a1f84-df99-58a7-9eb2-ac95a8db2e37"
+    },
+    {
+      "name": "Mark Run Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        2000
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'Deal ' + $('Build Failure Details').first().json.dealId + ' failed: ' + $('Build Failure Details').first().json.reason + ($('Create Failure Task').first().json.id ? ' (deal moved back to Qualified To Buy, task created)' : ' (WARNING: the failure task could not be created)') }}"
+      },
+      "notesInFlow": true,
+      "notes": "Ends the run as failed so it shows red in n8n executions and triggers the Error Workflow if one is set.",
+      "id": "3ec8c6d6-7004-56a5-87f5-2aff8b81da5b"
+    },
+    {
+      "name": "Section 5 - Failure handling",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        1840
+      ],
+      "parameters": {
+        "content": "## 5. Failure handling\nAny failed step (BC or HubSpot) or any stop above ends up here: the deal goes back to Qualified To Buy, closed_won is cleared, and a task is created on the deal for the deal owner with the reason. The run then ends as failed.",
+        "width": 1260,
+        "height": 360,
+        "color": 2
+      },
+      "id": "2c6081f9-0faa-59f1-b1f0-dfc9f30cfc48"
     }
   ],
   "pinData": {},
@@ -1877,7 +2175,14 @@
       "main": [
         [
           {
-            "node": "Get Deal Company Associations",
+            "node": "Deal Is Closed Won",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
             "type": "main",
             "index": 0
           }
@@ -1892,6 +2197,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -1903,6 +2215,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -1911,6 +2230,13 @@
         [
           {
             "node": "Selected Records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
             "type": "main",
             "index": 0
           }
@@ -1954,6 +2280,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -1980,6 +2313,13 @@
         [
           {
             "node": "Order Lines Valid",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
             "type": "main",
             "index": 0
           }
@@ -2030,6 +2370,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2059,6 +2406,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2070,6 +2424,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2078,6 +2439,13 @@
         [
           {
             "node": "Customer Ready",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
             "type": "main",
             "index": 0
           }
@@ -2103,6 +2471,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2111,6 +2486,13 @@
         [
           {
             "node": "Order Has Page Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
             "type": "main",
             "index": 0
           }
@@ -2148,6 +2530,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2177,6 +2566,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2203,6 +2599,13 @@
         [
           {
             "node": "Prepare Company Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
             "type": "main",
             "index": 0
           }
@@ -2264,6 +2667,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2293,6 +2703,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2304,6 +2721,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2312,6 +2736,13 @@
         [
           {
             "node": "Contact Ready",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
             "type": "main",
             "index": 0
           }
@@ -2334,6 +2765,13 @@
         [
           {
             "node": "Set Sales Order Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
             "type": "main",
             "index": 0
           }
@@ -2366,6 +2804,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2385,6 +2830,158 @@
         [
           {
             "node": "Create BC Cost Line",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop - Deal Missing Company Or Lines": {
+      "main": [
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop - Company Has No Name": {
+      "main": [
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop - Order Lines Invalid": {
+      "main": [
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop - BC Customer Not Found": {
+      "main": [
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop - No Company Contact In BC": {
+      "main": [
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop - BC Contact Not Found": {
+      "main": [
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Sales Order Contact": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create BC Cost Line": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Build Failure Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal Is Closed Won": {
+      "main": [
+        [
+          {
+            "node": "Get Deal Company Associations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore - Deal Not Closed Won",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Failure Details": {
+      "main": [
+        [
+          {
+            "node": "Get Failed Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Failed Deal": {
+      "main": [
+        [
+          {
+            "node": "Reset Deal Stage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset Deal Stage": {
+      "main": [
+        [
+          {
+            "node": "Create Failure Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Failure Task": {
+      "main": [
+        [
+          {
+            "node": "Mark Run Failed",
             "type": "main",
             "index": 0
           }

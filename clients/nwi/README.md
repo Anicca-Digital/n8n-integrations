@@ -41,3 +41,6 @@ Every 15 minutes (at :06) plus a manual *Full Load* trigger for the first run. N
 
 ## Adding or removing a synced property
 Every sync workflow has the same layout: a **Settings** node (window, BC connection, matching property) and a **Fields To Sync** node with one row per property (BC field name -> HubSpot internal property name). To add a property, add a row; to remove one, delete its row. Nothing else needs editing, and each workflow has a READ ME sticky explaining it. Special handling stays in code and Settings: country names (companies), the first/last name split (contacts), the item type map (products).
+
+## Deal Closed Won: failure handling
+Any failed step (BC or HubSpot error, or a validation stop such as a missing SKU) sends the run to *Build Failure Details*: the deal is moved back to Qualified To Buy (`qualifiedtobuy`), `closed_won` is cleared, and a HubSpot task is created on the deal, assigned to the deal owner, with the reason and the instruction to set the stage back to Closed Won after the fix. The run then ends as failed. A *Deal Is Closed Won* check at the start ignores webhook events for deals that are no longer closed won, which stops the reset from re-triggering the workflow. If a BC order was already created before the failure, the task says so (check or delete it before closing the deal again).
