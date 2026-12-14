@@ -26,16 +26,20 @@ $input.all().forEach((item, k) => {
   records.push(j);
 });
 
-// Optional (cfg.ignoreInvalidEmail, Contacts): an email HubSpot would reject (not an address, two addresses in one field,
-// spaces ...) is IGNORED: the contact is still synced, just without an email. Counted in invalidEmails.
+// Optional (cfg.ignoreInvalidEmail, Contacts): leading/trailing spaces are removed from the email, then an email HubSpot
+// would reject (not an address, two addresses in one field, spaces inside ...) is IGNORED: the contact is still synced, just without an email. Counted in invalidEmails.
 const invalidEmails = [];
 if (cfg.ignoreInvalidEmail) {
   const validEmail = /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/;
   for (let i = 0; i < records.length; i++) {
-    const e = String(records[i].Email ?? '').trim();
+    const raw = String(records[i].Email ?? '');
+    // Spaces (also non-breaking and zero-width ones) at either end are removed, the contact keeps its email.
+    const e = raw.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
     if (e && !validEmail.test(e)) {
       invalidEmails.push({ id: String(records[i].ID), email: e.slice(0, 80) });
       records[i] = { ...records[i], Email: '' };
+    } else if (e !== raw) {
+      records[i] = { ...records[i], Email: e };
     }
   }
 }
