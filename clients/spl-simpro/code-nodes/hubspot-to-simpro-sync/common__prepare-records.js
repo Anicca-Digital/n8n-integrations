@@ -1,6 +1,6 @@
 // Node: Prepare Records   (all five HubSpot -> Simpro sync workflows)
-// Collects every page of the HubSpot search into ONE list of changed records and applies the test-record rule
-// (while testOnly is on). One state item out; later nodes read it with $('Prepare Records').first().
+// Collects every page of the HubSpot search into ONE list of changed records
+// One state item out; later nodes read it with $('Prepare Records').first().
 const cfg = $('Build Sync Window').first().json;
 const pages = $('Find Changed Records').all().map(i => i.json);
 
@@ -27,24 +27,10 @@ if (reportedTotal !== null && rows < reportedTotal) {
     + ' (HubSpot search limit reached). Shorten the window (windowStartOverride in Build Sync Window) and run again.');
 }
 
-// Test-record rule, same as the Real Time workflow: name starts with the prefix OR the record's own email domain is a test domain.
-const rule = cfg.testRecords;
-const prefix = String(rule.namePrefix).toLowerCase();
-const domains = rule.emailDomains.map(d => String(d).trim().toLowerCase());
-const isTest = (p) => {
-  const name = rule.nameFields.map(f => p[f]).filter(Boolean).join(' ').trim().toLowerCase();
-  if (name.startsWith(prefix)) return true;
-  const email = String(rule.emailField ? (p[rule.emailField] ?? '') : '').trim().toLowerCase();
-  const domain = email.includes('@') ? email.split('@').pop() : '';
-  return domain !== '' && domains.includes(domain);
-};
-
 const records = [];
-let skippedNonTest = 0;
 for (const row of found) {
   const p = row.properties ?? {};
-  if (cfg.testOnly && !isTest(p)) { skippedNonTest++; continue; }
   const sid = p[cfg.idProperty];
   records.push({ hsId: String(row.id), simproId: (sid === undefined || sid === null || sid === '') ? null : String(sid), props: p });
 }
-return [{ json: { hasRecords: records.length > 0, records, counts: { changedInHubSpot: found.length, skippedNonTest } } }];
+return [{ json: { hasRecords: records.length > 0, records, counts: { changedInHubSpot: found.length } } }];

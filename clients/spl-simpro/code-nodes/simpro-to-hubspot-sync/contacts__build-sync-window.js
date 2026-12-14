@@ -15,16 +15,13 @@ const CONFIG = {
   idProperty: 'simpro_contact_id', // unique HubSpot property that holds the Simpro ID
   needsReadBack: true, // read the HubSpot IDs back after the write
   hubspotBatchSize: 100, // HubSpot batch limit
-  // --- Test-record rule (do not loosen without asking SPL) ---
-  testOnly: false, // test-record rule removed 2026-12-13: every record syncs. Set true to restrict to testRecords again
-  testRecords: { namePrefix: 'HS TEST - ', contactEmailDomains: ['aniccadigital.io', 'spl.com', 'spl.com.au'] },
   // --- Window ---
   overlapMinutes: 2, // re-read this far back from the last window end (clock skew / late commits). Writes are idempotent.
-  initialLookbackMinutes: 35, // used when there is no saved watermark (first run, or any manual test run)
+  initialLookbackMinutes: 35, // used when there is no saved watermark (first run, or any manual run)
   windowStartOverride: '', // optional ISO date-time e.g. '2026-11-20T00:00:00Z' - forces the window start (backfill / recovery). Clear afterwards.
 };
 
-const state = $getWorkflowStaticData('global'); // only persists on production (trigger) runs, not manual test runs
+const state = $getWorkflowStaticData('global'); // only persists on production (trigger) runs, not manual runs
 const now = new Date();
 let from;
 let fromSource;

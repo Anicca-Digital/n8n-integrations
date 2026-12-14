@@ -59,9 +59,7 @@ const warnings = ((resolved && resolved.records) || []).flatMap(r => (r.warnings
 return [{ json: {
   status: 'ok',
   recordType: cfg.recordType,
-  testOnly: cfg.testOnly,
   changedInHubSpot: prep ? prep.counts.changedInHubSpot : 0,
-  skippedNonTest: prep ? prep.counts.skippedNonTest : 0,
   ...counts,
   skippedNotReady: skipped.length,
   skippedDetails: skipped.slice(0, 25).map(s => 'HubSpot ' + s.hsId + ': ' + s.reason),

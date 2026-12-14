@@ -5,12 +5,6 @@
 const CONFIG = {
   simproBaseUrl: 'https://spl.simprosuite.com/api/v1.0',
   hubspotApiBase: 'https://api.hubapi.com',
-  // --- Test-record rule (do not loosen without asking SPL) ---
-  // A record is a test record when EITHER its name starts with testNamePrefix OR its email (if it has one) has one
-  // of testEmailDomains. Both checks are case-insensitive; the domain must match exactly.
-  testOnly: false, // test-record rule removed 2026-12-13: every record is created. Set true to restrict to the rule below
-  testNamePrefix: 'HSTEST-',
-  testEmailDomains: ['aniccadigital.io', 'spl.com.au'],
   // --- HubSpot object paths, unique Simpro-ID properties and association API names ---
   objects: {
     site: { path: 'crm/objects/2026-09/0-420', idProperty: 'simpro_site_id', assoc: '0-420' },

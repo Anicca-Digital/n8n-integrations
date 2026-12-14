@@ -3,7 +3,7 @@
 // response, and guard the count: if HubSpot returned a different number of results than we sent,
 // stop (the window is NOT advanced, the next run re-reads it; upserts are idempotent).
 const cfg = $('Build Sync Window').first().json;
-const { records } = $('Select Test Records').first().json;
+const { records } = $('Collect Records').first().json;
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
 const errors = [];

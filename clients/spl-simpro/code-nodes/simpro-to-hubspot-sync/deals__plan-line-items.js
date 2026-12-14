@@ -3,7 +3,7 @@
 // GST-EXCLUSIVE total, Total.ExTax, since 2026-11-22) and asks HubSpot which line items each deal has NOW (one batch read per 100 deals).
 // Deals whose Simpro fetch failed are left alone and reported.
 const cfg = $('Build Sync Window').first().json;
-const { records } = $('Select Test Records').first().json;
+const { records } = $('Collect Records').first().json;
 const idMap = $('Build Association Reads').first().json.plan.idMap;
 const ccReqs = $('Split Cost Center Requests').all(); // the cost center requests, in the order they were sent
 const failures = [...($('Build Cost Center Requests').first().json.failures ?? [])];

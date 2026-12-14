@@ -4,7 +4,7 @@
 // NOTE (carried over unchanged): the existing sub-workflow looks up BOTH the sales person and the project
 // manager with quote.ProjectManager.ID. Kept as is so behaviour does not change; raise with SPL before fixing.
 const cfg = $('Build Sync Window').first().json;
-const { records } = $('Select Test Records').first().json;
+const { records } = $('Collect Records').first().json;
 const blank = (v) => v === null || v === undefined || v === '' || v === 'null';
 const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => !blank(v)).map(([k, v]) => [k, String(v)]));
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));

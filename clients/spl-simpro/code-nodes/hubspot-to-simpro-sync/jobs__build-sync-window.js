@@ -4,10 +4,6 @@
 const CONFIG = {
   recordType: 'job', // company | contact | site | quote | job
   label: 'Jobs',
-  // --- TEST MODE: while true, only TEST records are sent to Simpro. Set to false to send everything. ---
-  testOnly: false, // test-record rule removed 2026-12-13: everything syncs. Set true to restrict to testRecords again
-  // A record is a test record when its name starts with namePrefix OR its own email domain is in emailDomains (case-insensitive).
-  testRecords: { namePrefix: 'HSTEST-', emailDomains: ['aniccadigital.io', 'spl.com.au'], nameFields: ['dealname'], emailField: null },
   // --- HubSpot ---
   hubspotApiBase: 'https://api.hubapi.com',
   objectPath: 'crm/objects/2026-09/deals',
@@ -24,11 +20,11 @@ const CONFIG = {
   costCenterTotalField: 'ExTax', // line item price is GST-exclusive. NOTE: confirm on the first run that Simpro accepts Total.ExTax when writing a cost center
   // --- Window (use windowStartOverride for a one-off backfill, e.g. '2020-01-01T00:00:00Z', then clear it) ---
   overlapMinutes: 5, // re-read this far back from the last window end (late edits). Writes only happen when something differs.
-  initialLookbackMinutes: 35, // used when there is no saved watermark (first run, or any manual test run)
+  initialLookbackMinutes: 35, // used when there is no saved watermark (first run, or any manual run)
   windowStartOverride: '',
 };
 
-const state = $getWorkflowStaticData('global'); // only persists on production (trigger) runs, not manual test runs
+const state = $getWorkflowStaticData('global'); // only persists on production (trigger) runs, not manual runs
 const now = new Date();
 let from;
 let fromSource;

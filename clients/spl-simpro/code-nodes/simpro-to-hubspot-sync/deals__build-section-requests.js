@@ -1,7 +1,7 @@
 // Node: Build Section Requests   (quote and job workflows)
 // One request per synced deal: the Simpro sections of that quote/job (cost centers hang off sections).
 const cfg = $('Build Sync Window').first().json;
-const { records } = $('Select Test Records').first().json;
+const { records } = $('Collect Records').first().json;
 const idMap = $('Build Association Reads').first().json.plan.idMap; // simpro id -> HubSpot deal id
 
 return records.map(r => ({

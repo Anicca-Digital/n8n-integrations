@@ -4,7 +4,7 @@
 // 3) Builds ONE set of read requests: the HubSpot IDs of the related records (by their unique Simpro ID
 //    property) and the links each record has in HubSpot right now (so only missing links are added).
 const cfg = $('Build Sync Window').first().json;
-const { records } = $('Select Test Records').first().json;
+const { records } = $('Collect Records').first().json;
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
 // Link ownership (agreed with SPL): the CHILD record manages its own links, so two workflows never fight

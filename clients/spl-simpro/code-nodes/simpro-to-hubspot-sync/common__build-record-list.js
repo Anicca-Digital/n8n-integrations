@@ -1,6 +1,6 @@
 // Node: Build Record List   (all five sync workflows)
 // Turns the paged "changed since" list from Simpro into ONE item per changed record ID (deduplicated).
-// FAN-OUT: everything after this runs once per item until Select Test Records collapses it again.
+// FAN-OUT: everything after this runs once per item until Collect Records collapses it again.
 const cfg = $('Build Sync Window').first().json;
 const pages = $('Fetch Changed Records').all().map(i => i.json); // one item per page (fullResponse)
 

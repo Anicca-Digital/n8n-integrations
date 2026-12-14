@@ -2,7 +2,7 @@
 // Simpro job -> HubSpot deal (Jobs pipeline), keyed on the unique property simpro_job_id.
 // Same property mapping as [SPL] Upsert Job in HubSpot. The SPL Users table is read ONCE (Load SPL Users).
 const cfg = $('Build Sync Window').first().json;
-const { records } = $('Select Test Records').first().json;
+const { records } = $('Collect Records').first().json;
 const blank = (v) => v === null || v === undefined || v === '' || v === 'null';
 const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => !blank(v)).map(([k, v]) => [k, String(v)]));
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));

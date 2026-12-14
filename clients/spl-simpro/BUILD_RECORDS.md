@@ -1,5 +1,7 @@
 # SPL Build Records
 
+> 2026-12-14: the test-record rule / test mode described in the entries below was removed from all 12 sync and Real Time workflows. Those entries are history.
+
 Resolved, instance-specific values for SPL builds. **Only SPL values belong here.** Never copy values from another client's records or from `shared/knowledge/05_Build_Records.md` (Anicca-internal). Leave a field empty until it is confirmed from SPL's own systems.
 
 Template (copy per automation):
