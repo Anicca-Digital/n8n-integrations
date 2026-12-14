@@ -34,7 +34,7 @@ for (const [reqNode, resNode, label] of STAGES) {
     if (r.error !== undefined) { failures.push(label + ' (' + who + '): ' + (typeof r.error === 'string' ? r.error : JSON.stringify(r.error)).slice(0, 200)); return; }
     const status = r.statusCode;
     if (status === 404 && resNode === 'Read from Simpro') { gone.push(meta.hsId); return; } // deleted in Simpro: not retried forever
-    if (status >= 400 || status === undefined) { failures.push(label + ' (' + who + '): HTTP ' + status + ' ' + JSON.stringify(r.body).slice(0, 200)); return; }
+    if (status >= 400 || status === undefined) { failures.push(label + ' (' + who + '): HTTP ' + status + ' ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 200)); return; }
     const errs = r.body && Array.isArray(r.body.errors) ? r.body.errors : [];
     if (errs.length) { failures.push(label + ' (' + who + '): ' + errs.slice(0, 2).map(e => e.message || JSON.stringify(e)).join(' | ')); return; }
     if (meta.kind === 'create') counts.created++;

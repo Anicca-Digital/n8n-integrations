@@ -12,7 +12,7 @@ $input.all().forEach((item, k) => {
   const r = item.json ?? {};
   if (r.statusCode === 404) return; // none of these records has links of this type
   if (r.statusCode !== 200 && r.statusCode !== 207) {
-    throw new Error('HubSpot association read (' + meta.to + ') failed (HTTP ' + r.statusCode + '): ' + JSON.stringify(r.body).slice(0, 300));
+    throw new Error('HubSpot association read (' + meta.to + ') failed (HTTP ' + r.statusCode + '): ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 300));
   }
   for (const row of ((r.body && r.body.results) || [])) for (const t of (row.to ?? [])) need[meta.to].add(String(t.toObjectId));
 });

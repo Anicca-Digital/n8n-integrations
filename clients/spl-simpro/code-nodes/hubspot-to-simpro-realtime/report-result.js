@@ -21,7 +21,7 @@ for (const [reqNode, resNode, label] of STAGES) {
     const r = item.json ?? {};
     const who = meta.hsId ? meta.type + ' ' + meta.hsId : 'batch ' + (meta.batch ?? '?');
     if (r.error !== undefined) { failures.push(label + ' (' + who + '): ' + (typeof r.error === 'string' ? r.error : JSON.stringify(r.error)).slice(0, 200)); return; }
-    if (r.statusCode === undefined || r.statusCode >= 400) { failures.push(label + ' (' + who + '): HTTP ' + r.statusCode + ' ' + JSON.stringify(r.body).slice(0, 200)); return; }
+    if (r.statusCode === undefined || r.statusCode >= 400) { failures.push(label + ' (' + who + '): HTTP ' + r.statusCode + ' ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 200)); return; }
     const errs = r.body && Array.isArray(r.body.errors) ? r.body.errors : [];
     if (errs.length) { failures.push(label + ' (' + who + '): ' + errs.slice(0, 2).map(e => e.message || JSON.stringify(e)).join(' | ')); return; }
     if (meta.kind === 'create') created[meta.type]++;

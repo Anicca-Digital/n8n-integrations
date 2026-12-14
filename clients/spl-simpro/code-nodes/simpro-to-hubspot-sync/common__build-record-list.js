@@ -12,7 +12,7 @@ let reportedTotal = null;
 for (const page of pages) {
   if (page.statusCode === 304) continue; // Simpro: nothing modified since the window start
   if (page.statusCode !== 200) {
-    throw new Error('Fetch Changed Records: Simpro returned HTTP ' + page.statusCode + ' - ' + JSON.stringify(page.body).slice(0, 300));
+    throw new Error('Fetch Changed Records: Simpro returned HTTP ' + page.statusCode + ' - ' + String(JSON.stringify(page.body) ?? 'no body').slice(0, 300));
   }
   if (!Array.isArray(page.body)) {
     throw new Error('Fetch Changed Records: expected a JSON array from Simpro, got ' + typeof page.body);

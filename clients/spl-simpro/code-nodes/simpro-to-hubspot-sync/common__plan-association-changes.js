@@ -25,7 +25,7 @@ $input.all().forEach((item, k) => {
   const r = item.json ?? {};
   if (r.statusCode === 404) return; // nothing found / no associations yet
   if (!okStatus(r.statusCode)) {
-    throw new Error('HubSpot ' + meta.kind + ' read failed (HTTP ' + r.statusCode + '): ' + JSON.stringify(r.body).slice(0, 300));
+    throw new Error('HubSpot ' + meta.kind + ' read failed (HTTP ' + r.statusCode + '): ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 300));
   }
   const results = (r.body && Array.isArray(r.body.results)) ? r.body.results : [];
   if (meta.kind === 'lookup') {

@@ -10,7 +10,7 @@ let rows = 0;
 let reportedTotal = null;
 for (const page of pages) {
   if (!Array.isArray(page.results)) {
-    throw new Error('Find Changed Records: expected a results array from HubSpot, got ' + JSON.stringify(page).slice(0, 300));
+    throw new Error('Find Changed Records: expected a results array from HubSpot, got ' + String(JSON.stringify(page) ?? 'no body').slice(0, 300));
   }
   if (reportedTotal === null && page.total !== undefined) reportedTotal = Number(page.total);
   for (const row of page.results) {

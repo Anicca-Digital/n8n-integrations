@@ -14,7 +14,7 @@ for (const item of $input.all()) {
   const r = item.json ?? {};
   if (r.statusCode === 404) continue; // none of this batch exists yet
   if (r.statusCode !== 200 && r.statusCode !== 207) {
-    throw new Error('Look Up Existing Contacts failed (HTTP ' + r.statusCode + '): ' + JSON.stringify(r.body).slice(0, 300));
+    throw new Error('Look Up Existing Contacts failed (HTTP ' + r.statusCode + '): ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 300));
   }
   for (const x of ((r.body && r.body.results) || [])) {
     const sid = x.properties ? x.properties[cfg.idProperty] : undefined;

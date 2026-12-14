@@ -18,7 +18,7 @@ $input.all().forEach((item, k) => {
   const r = item.json ?? {};
   if (r.statusCode === 404) return; // none of this batch exists in HubSpot
   if (r.statusCode !== 200 && r.statusCode !== 207) {
-    throw new Error('HubSpot lookup of related ' + meta.toType + ' failed (HTTP ' + r.statusCode + '): ' + JSON.stringify(r.body).slice(0, 300));
+    throw new Error('HubSpot lookup of related ' + meta.toType + ' failed (HTTP ' + r.statusCode + '): ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 300));
   }
   found[meta.toType] = found[meta.toType] ?? {};
   for (const x of ((r.body && r.body.results) || [])) {

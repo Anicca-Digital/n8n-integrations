@@ -12,7 +12,7 @@ $input.all().forEach((item, k) => {
   const r = item.json ?? {};
   if (r.statusCode === 404) { counts.notFound += reqs[idx].json.body.inputs.length; return; }
   if (r.statusCode !== 200 && r.statusCode !== 207) {
-    throw new Error('HubSpot read of ' + meta.type + ' records failed (HTTP ' + r.statusCode + '): ' + JSON.stringify(r.body).slice(0, 300));
+    throw new Error('HubSpot read of ' + meta.type + ' records failed (HTTP ' + r.statusCode + '): ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 300));
   }
   const t = cfg.types[meta.type];
   const found = new Set();
