@@ -42,4 +42,15 @@ if (cfg.dedupeByEmail) {
   }
 }
 
-return [{ json: { fetched: ids.length, records: kept, skippedGone, skippedDuplicates, failures } }];
+// Optional (cfg.requireZone, Sites): HubSpot refuses to create a Site without a zone. A site with no Zone in Simpro
+// is skipped and listed (skippedInvalid) unless cfg.defaultZone is set, which is then used for it instead.
+const skippedInvalid = [];
+if (cfg.requireZone && !cfg.defaultZone) {
+  kept = kept.filter((r) => {
+    if (r.Zone && r.Zone.ID !== undefined && r.Zone.ID !== null) return true;
+    skippedInvalid.push({ id: String(r.ID), reason: 'no Zone in Simpro (HubSpot needs a zone to create a site); set defaultZone in Build Sync Window to sync it' });
+    return false;
+  });
+}
+
+return [{ json: { fetched: ids.length, records: kept, skippedGone, skippedDuplicates, skippedInvalid, failures } }];

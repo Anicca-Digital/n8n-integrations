@@ -40,7 +40,7 @@ switch (cfg.type) {
     properties = keep({
       simpro_site_id: rec.ID, hs_name: rec.Name,
       hs_address_1: rec.Address?.Address, hs_city: rec.Address?.City, hs_state_province: rec.Address?.State, hs_zip: rec.Address?.PostalCode,
-      country: rec.Address?.Country, zone: rec.Zone?.ID,
+      country: rec.Address?.Country, zone: rec.Zone?.ID ?? cfg.defaultZone,
       billing_address: rec.BillingAddress?.Address, billing_city: rec.BillingAddress?.City, billing_state: rec.BillingAddress?.State,
       billing_postal_code: rec.BillingAddress?.PostalCode,
     });

@@ -17,7 +17,7 @@ const inputs = records.map((site) => ({
     hs_state_province: site.Address?.State,
     hs_zip: site.Address?.PostalCode,
     country: site.Address?.Country,
-    zone: site.Zone?.ID,
+    zone: site.Zone?.ID ?? cfg.defaultZone,
     billing_address: site.BillingAddress?.Address,
     billing_city: site.BillingAddress?.City,
     billing_state: site.BillingAddress?.State,

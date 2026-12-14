@@ -14,6 +14,8 @@ const CONFIG = {
   assocObject: '0-420', // object type name used by the associations API
   idProperty: 'simpro_site_id', // unique HubSpot property that holds the Simpro ID
   needsReadBack: true, // read the HubSpot IDs back after the write
+  requireZone: true, // HubSpot needs a zone to create a Site: a site with no Zone in Simpro is skipped and listed ...
+  defaultZone: '', // ... unless a default zone value is set here (the value HubSpot expects in the `zone` property)
   hubspotBatchSize: 100, // HubSpot batch limit
   // --- Window ---
   overlapMinutes: 2, // re-read this far back from the last window end (clock skew / late commits). Writes are idempotent.
