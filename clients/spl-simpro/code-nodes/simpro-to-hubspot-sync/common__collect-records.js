@@ -26,6 +26,20 @@ $input.all().forEach((item, k) => {
   records.push(j);
 });
 
+// Optional (cfg.ignoreInvalidEmail, Contacts): an email HubSpot would reject (not an address, two addresses in one field,
+// spaces ...) is IGNORED: the contact is still synced, just without an email. Counted in invalidEmails.
+const invalidEmails = [];
+if (cfg.ignoreInvalidEmail) {
+  const validEmail = /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/;
+  for (let i = 0; i < records.length; i++) {
+    const e = String(records[i].Email ?? '').trim();
+    if (e && !validEmail.test(e)) {
+      invalidEmails.push({ id: String(records[i].ID), email: e.slice(0, 80) });
+      records[i] = { ...records[i], Email: '' };
+    }
+  }
+}
+
 // Optional (cfg.dedupeByEmail, Contacts): Simpro keeps one contact per customer, so the same person can appear several
 // times with one email. HubSpot holds one contact per email, so only the FIRST contact per email is synced; the rest
 // are skipped and counted in the run summary (skippedDuplicates).
@@ -53,4 +67,4 @@ if (cfg.requireZone && !cfg.defaultZone) {
   });
 }
 
-return [{ json: { fetched: ids.length, records: kept, skippedGone, skippedDuplicates, skippedInvalid, failures } }];
+return [{ json: { fetched: ids.length, records: kept, skippedGone, skippedDuplicates, skippedInvalid, invalidEmails, failures } }];

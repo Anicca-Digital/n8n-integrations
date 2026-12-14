@@ -51,7 +51,7 @@ switch (cfg.type) {
     break;
   case 'contact':
     properties = keep({
-      simpro_contact_id: rec.ID, email: String(rec.Email ?? '').trim(),
+      simpro_contact_id: rec.ID, email: (/^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/.test(String(rec.Email ?? '').trim()) ? String(rec.Email).trim() : ''), // an invalid email is ignored
       firstname: rec.GivenName, lastname: rec.FamilyName, jobtitle: rec.Position, phone: rec.WorkPhone, salutation: rec.Title, department: rec.Department,
     });
     related = [

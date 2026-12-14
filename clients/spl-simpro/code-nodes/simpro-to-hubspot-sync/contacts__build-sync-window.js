@@ -15,6 +15,7 @@ const CONFIG = {
   idProperty: 'simpro_contact_id', // unique HubSpot property that holds the Simpro ID
   needsReadBack: true, // read the HubSpot IDs back after the write
   hubspotBatchSize: 100, // HubSpot batch limit
+  ignoreInvalidEmail: true, // an email HubSpot would reject is ignored: the contact still syncs, without an email
   dedupeByEmail: true, // same email on several Simpro contacts: only the first is synced, the rest are skipped and counted
   // --- Window ---
   overlapMinutes: 2, // re-read this far back from the last window end (clock skew / late commits). Writes are idempotent.
