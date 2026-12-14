@@ -35,7 +35,7 @@ for (const page of pages) {
 // The pagination cap stops silently - fail loudly instead of syncing a partial window.
 if (reportedTotal !== null && rows < reportedTotal) {
   throw new Error('Fetch Changed Records: read ' + rows + ' of ' + reportedTotal + ' changed ' + cfg.label
-    + ' (page cap of 40 x 100 reached). Shorten the window (windowStartOverride in Build Sync Window) or raise Max Pages on that node.');
+    + ' (the page cap on Fetch Changed Records was reached, 100 per page). Shorten the window (windowStartOverride in Build Sync Window) or raise Max Pages on that node.');
 }
 
 if (ids.length === 0) {
