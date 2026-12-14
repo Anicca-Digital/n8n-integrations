@@ -771,11 +771,9 @@
           "name": "Business Central – NWI Group (client credentials)"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 5,
-      "waitBetweenTries": 5000,
+      "retryOnFail": false,
       "notesInFlow": true,
-      "notes": "Stock quantities for every item matching Settings -> stockFilter, read EVERY run (a sale or receipt changes these without changing the item's modified date). Products that do not exist in HubSpot yet are not created from this read. If BC refuses this read (for example missing permissions), the run carries on without stock quantities and this node shows the error.",
+      "notes": "Stock quantities for every item matching Settings -> stockFilter, read EVERY run (a sale or receipt changes these without changing the item's modified date). Products that do not exist in HubSpot yet are not created from this read. No retry: a permission refusal never succeeds on a retry. If BC refuses this read (for example missing permissions), the run carries on without stock quantities and this node shows the error.",
       "id": "e9ed9a65-f2c3-563b-9c26-882fb911821f",
       "onError": "continueRegularOutput"
     }
