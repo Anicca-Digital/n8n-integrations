@@ -85,7 +85,7 @@
               "paginationCompleteWhen": "other",
               "completeExpression": "={{ $response.statusCode !== 200 || !Array.isArray($response.body) || $response.body.length === 0 || ($response.headers['result-pages'] ? $pageCount >= Number($response.headers['result-pages']) : $response.body.length < 100) }}",
               "limitPagesFetched": true,
-              "maxRequests": 400,
+              "maxRequests": 10000,
               "requestInterval": 150
             }
           }
