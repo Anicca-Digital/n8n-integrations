@@ -26,4 +26,20 @@ $input.all().forEach((item, k) => {
   records.push(j);
 });
 
-return [{ json: { fetched: ids.length, records, skippedGone, failures } }];
+// Optional (cfg.dedupeByEmail, Contacts): Simpro keeps one contact per customer, so the same person can appear several
+// times with one email. HubSpot holds one contact per email, so only the FIRST contact per email is synced; the rest
+// are skipped and counted in the run summary (skippedDuplicates).
+const skippedDuplicates = [];
+let kept = records;
+if (cfg.dedupeByEmail) {
+  const seenEmail = new Set();
+  kept = [];
+  for (const r of records) {
+    const e = String(r.Email ?? '').trim().toLowerCase();
+    if (e && seenEmail.has(e)) { skippedDuplicates.push({ id: String(r.ID), email: e, reason: 'same email twice in this run' }); continue; }
+    if (e) seenEmail.add(e);
+    kept.push(r);
+  }
+}
+
+return [{ json: { fetched: ids.length, records: kept, skippedGone, skippedDuplicates, failures } }];

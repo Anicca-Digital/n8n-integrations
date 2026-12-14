@@ -27,6 +27,8 @@ return [{ json: {
   changedInSimpro: changed,
   syncedRecords: sel ? sel.records.length : 0,
   skippedGone: sel ? sel.skippedGone.length : 0,
+  skippedDuplicates: sel ? (sel.skippedDuplicates ?? []).length : 0,
+  duplicateDetails: sel ? (sel.skippedDuplicates ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ' (' + d.email + '): ' + d.reason) : [],
   writtenToHubSpot: upsert ? (upsert.written ?? 0) : 0,
   associations: assoc ? assoc.associations : null,
   lineItems: li ? li.lineItems : null,
