@@ -36,7 +36,7 @@ for (const c of records) {
     department: c.Department,
   });
   const hsId = found[String(c.ID)];
-  const email = String(c.Email ?? '').trim();
+  const email = String(c.Email ?? '').replace(/[\p{Cf}\p{Cc}\p{Z}]/gu, '').trim();
   if (hsId) updates.push({ id: hsId, properties });
   else if (email) upserts.push({ idProperty: 'email', id: email, properties });
   else creates.push({ properties });
