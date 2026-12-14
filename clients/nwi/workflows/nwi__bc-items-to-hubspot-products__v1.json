@@ -219,6 +219,12 @@
               "name": "type",
               "value": "hs_product_type",
               "type": "string"
+            },
+            {
+              "id": "62e6e2f6-3204-5d12-9ecc-c72f212ac9d5",
+              "name": "inventory",
+              "value": "qty_on_hand",
+              "type": "string"
             }
           ]
         },
