@@ -5,6 +5,7 @@
 const CONFIG = {
   simproBaseUrl: 'https://spl.simprosuite.com/api/v1.0',
   hubspotApiBase: 'https://api.hubapi.com',
+  billingPostcodeProperty: '', // internal name of the HubSpot company property for the BILLING postcode (not created by default). Empty = billing postcode is not synced.
   // --- HubSpot object paths, unique Simpro-ID properties and association API names ---
   objects: {
     site: { path: 'crm/objects/2026-09/0-420', idProperty: 'simpro_site_id', assoc: '0-420' },

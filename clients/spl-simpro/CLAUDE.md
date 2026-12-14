@@ -86,6 +86,9 @@ Five workflows replace the poll path of `[SPL] Simpro -> HubSpot (Scheduled Upda
 - **No longer used by Real Time (left in place, safe to archive):** `[SPL] Check Simpro Test Record` and the five `[SPL] Upsert ... in HubSpot` sub-workflows. The old `[SPL] Simpro -> HubSpot (Scheduled Updates)` poller can no longer call Real Time (its trigger is gone) and must stay unpublished.
 - **Applying it:** open the live Real Time workflow, select all, delete, import the file (keeps the same webhook), reconnect credentials, check `Load SPL Users` reads the SPL Users data table, set the Error Workflow, then publish.
 
+## Company fields that HubSpot rejects (2026-12-14)
+Two company properties broke the Companies sync batch: `abn` allows at most 11 characters (Simpro's `EIN` is often written with spaces, e.g. `12 345 678 901`) and `billing_zip` does not exist in SPL's HubSpot. Now: the ABN has its spaces removed and is left out if still longer than 11; the billing postcode is only written when `billingPostcodeProperty` (Companies Sync `Build Sync Window`, and Real Time `Workflow Config`) holds the real internal property name, default empty = not synced. The HubSpot -> Simpro side still reads `billing_zip` / `billing_postalcode`, which is harmless when the property is missing.
+
 ## Job deal stage (Simpro -> HubSpot)
 Job deals take the stage from the Simpro job Stage (Pending/Progress/Complete/Archived). **Override (2026-11-23):** if the job Status name is `Job Paid` or `Job Invoiced` (case/space-insensitive), the deal goes to stage `3783391733` regardless of Stage. Config: `stageInvoiced` + `invoicedStatuses` in the Jobs sync `Build Sync Window` and the Real Time `Workflow Config`.
 

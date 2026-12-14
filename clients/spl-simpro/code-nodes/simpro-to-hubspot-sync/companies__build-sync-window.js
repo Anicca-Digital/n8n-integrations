@@ -14,6 +14,7 @@ const CONFIG = {
   assocObject: 'companies', // object type name used by the associations API
   idProperty: 'simpro_customer_id', // unique HubSpot property that holds the Simpro ID
   needsReadBack: true, // read the HubSpot IDs back after the write
+  billingPostcodeProperty: '', // internal name of the HubSpot company property for the BILLING postcode (not created by default). Empty = billing postcode is not synced.
   hubspotBatchSize: 100, // HubSpot batch limit
   // --- Window ---
   overlapMinutes: 2, // re-read this far back from the last window end (clock skew / late commits). Writes are idempotent.

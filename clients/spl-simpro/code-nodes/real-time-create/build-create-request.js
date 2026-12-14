@@ -28,8 +28,8 @@ switch (cfg.type) {
       simpro_customer_id: rec.ID, name: rec.CompanyName,
       address: rec.Address?.Address, city: rec.Address?.City, state: rec.Address?.State, zip: rec.Address?.PostalCode, country: rec.Address?.Country,
       billing_address: rec.BillingAddress?.Address, billing_city: rec.BillingAddress?.City, billing_state: rec.BillingAddress?.State,
-      billing_zip: rec.BillingAddress?.PostalCode, billing_country: rec.BillingAddress?.Country,
-      phone: rec.Phone, website: rec.Website, email: rec.Email, abn: rec.EIN,
+      ...(cfg.billingPostcodeProperty ? { [cfg.billingPostcodeProperty]: rec.BillingAddress?.PostalCode } : {}), billing_country: rec.BillingAddress?.Country,
+      phone: rec.Phone, website: rec.Website, email: rec.Email, abn: (String(rec.EIN ?? '').replace(/\s+/g, '').length <= 11 ? String(rec.EIN ?? '').replace(/\s+/g, '') : ''),
     });
     related = [
       { key: 'contact', toType: 'contact', ids: ids((rec.Contacts ?? []).map(c => c.ID)) },
