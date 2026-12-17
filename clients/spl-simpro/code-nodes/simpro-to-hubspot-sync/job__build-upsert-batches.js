@@ -13,6 +13,15 @@ for (const row of $input.all()) {
   if (j.Simpro_ID !== undefined && j.Simpro_ID !== null) users[String(j.Simpro_ID)] = j.HubSpot_ID;
 }
 
+// Fallback deal name when the Simpro name is blank: "<Type> <Simpro ID> - <Customer name> - <Site name>" (parts that are missing are left out)
+const dealName = (label, rec) => {
+  const given = String(rec.Name ?? '').trim();
+  if (given) return given;
+  const cust = rec.Customer ?? {};
+  const customer = String(cust.CompanyName ?? '').trim() || [cust.GivenName, cust.FamilyName].map(x => String(x ?? '').trim()).filter(Boolean).join(' ');
+  return [label + ' ' + rec.ID, customer, String(rec.Site?.Name ?? '').trim()].filter(Boolean).join(' - ');
+};
+
 const stages = {
   pending: cfg.deal.stagePending,
   progress: cfg.deal.stageProgress,
@@ -29,7 +38,7 @@ const inputs = records.map((job) => {
     idProperty: cfg.idProperty,
     id: String(job.ID),
     properties: {
-      dealname: job.Name,
+      dealname: dealName('Job', job),
       amount: job.Total?.ExTax,
       description: job.Notes ?? '',
       pipeline: cfg.deal.pipeline,
