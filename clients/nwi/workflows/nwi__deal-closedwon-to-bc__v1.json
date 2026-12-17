@@ -2488,6 +2488,11 @@
             "node": "Order Has Page Fields",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Cost Lines",
+            "type": "main",
+            "index": 0
           }
         ],
         [
@@ -2522,11 +2527,6 @@
         [
           {
             "node": "Deal Has A Contact",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Cost Lines",
             "type": "main",
             "index": 0
           }
