@@ -10,7 +10,7 @@
         -820
       ],
       "parameters": {
-        "content": "## BC Sales Orders -> HubSpot Deals (every 15 min)\n**What it does, every 15 minutes:** finds BC sales orders created or changed in the look-back window (default 1 hour), finds the matching HubSpot deal (HubSpot property `bc_order_id` = the BC order number) and **updates** only the properties whose value differs. BC wins. A blank in BC never clears HubSpot. Deals are **never created** here: an order with no matching deal is ignored.\n\n### Three places you may edit\n1. **Settings**: the look-back window (default 1 hour), the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (on the Sales Order page web service `SalesOrder`, for example `Job_Description`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot deal property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Rules to know\n- BC sends `0001-01-01` for an empty date and `0` for an empty option: both count as blank.\n- A field whose BC name ends in `Date` is compared as a date (YYYY-MM-DD).\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.",
+        "content": "## BC Sales Orders -> HubSpot Deals (every 15 min)\n**What it does, every 15 minutes:** finds BC sales orders created or changed in the look-back window (default 1 hour), finds the matching HubSpot deal (HubSpot property `bc_order_id` = the BC order number) and **updates** only the properties whose value differs. BC wins. A blank in BC never clears HubSpot. **Line items:** the same run also makes each matched deal's line items match the BC sales lines (see below). Deals are **never created** here: an order with no matching deal is ignored.\n\n### Three places you may edit\n1. **Settings**: the look-back window (default 1 hour), the BC connection details and the HubSpot matching property.\n2. **Fields To Sync**: one row per property. **This is where you add or remove properties.**\n3. Nothing else needs touching.\n\n### Add a property to the sync\nOpen **Fields To Sync** -> *Add Field*:\n- **Name** = the BC field name (on the Sales Order page web service `SalesOrder`, for example `Job_Description`). Check the exact name with a GET on the web service.\n- **Value** = the HubSpot deal property's *internal name* (HubSpot -> Settings -> Properties). It must be a normal, writable property (calculated ones cannot be written).\nSave. The BC read and the HubSpot search pick it up automatically.\n\n### Remove a property\nDelete its row in **Fields To Sync**.\n\n### Line items\n- For each matched deal the BC sales lines (web service `SalesOrderSalesLines`, set in Settings -> bcLinePage) are compared with the deal's HubSpot line items by SKU, quantity, price and product type.\n- If they differ, **all** BC lines are created on the deal and then **all** old line items are archived. Same lines = nothing happens.\n- BC line Type maps to HubSpot Product Type through Settings -> lineTypeMap. Comment lines and lines with no No. are ignored.\n- An order with no usable BC lines is skipped (HubSpot lines are never wiped).\n- Recreated lines are not linked to a HubSpot product record, and the deal amount is not recalculated here. BC line discounts are ignored.\n- Only orders in the look-back window are checked. BC does not always touch the order header when only lines change, so use **Full Line Check (manual)** for a one-off catch-up over the last year.\n\n### Rules to know\n- BC sends `0001-01-01` for an empty date and `0` for an empty option: both count as blank.\n- A field whose BC name ends in `Date` is compared as a date (YYYY-MM-DD).\n- A HubSpot dropdown property must already contain every value BC can send, or that batch of 100 fails.\n- To go live: connect both credentials, set Settings -> Timezone to Australia/Sydney, set the Error Workflow, then publish.",
         "width": 1000,
         "height": 560,
         "color": 5
@@ -101,7 +101,7 @@
             {
               "id": "99c4b1b5-2e4f-5bfa-9d09-d8bfc2e667d1",
               "name": "lookbackHours",
-              "value": "1",
+              "value": "={{ $('Full Line Check (manual)').isExecuted ? 8760 : 1 }}",
               "type": "number"
             },
             {
@@ -133,13 +133,25 @@
               "name": "matchProperty",
               "value": "bc_order_id",
               "type": "string"
+            },
+            {
+              "id": "d18dafb8-1ee1-50f7-91f8-ec4a19d0b852",
+              "name": "bcLinePage",
+              "value": "SalesOrderSalesLines",
+              "type": "string"
+            },
+            {
+              "id": "fc036ec1-fe18-5b42-bd9f-4a84dd6c4e52",
+              "name": "lineTypeMap",
+              "value": "{\"item\": \"Item\", \"glaccount\": \"G/L Account\", \"resource\": \"Resource\", \"fixedasset\": \"Fixed Asset\", \"charge\": \"Charge (Item)\", \"chargeitem\": \"Charge (Item)\", \"allocationaccount\": \"Allocation Account\", \"cost\": \"Cost\"}",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "notesInFlow": true,
-      "notes": "lookbackHours: look this far back from the run time. batchSize: orders per BC read. bcBase / bcCompanyId / bcCompanyName: the BC connection. matchProperty: HubSpot deal property holding the BC order number.",
+      "notes": "lookbackHours: look this far back from the run time. batchSize: orders per BC read. bcBase / bcCompanyId / bcCompanyName: the BC connection. matchProperty: HubSpot deal property holding the BC order number. bcLinePage: the BC web service for sales lines. lineTypeMap: BC line Type (lower case, letters and numbers only) -> HubSpot Product Type.",
       "id": "860e23ff-96ea-58de-8a99-f740911024f3"
     },
     {
@@ -461,6 +473,411 @@
       "notesInFlow": true,
       "notes": "Batch update, up to 100 deals per call. Updates only: deals are never created. Setting the same value twice is harmless.",
       "id": "b2bb6866-5b24-58f5-aa38-ac70d440fb17"
+    },
+    {
+      "name": "Full Line Check (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        -200
+      ],
+      "parameters": {},
+      "notes": "Click Execute to check the line items of every order changed in the last year (8760 hours). BC does not always update the order header when only lines change, so run this once after import and whenever you want a full catch-up.",
+      "id": "7859c144-fb41-53ec-b49c-af28afda46f1",
+      "notesInFlow": true
+    },
+    {
+      "name": "Build Line Reads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        420
+      ],
+      "parameters": {
+        "jsCode": "// Line-item sync, step 1. Takes every HubSpot deal found by \"Find Matching Deals\" and builds the\n// BC read batches for their sales lines (one OData filter per batch of orders).\n// No matching deals = no items, so the line branch simply ends.\nconst cfg = $('Settings').first().json;\nconst size = Number(cfg.batchSize) || 50;\nconst numbers = [];\nfor (const item of $input.all()) {\n  for (const deal of item.json.results || []) {\n    const n = String(deal.properties[cfg.matchProperty] || '').trim();\n    if (n && !numbers.includes(n)) numbers.push(n);\n  }\n}\nconst out = [];\nfor (let i = 0; i < numbers.length; i += size) {\n  const chunk = numbers.slice(i, i + size);\n  out.push({ json: {\n    numbers: chunk,\n    filter: `Document_Type eq 'Order' and (${chunk.map((n) => `Document_No eq '${n}'`).join(' or ')})`,\n  } });\n}\nreturn out;\n"
+      },
+      "notes": "Line items: lists the matched deals' BC order numbers in batches for the BC line read.",
+      "id": "0cb0ddf5-6b0e-50aa-9a56-6096b7c84047",
+      "notesInFlow": true
+    },
+    {
+      "name": "Read BC Order Lines",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        420
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Business Central – NWI Group (client credentials)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notes": "One call per batch of orders, following BC next-page links. Fields: Document_No, Type, No, Description, Quantity, Unit_Price.",
+      "parameters": {
+        "url": "={{ $('Settings').first().json.bcBase }}/ODataV4/Company('{{ encodeURIComponent($('Settings').first().json.bcCompanyName) }}')/{{ $('Settings').first().json.bcLinePage }}",
+        "authentication": "genericCredentialType",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $response.body['@odata.nextLink'] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body['@odata.nextLink'] }}",
+              "limitPagesFetched": false
+            }
+          }
+        },
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$filter",
+              "value": "={{ $json.filter }}"
+            },
+            {
+              "name": "$select",
+              "value": "Document_No,Type,No,Description,Quantity,Unit_Price"
+            }
+          ]
+        }
+      },
+      "id": "98efefa5-f45c-5ab1-ad7f-69d2fc276c1f",
+      "notesInFlow": true
+    },
+    {
+      "name": "Build Association Reads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        420
+      ],
+      "parameters": {
+        "jsCode": "// Line-item sync, step 2. Runs once (after all BC line pages are read).\n// Builds the HubSpot v4 association reads: which line items are attached to each matched deal.\n// HubSpot allows up to 1000 deals per call.\nconst cfg = $('Settings').first().json;\nconst ids = [];\nfor (const item of $('Find Matching Deals').all()) {\n  for (const deal of item.json.results || []) {\n    if (String(deal.properties[cfg.matchProperty] || '').trim()) ids.push({ id: String(deal.id) });\n  }\n}\nconst out = [];\nfor (let i = 0; i < ids.length; i += 1000) out.push({ json: { inputs: ids.slice(i, i + 1000) } });\nreturn out;\n",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Runs once: all matched deal ids for the HubSpot association read.",
+      "id": "0541e529-c307-5b44-8a04-f76142ab64a5",
+      "notesInFlow": true
+    },
+    {
+      "name": "Read Deal Line Item Associations",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        420
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notes": "Which line items are attached to each deal (up to 1000 deals per call).",
+      "parameters": {
+        "url": "https://api.hubapi.com/crm/v4/associations/deals/line_items/batch/read",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ \"inputs\": $json.inputs }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
+      },
+      "id": "82b9447d-0c24-5310-82b3-cda365a284b6",
+      "notesInFlow": true
+    },
+    {
+      "name": "Build Line Item Reads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        420
+      ],
+      "parameters": {
+        "jsCode": "// Line-item sync, step 3. Collects the existing line item ids from the association reads and\n// batches them (100 per HubSpot read). If no deal has any line items, one empty item is sent so\n// the compare step still runs (the next IF routes it past the HubSpot read).\nconst ids = [];\nfor (const item of $input.all()) {\n  for (const r of item.json.results || []) {\n    for (const t of r.to || []) {\n      const id = String(t.toObjectId ?? t.id ?? '');\n      if (id && !ids.includes(id)) ids.push(id);\n    }\n  }\n}\nif (!ids.length) return [{ json: { inputs: [] } }];\nconst out = [];\nfor (let i = 0; i < ids.length; i += 100) {\n  out.push({ json: { inputs: ids.slice(i, i + 100).map((id) => ({ id })) } });\n}\nreturn out;\n",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Existing line item ids, 100 per read.",
+      "id": "9c4004c5-fffa-598b-af81-c60ee8e1863f",
+      "notesInFlow": true
+    },
+    {
+      "name": "Any Existing Line Items",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2688,
+        420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ce5b756a-7303-5e7a-bc75-324958c66bc4",
+              "leftValue": "={{ String($json.inputs.length > 0) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "notes": "True: read the line items. False: no deal has any line items yet, go straight to the compare.",
+      "id": "3e56f76f-d3f6-5af5-98b9-238076a422ab",
+      "notesInFlow": true
+    },
+    {
+      "name": "Read Line Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2912,
+        320
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notes": "Reads sku, quantity, price and product type of the existing line items.",
+      "parameters": {
+        "url": "https://api.hubapi.com/crm/v3/objects/line_items/batch/read",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ \"properties\": [\"hs_sku\",\"quantity\",\"price\",\"hs_product_type\",\"name\"], \"inputs\": $json.inputs }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
+      },
+      "id": "a16b516e-2c3d-586e-a261-deab841fa7ec",
+      "notesInFlow": true
+    },
+    {
+      "name": "Compare Lines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        420
+      ],
+      "parameters": {
+        "jsCode": "// Line-item sync, step 4. BC wins. For each matched deal, compare the BC sales lines with the\n// HubSpot line items as a multiset of sku | quantity | price | product type. If they differ, the\n// deal's line items are replaced: create every BC line, then archive every old line item.\n// Output items: { action: 'create', inputs: [...] } (first) and { action: 'archive', inputs: [...] }.\n// Safety: an order with no usable BC lines is skipped (nothing is wiped).\nconst cfg = $('Settings').first().json;\nlet typeMap = {};\ntry { typeMap = JSON.parse(cfg.lineTypeMap || '{}'); } catch (e) { throw new Error('Settings lineTypeMap is not valid JSON'); }\nconst flat = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');\nconst num = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 10000) / 10000 : 0; };\nconst key = (sku, qty, price, type) => [String(sku || '').trim(), num(qty), num(price), type || ''].join('|');\n\n// BC lines by order number\nconst bcLines = {};\nfor (const item of $('Read BC Order Lines').all()) {\n  for (const l of item.json.value || []) {\n    const t = flat(l.Type);\n    if (t === 'comment' || !String(l.No || '').trim()) continue;      // comments and blank lines are not products\n    (bcLines[String(l.Document_No)] ||= []).push({\n      sku: String(l.No).trim(),\n      name: String(l.Description || l.No).trim(),\n      qty: num(l.Quantity),\n      price: num(l.Unit_Price),\n      type: typeMap[t] || '',\n    });\n  }\n}\n\n// Existing line items: deal -> [line item ids], line item id -> properties\nconst dealToLines = {};\nfor (const item of $('Read Deal Line Item Associations').all()) {\n  for (const r of item.json.results || []) {\n    dealToLines[String(r.from?.id)] = (r.to || []).map((t) => String(t.toObjectId ?? t.id));\n  }\n}\nconst lineProps = {};\nfor (const item of $input.all()) {\n  for (const li of item.json.results || []) lineProps[String(li.id)] = li.properties || {};\n}\n\nconst creates = [];\nconst archives = [];\nfor (const item of $('Find Matching Deals').all()) {\n  for (const deal of item.json.results || []) {\n    const order = String(deal.properties[cfg.matchProperty] || '').trim();\n    const want = bcLines[order];\n    if (!want || !want.length) continue;                                // no BC lines: leave HubSpot alone\n    const haveIds = dealToLines[String(deal.id)] || [];\n    const wantKeys = want.map((l) => key(l.sku, l.qty, l.price, l.type)).sort();\n    const haveKeys = haveIds.map((id) => {\n      const p = lineProps[id] || {};\n      return key(p.hs_sku, p.quantity, p.price, p.hs_product_type);\n    }).sort();\n    if (wantKeys.join('\\n') === haveKeys.join('\\n')) continue;          // already identical\n    for (const l of want) {\n      const properties = { name: l.name, hs_sku: l.sku, quantity: String(l.qty), price: String(l.price) };\n      if (l.type) properties.hs_product_type = l.type;\n      creates.push({\n        properties,\n        associations: [{ to: { id: String(deal.id) }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 20 }] }],\n      });\n    }\n    for (const id of haveIds) archives.push({ id });\n  }\n}\n\nconst out = [];\nfor (let i = 0; i < creates.length; i += 100) out.push({ json: { action: 'create', inputs: creates.slice(i, i + 100) } });\nfor (let i = 0; i < archives.length; i += 100) out.push({ json: { action: 'archive', inputs: archives.slice(i, i + 100) } });\nreturn out;\n"
+      },
+      "notes": "BC wins: if a deal's lines differ from BC, create all BC lines and archive the old ones. Same lines = no change.",
+      "id": "25f6de54-7855-5f49-9ca5-83789228dd5d",
+      "notesInFlow": true
+    },
+    {
+      "name": "Create Or Archive",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3360,
+        420
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9139468b-154f-54c8-9cbf-8a75d2a8ddda",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "dfbccbe0-c52b-5ce1-9843-79ce2f3ea01d",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "archive",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "archive"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notes": "Create comes first so a failed create never loses the old lines.",
+      "id": "c2db69d4-16ad-548f-be8b-c85bdbf3a67d",
+      "notesInFlow": true
+    },
+    {
+      "name": "Create Line Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3584,
+        320
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "notes": "Creates the BC lines on the deal (association type 20 = line item to deal).",
+      "parameters": {
+        "url": "https://api.hubapi.com/crm/v3/objects/line_items/batch/create",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ \"inputs\": $json.inputs }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
+      },
+      "id": "ca85bff8-a6bc-5503-95df-a3c53d835993",
+      "notesInFlow": true
+    },
+    {
+      "name": "Archive Line Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3584,
+        520
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notes": "Archives the old HubSpot line items (recoverable in HubSpot for 90 days).",
+      "parameters": {
+        "url": "https://api.hubapi.com/crm/v3/objects/line_items/batch/archive",
+        "method": "POST",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ \"inputs\": $json.inputs }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 150
+            }
+          }
+        }
+      },
+      "id": "ccf49255-1805-5716-87f2-91409a639c8b",
+      "notesInFlow": true
+    },
+    {
+      "name": "Section 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1528,
+        300
+      ],
+      "parameters": {
+        "content": "## 4. Line items (BC wins)\nReads each matched order's BC sales lines and the deal's current line items. If they differ, creates the BC lines and archives the old ones.",
+        "width": 2260,
+        "height": 520,
+        "color": 6
+      },
+      "id": "87fd4cab-0ab7-503d-a2ad-4018f88a2864",
+      "notesInFlow": true
     }
   ],
   "connections": {
@@ -544,6 +961,11 @@
             "node": "Compare And Build Updates",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Build Line Reads",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -564,6 +986,130 @@
         [
           {
             "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Full Line Check (manual)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Line Reads": {
+      "main": [
+        [
+          {
+            "node": "Read BC Order Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read BC Order Lines": {
+      "main": [
+        [
+          {
+            "node": "Build Association Reads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Association Reads": {
+      "main": [
+        [
+          {
+            "node": "Read Deal Line Item Associations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Deal Line Item Associations": {
+      "main": [
+        [
+          {
+            "node": "Build Line Item Reads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Line Item Reads": {
+      "main": [
+        [
+          {
+            "node": "Any Existing Line Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Existing Line Items": {
+      "main": [
+        [
+          {
+            "node": "Read Line Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compare Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Line Items": {
+      "main": [
+        [
+          {
+            "node": "Compare Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Lines": {
+      "main": [
+        [
+          {
+            "node": "Create Or Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Or Archive": {
+      "main": [
+        [
+          {
+            "node": "Create Line Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Line Items",
             "type": "main",
             "index": 0
           }
