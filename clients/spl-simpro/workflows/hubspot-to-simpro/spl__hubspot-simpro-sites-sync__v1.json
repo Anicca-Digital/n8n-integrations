@@ -984,7 +984,8 @@
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "yDyzbHqfPjAiFcHG"
   },
   "pinData": {}
 }

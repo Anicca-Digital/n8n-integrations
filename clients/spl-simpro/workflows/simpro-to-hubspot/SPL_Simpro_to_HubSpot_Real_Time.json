@@ -3,7 +3,8 @@
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "yDyzbHqfPjAiFcHG"
   },
   "versionId": "77e7ff92-f10b-4cd8-9f4d-abd725d96777",
   "meta": {

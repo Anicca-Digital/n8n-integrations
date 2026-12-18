@@ -13,6 +13,7 @@ const CONFIG = {
   objectPath: 'crm/objects/2026-09/companies',
   assocObject: 'companies', // object type name used by the associations API
   idProperty: 'simpro_customer_id', // unique HubSpot property that holds the Simpro ID
+  keepFields: ['ID', 'CompanyName', 'Address', 'BillingAddress', 'Phone', 'Website', 'Email', 'EIN', 'Contacts', 'Sites'], // only these Simpro fields are kept after the fetch (less data per run). Add a field here if a mapping needs it; remove the line to keep everything
   needsReadBack: true, // read the HubSpot IDs back after the write
   billingPostcodeProperty: '', // internal name of the HubSpot company property for the BILLING postcode (not created by default). Empty = billing postcode is not synced.
   hubspotBatchSize: 100, // HubSpot batch limit

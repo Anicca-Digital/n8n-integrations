@@ -23,7 +23,8 @@ $input.all().forEach((item, k) => {
     failures.push({ type: cfg.recordType, id: simproId, error: 'Simpro returned a record with no ID' });
     return;
   }
-  records.push(j);
+  // Optional (cfg.keepFields): keep only the listed fields (lists of objects are cut down to their IDs), so the run holds far less data.
+  records.push(cfg.keepFields ? Object.fromEntries(cfg.keepFields.filter(k => j[k] !== undefined).map(k => [k, Array.isArray(j[k]) ? j[k].map(x => (x && typeof x === 'object' && 'ID' in x) ? { ID: x.ID } : x) : j[k]])) : j);
 });
 
 // Optional (cfg.ignoreInvalidEmail, Contacts): leading/trailing spaces are removed from the email, then an email HubSpot

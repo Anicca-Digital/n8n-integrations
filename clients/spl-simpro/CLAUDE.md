@@ -39,7 +39,7 @@ Read these before building or editing. An export in this folder always wins over
 |---|---|
 | n8n version | 2.45.5 (from the n8n v3 migration report, synced 2026-11-11). Upgrade to v3 pending |
 | Cloud or self-hosted | Probably Cloud: a pasted test payload in the Simpro -> HubSpot Real Time export shows host `spls.app.n8n.cloud`. Not confirmed, ask |
-| Error handler workflow ID | UNKNOWN (ask). No existing workflow sets `settings.errorWorkflow` |
+| Error handler workflow ID | `yDyzbHqfPjAiFcHG` (`[SPL] Error Handler`, found via the n8n API 2026-12-18). Set as `settings.errorWorkflow` in the 12 sync / Real Time files |
 | Credential names (exact spelling) | `SPL Account` (HubSpot app token, `hubspotAppToken`), `SPL Simpro` (OAuth2) |
 | Consultant access level | UNKNOWN (ask) |
 | HubSpot Simpro ID properties | `simpro_customer_id` (companies), `simpro_contact_id` (contacts), `simpro_site_id` (Sites 0-420), `simpro_quote_id` and `simpro_job_id` (deals) are set to "require unique values" (confirmed by SPL 2026-11-22). The batch sync relies on this |
@@ -135,3 +135,6 @@ Five workflows replace the poll path of `[SPL] HubSpot -> Simpro (Scheduled Upda
 When the Simpro quote/job `Name` is blank, the deal name is `Quote <ID> - <Customer> - <Site>` / `Job <ID> - <Customer> - <Site>` (customer = `Customer.CompanyName`, else given + family name; parts that are missing are left out). Helper `dealName` in the Quotes/Jobs Sync `Build Upsert Batches` and the Real Time `Build Create Request`. A non-blank Simpro name is used as is. HubSpot -> Simpro is unchanged.
 
 Update 2026-12-18: if HubSpot answers one email-lookup batch with a 5xx/429, the Contacts Sync no longer fails; those contacts go on unchecked and the count is in Finish Run (`emailLookupFailures`). Other HTTP errors still stop the run.
+
+## Less data per run (Companies Sync, 2026-12-18)
+`keepFields` in the Companies Sync `Build Sync Window`: `Collect Records` keeps only those Simpro fields (lists of objects are cut to their IDs). On a 427-company run the collected records drop from 1.7 MB to 0.3 MB, and they were held three times. Add a field to `keepFields` if a mapping needs it. The raw detail fetch (`Fetch Simpro Record Details`) is still stored in full; a Simpro `columns` parameter could trim it too (not tested).
