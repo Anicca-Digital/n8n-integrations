@@ -1,0 +1,73 @@
+{
+  "name": "Showtime | Error Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Showtime | Error Handler\nEmails Showtime when the HubSpot to Tripleseat flow fails. Owner: Showtime.\n1. Connect the SMTP credential on **Email Showtime**.\n2. In **Email Showtime** replace the two TODO addresses (alert address W18, sender; the sender must match the SMTP account).\n3. In the main workflow: Settings > Error Workflow > pick this one.\nThe email names the venue that failed and the leads that already exist.\nFires on production runs only, not manual tests.",
+        "height": 250,
+        "width": 480,
+        "color": 3
+      },
+      "id": "2ca3639b-4e1b-59ff-af52-7ddf8f03e905",
+      "name": "Sticky: Error Handler",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "649c1338-26f6-55a5-91b2-51607db13a6c",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "TODO_SENDER_EMAIL",
+        "toEmail": "TODO_SHOWTIME_ALERT_EMAIL",
+        "subject": "={{ '[Showtime] HubSpot to Tripleseat lead sync failed: ' + ($json.workflow?.name ?? 'workflow') }}",
+        "text": "={{ 'Workflow: ' + ($json.workflow?.name ?? 'unknown') + '\\nFailed at node: ' + ($json.execution?.lastNodeExecuted ?? 'unknown') + '\\n\\n' + ($json.execution?.error?.message ?? 'Unknown error') + '\\n\\nExecution: ' + ($json.execution?.url ?? 'n/a') }}",
+        "options": {}
+      },
+      "id": "de1953a7-14f8-53a1-87e7-0449127fcc08",
+      "name": "Email Showtime",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ],
+      "credentials": {
+        "smtp": {
+          "name": "Showtime SMTP"
+        }
+      },
+      "webhookId": "1d675c5f-d19b-5d07-aa77-77d387fb0170"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Email Showtime",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

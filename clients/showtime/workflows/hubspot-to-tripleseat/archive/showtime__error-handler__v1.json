@@ -1,0 +1,97 @@
+{
+  "name": "Showtime | Error Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Showtime | Error Handler\nEmails Showtime when the HubSpot to Tripleseat flow fails. Owner: Showtime.\n1. Connect the SMTP credential.\n2. Set the TODO addresses in Build Alert Email (alert address W18, sender).\n3. In the main workflow: Settings > Error Workflow > pick this one.\nFires on production runs only, not manual tests.",
+        "height": 260,
+        "width": 460,
+        "color": 3
+      },
+      "id": "7229af93-8438-5ba5-ac8e-90470e6f86fe",
+      "name": "Sticky: Error Handler",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        60
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "1bae089a-72be-5567-89cb-2a04e73f5550",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Build Alert Email (Error workflow, Code, run once for all items)\n// Guard every field: execution and workflow can be absent for trigger-time errors.\nconst TO_EMAIL = 'TODO_SHOWTIME_ALERT_EMAIL'; // TODO (W18): address from Showtime\nconst FROM_EMAIL = 'TODO_SENDER_EMAIL'; // must equal the SMTP account's address\n\nconst e = $json.execution || {};\nconst w = $json.workflow || {};\nconst message = (e.error && e.error.message) || 'Unknown error';\nconst lines = [\n  `Workflow: ${w.name || 'unknown'}`,\n  `Failed at node: ${e.lastNodeExecuted || 'unknown'}`,\n  '',\n  message,\n  '',\n  `Execution: ${e.url || 'n/a'}`,\n  '',\n  'How to retry a contact: in HubSpot set n8n_trigger to false, save, then set it to true. ' +\n    'If the message says leads were created, check Tripleseat first so nothing is created twice.',\n];\nreturn [{ json: {\n  toEmail: TO_EMAIL,\n  fromEmail: FROM_EMAIL,\n  subject: `[Showtime] HubSpot to Tripleseat lead sync failed: ${w.name || 'workflow'}`,\n  bodyText: lines.join('\\n'),\n} }];\n"
+      },
+      "id": "fb674a5a-6717-544e-b12f-8cb5b124f024",
+      "name": "Build Alert Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $json.fromEmail }}",
+        "toEmail": "={{ $json.toEmail }}",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.bodyText }}",
+        "options": {}
+      },
+      "id": "2675ac0a-7d72-5eb1-82b3-d1d068732bcb",
+      "name": "Email Showtime",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ],
+      "credentials": {
+        "smtp": {
+          "name": "Showtime SMTP"
+        }
+      },
+      "webhookId": "93d08205-7b62-5234-a8ed-269277f05c3e"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Email Showtime",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

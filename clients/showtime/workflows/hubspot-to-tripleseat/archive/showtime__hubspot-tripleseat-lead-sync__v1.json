@@ -1,0 +1,537 @@
+{
+  "name": "Showtime | HubSpot Wedding Enquiry to Tripleseat Leads",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Showtime Event Group: HubSpot wedding enquiry to Tripleseat leads\n**Purpose:** when a contact's `n8n_trigger` changes to true in HubSpot, create one Tripleseat lead per ticked venue, write the first lead ID and sync status back to the contact, then clear the form properties and reset `n8n_trigger`.\n**Owner:** Showtime Event Group maintains this workflow after handover (build: Anicca Digital).\n**Scope:** leads only. No Tripleseat contacts or accounts, no HubSpot companies or deals, no sync back to HubSpot beyond the write-back, no emails to enquirers.\n\n### Manual completion checklist\n1. Connect credentials: HubSpot app token, Tripleseat lead form key (query auth, name `public_key`). Click into each node and confirm no \"not connected\" warning.\n2. Import the error workflow first, then set it as this workflow's Error Workflow (Settings).\n3. Config node: replace every `TODO` (webhook URL, HubSpot client secret, Tripleseat endpoint, IDs). Paste the client secret in the editor only. Blank it before any export.\n4. Webhook node: copy the production URL into HubSpot's project app and into Config `webhookPublicUrl`.\n5. Run with `validateOnly: true` and check the payloads. Then `validateOnly: false` with `testMode: true` (leads named \"HSS test\").\n6. Go-live: `testMode: false`, `validateOnly: false`, `skipSignatureCheck: false`. Publish.",
+        "height": 640,
+        "width": 760,
+        "color": 5
+      },
+      "id": "e6d0aabb-df77-582d-90e8-c7b8baf0ef61",
+      "name": "Sticky: Overview And Checklist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Fan-out: one item per venue\nBuild Lead Payloads turns one contact into 1 to 5 leads. Every node after it runs once per lead. The summary node groups results back to one item per contact, so the HubSpot update runs once per contact.",
+        "height": 160,
+        "width": 420,
+        "color": 4
+      },
+      "id": "f30dd824-1c40-5db0-8b28-fb7d30047073",
+      "name": "Sticky: Fan-out Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "showtime-hubspot-wedding-enquiry",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "3fce81dd-83fb-5f9b-aa6d-661fd85498eb",
+      "name": "HubSpot Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -300,
+        760
+      ],
+      "webhookId": "dbaa35bc-8abc-5b7a-b342-bb0416dc4844",
+      "notesInFlow": true,
+      "notes": "No n8n auth: HubSpot project-app webhooks cannot send a header. Signature is checked in the next steps. Replies 200 at once."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Config (Code, run once for all items)\n// All environment-specific values live here. Showtime edits this node to add a venue,\n// a referral source or a lead source. The webhook item (and its raw body) passes through\n// unchanged; the config is added under `config`.\n//\n// Search for TODO before go-live. The flow fails loudly (outside validate-only mode)\n// if a TODO is still in a value it needs.\n\nconst CONFIG = {\n  // ---- Safety switches ---------------------------------------------------------\n  // true  = run everything except the Tripleseat POST and the HubSpot write-back.\n  //         Output shows the exact lead payloads. Set to false only after mapping is checked.\n  validateOnly: true,\n  // true  = first name is prefixed \"HSS test\" so Sales can ignore and delete the lead (W31).\n  //         MUST be false at go-live.\n  testMode: true,\n  // true  = skip the HubSpot signature check (only for pinned-data testing in the editor).\n  //         MUST be false in production.\n  skipSignatureCheck: false,\n\n  // ---- HubSpot webhook (project app) --------------------------------------------\n  // Exact production URL of the Webhook node, as registered in the HubSpot project app.\n  webhookPublicUrl: 'TODO_N8N_PRODUCTION_WEBHOOK_URL',\n  // Client secret of the HubSpot project app. Paste it in the n8n editor only.\n  // Never commit it; blank it before exporting this workflow.\n  hubspotClientSecret: 'TODO_HUBSPOT_APP_CLIENT_SECRET',\n  // The webhook subscription this flow acts on.\n  triggerProperty: 'n8n_trigger',\n\n  // ---- Tripleseat Lead Form API (UNVERIFIED, TODO: confirm against the Tripleseat docs) --\n  tripleseatEndpoint: 'TODO_TRIPLESEAT_LEAD_FORM_ENDPOINT',\n  // Date format Tripleseat expects for event_date: 'MM/DD/YYYY' or 'YYYY-MM-DD'. TODO: confirm.\n  tripleseatDateFormat: 'MM/DD/YYYY',\n  // The web lead source, always the same. TODO: ID from Showtime.\n  leadSourceId: 'TODO_WEB_LEAD_SOURCE_ID',\n\n  // ---- Lookup: venue (HubSpot stored value) -> Tripleseat location_id ------------\n  // Keys must match what HubSpot STORES for the checkbox option (check the property's\n  // internal option values, they can differ from the labels). TODO: IDs from Peter Lynch.\n  venueLocationIds: {\n    'Abbotsford Convent': 'TODO_LOCATION_ID',\n    'Aerial': 'TODO_LOCATION_ID',\n    'Cargo Hall': 'TODO_LOCATION_ID',\n    'Melbourne Town Hall': 'TODO_LOCATION_ID',\n    'Showtime Events Centre': 'TODO_LOCATION_ID',\n  },\n\n  // ---- Lookup: \"How did you hear about us\" -> Tripleseat referral_source_id ------\n  // TODO: IDs from Peter Lynch. A blank answer is allowed (nothing sent).\n  referralSourceIds: {\n    'Attended Event': 'TODO_REFERRAL_SOURCE_ID',\n    'Attended an Expo': 'TODO_REFERRAL_SOURCE_ID',\n    'Influencer Activity': 'TODO_REFERRAL_SOURCE_ID',\n    'Repeat Client': 'TODO_REFERRAL_SOURCE_ID',\n    'Social Media': 'TODO_REFERRAL_SOURCE_ID',\n    'Word of Mouth': 'TODO_REFERRAL_SOURCE_ID',\n    'Youtube': 'TODO_REFERRAL_SOURCE_ID',\n  },\n\n  // ---- HubSpot contact property names --------------------------------------------\n  contactProperties: [\n    'firstname', 'lastname', 'email', 'phone',\n    'n8n_trigger',\n    'wedding_enquiry_form__what_are_you_planning',\n    'wedding_enquiry_form__which_venues_are_you_interested_in',\n    'wedding_enquiry_form__what_is_your_preferred_wedding_date',\n    'wedding_enquiry_form__were_flexible_with_our_wedding_date',\n    'wedding_enquiry_form__how_many_guests_are_you_expecting',\n    'wedding_enquiry_form__what_is_your_estimated_budget_per_person',\n    'wedding_enquiry_form__tell_us_a_little_about_yourselves_and_your_wedding_vision',\n    'wedding_enquiry_form__how_did_you_hear_about_us',\n    'tripleseat_lead_id', 'tripleseat_sync_date', 'tripleseat_sync_status',\n  ],\n  requiredProperties: ['firstname', 'lastname', 'email', 'phone'],\n  props: {\n    planning: 'wedding_enquiry_form__what_are_you_planning',\n    venues: 'wedding_enquiry_form__which_venues_are_you_interested_in',\n    date: 'wedding_enquiry_form__what_is_your_preferred_wedding_date',\n    flexible: 'wedding_enquiry_form__were_flexible_with_our_wedding_date',\n    guests: 'wedding_enquiry_form__how_many_guests_are_you_expecting',\n    budget: 'wedding_enquiry_form__what_is_your_estimated_budget_per_person',\n    vision: 'wedding_enquiry_form__tell_us_a_little_about_yourselves_and_your_wedding_vision',\n    referral: 'wedding_enquiry_form__how_did_you_hear_about_us',\n  },\n  // Cleared (set to \"\") on the contact after every lead was created.\n  propertiesToClear: [\n    'wedding_enquiry_form__what_are_you_planning',\n    'wedding_enquiry_form__which_venues_are_you_interested_in',\n    'wedding_enquiry_form__what_is_your_preferred_wedding_date',\n    'wedding_enquiry_form__were_flexible_with_our_wedding_date',\n    'wedding_enquiry_form__how_many_guests_are_you_expecting',\n    'wedding_enquiry_form__what_is_your_estimated_budget_per_person',\n    'wedding_enquiry_form__tell_us_a_little_about_yourselves_and_your_wedding_vision',\n    'wedding_enquiry_form__how_did_you_hear_about_us',\n  ],\n\n  // ---- Write-back properties (created by Anicca) ---------------------------------\n  writeBack: {\n    leadId: 'tripleseat_lead_id',\n    syncDate: 'tripleseat_sync_date',\n    status: 'tripleseat_sync_status',\n  },\n  // TODO (W19): confirm the status values and add them to the HubSpot property.\n  syncStatus: { synced: 'synced', partial: 'partial', failed: 'failed' },\n  // 'datetime' sends a full ISO timestamp; 'date' sends YYYY-MM-DD (use if the property is a date type).\n  syncDateType: 'datetime',\n};\n\nreturn $input.all().map(i => ({ json: { ...i.json, config: CONFIG }, binary: i.binary }));\n"
+      },
+      "id": "22617d81-d7e9-51bf-91f5-ab3005afbbd9",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        760
+      ],
+      "notesInFlow": true,
+      "notes": "Edit values here. Search for TODO."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Verify HubSpot Signature And Extract Contacts (Code, run once for all items)\n// HubSpot project-app webhooks cannot send a custom header, so the request is checked\n// with HubSpot's v3 signature (HMAC SHA-256 of method + URL + raw body + timestamp).\n// HubSpot batches events, so one request can hold several contacts.\n// Output: one item per contact whose n8n_trigger changed to true. Anything else ends the run.\nconst crypto = require('crypto');\nconst cfg = $('Config').first().json.config;\nconst item = $input.first();\nconst headers = item.json.headers || {};\n\n// Promise chain (not top-level await) so the repo validator's plain-JS syntax check passes.\nreturn this.helpers.getBinaryDataBuffer(0, 'data').then(buf => {\n  const raw = buf.toString('utf8');\n\n\n  if (!cfg.skipSignatureCheck) {\n    const secret = cfg.hubspotClientSecret;\n    const url = cfg.webhookPublicUrl;\n    if (String(secret).startsWith('TODO') || String(url).startsWith('TODO')) {\n      throw new Error('Config: hubspotClientSecret and webhookPublicUrl must be set before the signature can be checked.');\n    }\n    const signature = headers['x-hubspot-signature-v3'];\n    const timestamp = headers['x-hubspot-request-timestamp'];\n    if (!signature || !timestamp) {\n      throw new Error('Webhook rejected: HubSpot signature headers are missing.');\n    }\n    if (Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1000) {\n      throw new Error('Webhook rejected: HubSpot timestamp is older than 5 minutes.');\n    }\n    const expected = crypto.createHmac('sha256', secret).update('POST' + url + raw + timestamp).digest('base64');\n    const a = Buffer.from(expected);\n    const b = Buffer.from(String(signature));\n    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {\n      throw new Error('Webhook rejected: HubSpot signature does not match.');\n    }\n  }\n\n  let events;\n  try {\n    events = JSON.parse(raw);\n  } catch (e) {\n    throw new Error('Webhook body is not valid JSON: ' + e.message);\n  }\n  if (!Array.isArray(events)) events = [events];\n\n  const ids = new Set();\n  for (const ev of events) {\n    if (\n      /propertyChange$/.test(String(ev.subscriptionType)) &&\n      ev.propertyName === cfg.triggerProperty &&\n      String(ev.propertyValue) === 'true' &&\n      ev.objectId\n    ) {\n      ids.add(String(ev.objectId));\n    }\n  }\n  // No relevant event (for example n8n_trigger reset to false): return nothing, the run ends here.\n  return [...ids].map(contactId => ({ json: { contactId } }));\n});\n"
+      },
+      "id": "e7c2a022-aca3-5f0d-bee4-43e4e724c976",
+      "name": "Verify HubSpot Signature And Extract Contacts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        140,
+        760
+      ],
+      "notesInFlow": true,
+      "notes": "Rejects bad signatures. Ends the run if no contact changed to n8n_trigger = true."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + $json.contactId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "properties",
+              "value": "={{ $('Config').first().json.config.contactProperties.join(',') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1701a866-a793-5c33-aa31-88fa80a7c87e",
+      "name": "Get HubSpot Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        380,
+        760
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "Showtime HubSpot App Token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5e2c7fec-ab63-52ea-ae83-1fb7704f9ae1",
+              "leftValue": "={{ String(($json.properties || {}).n8n_trigger === 'true') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "9c2abfd0-96e9-5494-bbf7-aa0d181ac1a0",
+      "name": "Is n8n_trigger Still True?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        620,
+        760
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d0b9300e-0b60-5ea9-b51d-5c72d0826008",
+      "name": "Skip: Already Processed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        860,
+        900
+      ],
+      "notesInFlow": true,
+      "notes": "Duplicate or late event: n8n_trigger is no longer true. Nothing to do."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Node: Validate Contact (Code, run once for each item)\n// Stops the run (error path) if a required Tripleseat field is missing, or if an earlier\n// run left this contact half-synced. Nothing is created and nothing is cleared.\nconst cfg = $('Config').first().json.config;\nconst p = $json.properties || {};\nconst id = $json.id;\n\nconst missing = cfg.requiredProperties.filter(k => !String(p[k] ?? '').trim());\nif (missing.length) {\n  throw new Error(`Contact ${id}: missing required Tripleseat field(s): ${missing.join(', ')}. Nothing was created or cleared.`);\n}\n\nconst status = String(p[cfg.writeBack.status] ?? '').trim();\nif (status === cfg.syncStatus.partial) {\n  throw new Error(\n    `Contact ${id}: a previous run created only some leads (tripleseat_sync_status = \"${status}\"). ` +\n    `Delete or review those leads in Tripleseat, clear tripleseat_sync_status on the contact, then retry. ` +\n    `Skipped to avoid duplicate leads.`\n  );\n}\n\nreturn { json: { contactId: id, properties: p } };\n"
+      },
+      "id": "3e4a53a4-0513-5fb4-9f60-0185b8997147",
+      "name": "Validate Contact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        700
+      ],
+      "notesInFlow": true,
+      "notes": "Missing required field or half-synced contact: throws, error workflow emails Showtime."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Build Lead Payloads (Code, run once for all items)\n// FAN-OUT: one input item (a contact) becomes one item per selected venue.\n// Everything after this node runs once per lead.\n// Field names (first_name, location_id ...) are UNVERIFIED against the Tripleseat docs.\nconst cfg = $('Config').first().json.config;\nconst isTodo = v => String(v ?? '').startsWith('TODO');\nconst out = [];\n\nconst formatDate = v => {\n  const s = String(v ?? '').trim();\n  if (!s) return '';\n  const d = /^\\d{9,}$/.test(s) ? new Date(Number(s)) : new Date(s.slice(0, 10) + 'T00:00:00Z');\n  if (isNaN(d)) throw new Error(`Cannot read the preferred wedding date \"${s}\".`);\n  const y = d.getUTCFullYear();\n  const m = String(d.getUTCMonth() + 1).padStart(2, '0');\n  const day = String(d.getUTCDate()).padStart(2, '0');\n  return cfg.tripleseatDateFormat === 'YYYY-MM-DD' ? `${y}-${m}-${day}` : `${m}/${day}/${y}`;\n};\n\nfor (const item of $input.all()) {\n  const { contactId, properties: p } = item.json;\n  const P = cfg.props;\n\n  const venues = [...new Set(String(p[P.venues] ?? '').split(';').map(v => v.trim()).filter(Boolean))];\n  if (!venues.length) throw new Error(`Contact ${contactId}: no venue selected.`);\n\n  const referral = String(p[P.referral] ?? '').trim();\n  let referralId = '';\n  if (referral) {\n    if (!(referral in cfg.referralSourceIds)) {\n      throw new Error(`Contact ${contactId}: \"How did you hear about us\" value \"${referral}\" is not in referralSourceIds (Config node).`);\n    }\n    referralId = cfg.referralSourceIds[referral];\n  }\n\n  // Custom fields are not ready: both go into additional_information as text.\n  const flexible = String(p[P.flexible] ?? '').trim();\n  const notes = [\n    String(p[P.vision] ?? '').trim(),\n    flexible ? `Flexible wedding date: ${flexible === 'true' ? 'Yes' : 'No'}` : '',\n    String(p[P.budget] ?? '').trim() ? `Estimated budget per person: ${String(p[P.budget]).trim()}` : '',\n  ].filter(Boolean).join('\\n\\n');\n\n  for (const venue of venues) {\n    if (!(venue in cfg.venueLocationIds)) {\n      throw new Error(`Contact ${contactId}: venue \"${venue}\" is not in venueLocationIds (Config node).`);\n    }\n    const locationId = cfg.venueLocationIds[venue];\n    const warnings = [];\n    for (const [name, v] of [['location_id', locationId], ['referral_source_id', referralId], ['lead source id', cfg.leadSourceId], ['Tripleseat endpoint', cfg.tripleseatEndpoint]]) {\n      if (isTodo(v)) warnings.push(`${name} is still a TODO`);\n    }\n    if (warnings.length && !cfg.validateOnly) {\n      throw new Error(`Contact ${contactId}, venue \"${venue}\": ${warnings.join('; ')}. Fill the Config node first.`);\n    }\n\n    const lead = {\n      first_name: (cfg.testMode ? 'HSS test ' : '') + String(p.firstname).trim(),\n      last_name: String(p.lastname).trim(),\n      email_address: String(p.email).trim(),\n      phone_number: String(p.phone).trim(),\n      event_description: String(p[P.planning] ?? '').trim(),\n      event_date: formatDate(p[P.date]),\n      guest_count: String(p[P.guests] ?? '').trim(),\n      additional_information: notes,\n      location_id: locationId,\n      referral_source_id: referralId,\n      lead_source_id: cfg.leadSourceId,\n    };\n    const formBody = Object.entries(lead)\n      .filter(([, v]) => v !== '' && v != null)\n      .map(([k, v]) => `${encodeURIComponent(`lead[${k}]`)}=${encodeURIComponent(v)}`)\n      .join('&');\n\n    out.push({ json: { contactId, venue, locationId, lead, formBody, warnings } });\n  }\n}\nreturn out;\n"
+      },
+      "id": "d62a7ed9-d341-5b52-b7b6-d70dac9b6bef",
+      "name": "Build Lead Payloads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        700
+      ],
+      "notesInFlow": true,
+      "notes": "Fan-out: one item per venue."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c5f822ad-6281-533a-8514-603d31a4c071",
+              "leftValue": "={{ String($('Config').first().json.config.validateOnly) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "434c5885-3ab7-5363-950f-62d7eb595bb5",
+      "name": "Validate Only Mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1340,
+        700
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "dccf16f9-5591-5371-ab16-073970d15626",
+      "name": "Validate Only: Review Payloads",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        560
+      ],
+      "notesInFlow": true,
+      "notes": "Nothing was sent to Tripleseat or written to HubSpot. Open this node's output to check each lead."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.config.tripleseatEndpoint }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/x-www-form-urlencoded",
+        "body": "={{ $json.formBody }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "cbebdfcd-8826-590f-8632-55f42046bc7c",
+      "name": "Create Tripleseat Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1580,
+        820
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "name": "Showtime Tripleseat Lead Form Key"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notesInFlow": true,
+      "notes": "Creates a lead. NO retry (a retry could duplicate it)."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Node: Parse Lead Result (Code, run once for each item)\n// Every Create Tripleseat Lead call lands here, success or failure, so one failed venue\n// does not hide the venues that were created. Never throws: the summary node decides.\nconst src = $('Build Lead Payloads').item.json;\nconst r = $json;\nconst base = { contactId: src.contactId, venue: src.venue };\nconst fail = error => ({ json: { ...base, ok: false, leadId: null, error: String(error).slice(0, 500) } });\n\nif (r.error) {\n  return fail(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)));\n}\nlet body = r.body;\nif (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { /* keep text */ } }\nif (r.statusCode < 200 || r.statusCode >= 300) {\n  return fail(`HTTP ${r.statusCode}: ${typeof body === 'string' ? body : JSON.stringify(body)}`);\n}\n// UNVERIFIED response shape: confirm the lead ID field against the Tripleseat docs / a real response.\nconst leadId = body && (body.lead_id ?? body.id ?? (body.lead && body.lead.id) ?? (body.results && body.results.id));\nif (!leadId) {\n  return fail(`HTTP ${r.statusCode} but no lead ID found in the response: ${typeof body === 'string' ? body : JSON.stringify(body)}`);\n}\nreturn { json: { ...base, ok: true, leadId: String(leadId), error: null } };\n"
+      },
+      "id": "95fefdda-5fd2-500a-b4e5-a973765d4ac0",
+      "name": "Parse Lead Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Summarise Per Contact (Code, run once for all items)\n// Groups the lead results back to one item per contact (HubSpot can batch contacts).\n// Outcome: synced = every venue created, partial = some created, failed = none created.\nconst groups = new Map();\nfor (const i of $input.all()) {\n  const r = i.json;\n  if (!groups.has(r.contactId)) groups.set(r.contactId, []);\n  groups.get(r.contactId).push(r);\n}\nreturn [...groups.entries()].map(([contactId, results]) => {\n  const created = results.filter(r => r.ok).map(r => ({ venue: r.venue, leadId: r.leadId }));\n  const failed = results.filter(r => !r.ok).map(r => ({ venue: r.venue, error: r.error }));\n  const outcome = failed.length === 0 ? 'synced' : created.length ? 'partial' : 'failed';\n  return { json: { contactId, outcome, created, failed, firstLeadId: created.length ? created[0].leadId : '' } };\n});\n"
+      },
+      "id": "49234586-573e-5c95-a9fb-70a6a641a48e",
+      "name": "Summarise Per Contact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Node: Build HubSpot Update (Code, run once for each item)\n// synced : write-back + clear the form properties + n8n_trigger = false.\n// partial / failed : write the status (and first lead ID if any). Do NOT clear anything and\n//                    do NOT reset n8n_trigger, so the record can be found and retried.\nconst cfg = $('Config').first().json.config;\nconst s = $json;\nconst wb = cfg.writeBack;\nconst props = {};\n\nprops[wb.status] = cfg.syncStatus[s.outcome];\nif (s.firstLeadId) {\n  props[wb.leadId] = s.firstLeadId; // only the first lead ID is recorded (agreed in Workshop 1)\n  const now = new Date();\n  props[wb.syncDate] = cfg.syncDateType === 'date' ? now.toISOString().slice(0, 10) : now.toISOString();\n}\nif (s.outcome === 'synced') {\n  for (const k of cfg.propertiesToClear) props[k] = '';\n  props[cfg.triggerProperty] = 'false';\n}\nreturn { json: { contactId: s.contactId, outcome: s.outcome, created: s.created, failed: s.failed, properties: props } };\n"
+      },
+      "id": "5456344c-ca46-57f7-852a-05ee653b6e76",
+      "name": "Build HubSpot Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + $json.contactId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ properties: $json.properties }) }}",
+        "options": {}
+      },
+      "id": "f2fa7e0f-702d-5980-91de-bd71aa27084f",
+      "name": "Update HubSpot Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2540,
+        820
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "Showtime HubSpot App Token"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notesInFlow": true,
+      "notes": "Same values on every try, so retry is safe."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Raise Run Result (Code, run once for all items)\n// Success: returns a summary per contact. Any problem: throws, which fires the error workflow\n// (email to Showtime). The message says what was created so nobody creates it twice.\nconst planned = $('Build HubSpot Update').all();\nconst written = $input.all();\nconst problems = [];\nconst summary = [];\n\nplanned.forEach((p, idx) => {\n  const u = p.json;\n  const w = written[idx] ? written[idx].json : {};\n  const leads = u.created.map(c => `${c.venue}=${c.leadId}`).join(', ') || 'none';\n  if (w.error) {\n    problems.push(\n      `Contact ${u.contactId}: leads created (${leads}) but the HubSpot update failed: ` +\n      `${typeof w.error === 'string' ? w.error : (w.error.message || JSON.stringify(w.error))}. ` +\n      `Do NOT retry: update the contact by hand (lead ID, status, clear form, n8n_trigger = false).`\n    );\n  } else if (u.outcome !== 'synced') {\n    const bad = u.failed.map(f => `${f.venue}: ${f.error}`).join(' | ');\n    problems.push(\n      `Contact ${u.contactId}: ${u.outcome.toUpperCase()}. Leads created: ${leads}. Failed: ${bad}. ` +\n      `Form data and n8n_trigger were left in place. Review Tripleseat, clear tripleseat_sync_status, ` +\n      `set n8n_trigger to false then true to retry.`\n    );\n  } else {\n    summary.push({ json: { contactId: u.contactId, outcome: 'synced', leads } });\n  }\n});\n\nif (problems.length) throw new Error(problems.join('\\n'));\nreturn summary;\n"
+      },
+      "id": "5d79f90e-096e-5677-adf0-89fbcf3ba198",
+      "name": "Raise Run Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2780,
+        820
+      ],
+      "notesInFlow": true,
+      "notes": "Throws on any partial or failed contact so the error workflow emails Showtime."
+    }
+  ],
+  "connections": {
+    "HubSpot Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Verify HubSpot Signature And Extract Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HubSpot Signature And Extract Contacts": {
+      "main": [
+        [
+          {
+            "node": "Get HubSpot Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HubSpot Contact": {
+      "main": [
+        [
+          {
+            "node": "Is n8n_trigger Still True?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is n8n_trigger Still True?": {
+      "main": [
+        [
+          {
+            "node": "Validate Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: Already Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Contact": {
+      "main": [
+        [
+          {
+            "node": "Build Lead Payloads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Lead Payloads": {
+      "main": [
+        [
+          {
+            "node": "Validate Only Mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Only Mode?": {
+      "main": [
+        [
+          {
+            "node": "Validate Only: Review Payloads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Tripleseat Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Tripleseat Lead": {
+      "main": [
+        [
+          {
+            "node": "Parse Lead Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Lead Result": {
+      "main": [
+        [
+          {
+            "node": "Summarise Per Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise Per Contact": {
+      "main": [
+        [
+          {
+            "node": "Build HubSpot Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HubSpot Update": {
+      "main": [
+        [
+          {
+            "node": "Update HubSpot Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update HubSpot Contact": {
+      "main": [
+        [
+          {
+            "node": "Raise Run Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
