@@ -38,7 +38,13 @@ if (reportedTotal !== null && rows < reportedTotal) {
     + ' (the page cap on Fetch Changed Records was reached, 100 per page). Shorten the window (windowStartOverride in Build Sync Window) or raise Max Pages on that node.');
 }
 
-if (ids.length === 0) {
+// Debug aid (Build Sync Window: debugSkipRecords / debugMaxRecords): only a slice of the list is processed so a manual run
+// stays small enough to open and read its error. A limited run never saves the watermark (see Finish Run).
+const skip = Number(cfg.debugSkipRecords) || 0;
+const max = Number(cfg.debugMaxRecords) || 0;
+const picked = (skip > 0 || max > 0) ? ids.slice(skip, max > 0 ? skip + max : undefined) : ids;
+
+if (picked.length === 0) {
   return [{ json: { hasRecords: false, count: 0 } }];
 }
-return ids.map(id => ({ json: { hasRecords: true, id } }));
+return picked.map(id => ({ json: { hasRecords: true, id } }));

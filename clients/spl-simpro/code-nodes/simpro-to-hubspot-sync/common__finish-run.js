@@ -18,8 +18,11 @@ if (failures.length > 0) {
 }
 
 // Full success: advance the watermark. Only persists on production (trigger) runs.
-const state = $getWorkflowStaticData('global');
-state.lastWindowEnd = cfg.windowTo;
+const debugLimited = (Number(cfg.debugSkipRecords) || 0) > 0 || (Number(cfg.debugMaxRecords) || 0) > 0; // a debug slice must never move the window
+if (!debugLimited) {
+  const state = $getWorkflowStaticData('global');
+  state.lastWindowEnd = cfg.windowTo;
+}
 
 return [{ json: {
   status: 'ok',
@@ -42,5 +45,5 @@ return [{ json: {
   windowFrom: cfg.windowFrom,
   windowTo: cfg.windowTo,
   windowStartedFrom: cfg.fromSource,
-  watermarkSavedTo: cfg.windowTo,
+  watermarkSavedTo: debugLimited ? 'NOT saved (debug slice: debugSkipRecords / debugMaxRecords is set)' : cfg.windowTo,
 } }];

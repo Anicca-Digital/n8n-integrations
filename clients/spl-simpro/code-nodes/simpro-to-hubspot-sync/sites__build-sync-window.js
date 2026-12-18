@@ -21,6 +21,8 @@ const CONFIG = {
   overlapMinutes: 2, // re-read this far back from the last window end (clock skew / late commits). Writes are idempotent.
   initialLookbackMinutes: 35, // used when there is no saved watermark (first run, or any manual run)
   windowStartOverride: '', // optional ISO date-time e.g. '2026-11-20T00:00:00Z' - forces the window start (backfill / recovery). Clear afterwards.
+  debugSkipRecords: 0, // DEBUG ONLY: skip the first N changed records, so a big window can be checked slice by slice. Any value > 0 (or debugMaxRecords > 0) means the watermark is NOT saved. Set back to 0.
+  debugMaxRecords: 0, // DEBUG ONLY: process at most N records (0 = all) so the run stays small enough to open and read the error.
 };
 
 const state = $getWorkflowStaticData('global'); // only persists on production (trigger) runs, not manual runs

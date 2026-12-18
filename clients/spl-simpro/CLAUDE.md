@@ -142,3 +142,7 @@ Update 2026-12-18: if HubSpot answers one email-lookup batch with a 5xx/429, the
 
 ## HubSpot rate limit (2026-12-18)
 HubSpot answered a Sites sync read with HTTP 429 (`RATE_LIMITS`) because the association reads were sent all at once. Every HubSpot HTTP node in the five Simpro -> HubSpot syncs (upsert, read-back, association reads/changes, contact lookups/writes, line items) now sends at most 5 requests per second (HTTP `batching` batchSize 5, interval 1000 ms).
+
+## Debug slice for big runs (2026-12-18)
+Runs with thousands of records store 20-40 MB, which n8n cannot display ("data too large") and the n8n API returns empty. `Build Sync Window` in the five Simpro -> HubSpot syncs has `debugSkipRecords` and `debugMaxRecords` (both 0 = off): a manual run then processes only that slice of the changed records, and Finish Run does NOT save the watermark. Walk through a big window with e.g. `debugMaxRecords: 300`, then `debugSkipRecords: 300`, and so on, until the error appears. Set both back to 0 afterwards.
+Error workflows only fire for production (scheduled) executions, NOT for manual runs, so `[SPL] Error Handler` stays silent on manual runs.
