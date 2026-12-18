@@ -10,6 +10,7 @@ n8n-integrations/
 ├── clients/                  # One folder per client
 │   ├── spl-simpro/           # HubSpot <-> Simpro
 │   ├── plasson/              # NetSuite -> HubSpot
+│   ├── showtime/             # HubSpot -> Tripleseat
 │   └── <client>/
 │       ├── CLAUDE.md         # Client context: systems, workflows, rules, instance facts
 │       ├── README.md         # Flow, mappings, credentials, import and go-live steps
@@ -40,6 +41,7 @@ n8n-integrations/
 |---|---|---|---|
 | SPL | [`clients/spl-simpro/`](clients/spl-simpro/) | HubSpot ↔ Simpro | Two-way sync of companies, contacts, sites, quotes and jobs (15 workflows) |
 | Plasson | [`clients/plasson/`](clients/plasson/) | NetSuite → HubSpot | Every 30 min, syncs changed NetSuite quotes to HubSpot deals: line items, amount, status and stage (2 workflows) |
+| Showtime | [`clients/showtime/`](clients/showtime/) | HubSpot → Tripleseat | When a wedding enquiry sets `n8n_trigger` on a HubSpot contact, creates one Tripleseat lead (primary venue as location; other venues, partner name and website activity in Additional Information), writes the lead ID and status back and clears the form answers. Plus an error-email workflow (2 workflows) |
 
 Read the client's `CLAUDE.md` before editing anything in its folder.
 
