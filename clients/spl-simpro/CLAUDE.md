@@ -133,3 +133,5 @@ Five workflows replace the poll path of `[SPL] HubSpot -> Simpro (Scheduled Upda
 
 ## Deal name fallback (Simpro -> HubSpot, 2026-12-17)
 When the Simpro quote/job `Name` is blank, the deal name is `Quote <ID> - <Customer> - <Site>` / `Job <ID> - <Customer> - <Site>` (customer = `Customer.CompanyName`, else given + family name; parts that are missing are left out). Helper `dealName` in the Quotes/Jobs Sync `Build Upsert Batches` and the Real Time `Build Create Request`. A non-blank Simpro name is used as is. HubSpot -> Simpro is unchanged.
+
+Update 2026-12-18: if HubSpot answers one email-lookup batch with a 5xx/429, the Contacts Sync no longer fails; those contacts go on unchecked and the count is in Finish Run (`emailLookupFailures`). Other HTTP errors still stop the run.

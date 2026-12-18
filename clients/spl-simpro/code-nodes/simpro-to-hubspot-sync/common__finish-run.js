@@ -28,6 +28,7 @@ return [{ json: {
   syncedRecords: sel ? sel.records.length : 0,
   skippedGone: sel ? sel.skippedGone.length : 0,
   skippedDuplicates: sel ? (sel.skippedDuplicates ?? []).length : 0,
+  emailLookupFailures: sel ? (sel.lookupFailures ?? 0) : 0,
   invalidEmailsIgnored: sel ? (sel.invalidEmails ?? []).length : 0,
   invalidEmailDetails: sel ? (sel.invalidEmails ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ': "' + d.email + '"') : [],
   skippedInvalid: sel ? (sel.skippedInvalid ?? []).length : 0,

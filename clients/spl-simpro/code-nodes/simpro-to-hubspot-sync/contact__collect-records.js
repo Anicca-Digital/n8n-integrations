@@ -5,10 +5,12 @@
 // already belongs to this same Simpro contact, goes on. Same output shape as Fetched Records.
 const cfg = $('Build Sync Window').first().json;
 const base = $('Fetched Records').first().json;
+let lookupFailures = 0; // batches HubSpot answered with a server error (5xx) or 429
 const owner = {}; // email -> Simpro contact ID of the HubSpot contact that holds it
 for (const item of $input.all()) {
   const r = item.json ?? {};
   if (r.statusCode === 404) continue; // none of these emails exist in HubSpot yet
+  if (r.statusCode >= 500 || r.statusCode === 429) { lookupFailures++; continue; } // HubSpot hiccup on one batch of emails: those contacts go on unchecked (counted in the run summary)
   if (r.statusCode !== 200 && r.statusCode !== 207) {
     throw new Error('Look Up Emails failed (HTTP ' + r.statusCode + '): ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 300));
   }
@@ -28,4 +30,4 @@ for (const rec of base.records) {
     records.push(rec);
   }
 }
-return [{ json: { ...base, records, skippedDuplicates } }];
+return [{ json: { ...base, records, skippedDuplicates, lookupFailures } }];
