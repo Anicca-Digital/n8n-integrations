@@ -24,6 +24,16 @@ const dealName = (label, rec) => {
   return [label + ' ' + rec.ID, customer, String(rec.Site?.Name ?? '').trim()].filter(Boolean).join(' - ');
 };
 
+// Pick-list properties: HubSpot rejects the WHOLE batch for one value that is not an allowed option (for example vertical "Health").
+// cfg.deal.verticalOptions lists the allowed options; a value that is not one of them is left out (listed in the run summary as droppedValues).
+const dropped = [];
+const pick = (id, property, value, options) => {
+  if (blank(value) || !options || options.length === 0) return value;
+  const match = options.find(o => o.toLowerCase() === String(value).trim().toLowerCase());
+  if (match === undefined) dropped.push({ id: String(id), property, value: String(value).slice(0, 60) });
+  return match ?? '';
+};
+
 const stages = {
   'quote to be completed': cfg.deal.stageToBeCompleted,
   'quote overdue': cfg.deal.stageToBeCompleted,
@@ -56,11 +66,11 @@ const inputs = records.map((quote) => {
       tender_number: customField(cfg.deal.cfTenderNumber),
       tender_status: customField(cfg.deal.cfTenderStatus),
       quote_type: quote.Type ?? '',
-      vertical: customField(cfg.deal.cfVertical),
+      vertical: pick(quote.ID, 'vertical', customField(cfg.deal.cfVertical), cfg.deal.verticalOptions),
     },
   };
 });
 
 return chunk(inputs, cfg.hubspotBatchSize).map((part, n) => ({
-  json: { url: cfg.objectUrl + '/batch/upsert', body: { inputs: part }, meta: { kind: 'upsert', batch: n + 1, count: part.length } },
+  json: { url: cfg.objectUrl + '/batch/upsert', body: { inputs: part }, meta: { kind: 'upsert', batch: n + 1, count: part.length, dropped: dropped.filter(d => part.some(p => p.id === d.id)) } },
 }));

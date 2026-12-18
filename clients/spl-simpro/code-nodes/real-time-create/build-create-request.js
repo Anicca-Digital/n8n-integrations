@@ -82,7 +82,7 @@ switch (cfg.type) {
       orderno: rec.OrderNo ?? '', validity: rec.ValidityDays ?? '', simpro_description: rec.Description ?? '',
       project_tags: (rec.Tags ?? []).map(tag => tag.ID).join(';'),
       tender_number: customField(d.cfTenderNumber), tender_status: customField(d.cfTenderStatus),
-      quote_type: rec.Type ?? '', vertical: customField(d.cfVertical),
+      quote_type: rec.Type ?? '', vertical: ((v) => (blank(v) || !(d.verticalOptions || []).length) ? v : ((d.verticalOptions.find(o => o.toLowerCase() === String(v).trim().toLowerCase())) ?? ''))(customField(d.cfVertical)),
     };
     related = [
       { key: 'site', toType: 'site', ids: ids([rec.Site?.ID]) },

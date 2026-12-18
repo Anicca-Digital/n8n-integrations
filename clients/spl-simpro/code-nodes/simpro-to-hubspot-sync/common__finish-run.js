@@ -10,6 +10,9 @@ const upsert = get('Check Upsert Results');
 const assoc = get('Check Association Results');
 const li = get('Check Line Item Results');
 
+let droppedValues = [];
+try { droppedValues = $('Build Upsert Batches').all().flatMap(i => (i.json.meta && i.json.meta.dropped) || []); } catch (e) { /* node did not run, or is called differently in this workflow */ }
+
 const failures = [...((sel && sel.failures) || []), ...((li && li.failures) || [])];
 if (failures.length > 0) {
   const lines = failures.slice(0, 20).map(f => '- ' + f.type + ' ' + f.id + ': ' + f.error);
@@ -33,6 +36,8 @@ return [{ json: {
   skippedDuplicates: sel ? (sel.skippedDuplicates ?? []).length : 0,
   sharedEmailContacts: sel ? (sel.sharedEmails ?? []).length : 0,
   sharedEmailDetails: sel ? (sel.sharedEmails ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ' (' + d.email + '): ' + d.reason) : [],
+  droppedValues: droppedValues.length,
+  droppedValueDetails: droppedValues.slice(0, 25).map(d => 'Simpro ' + d.id + ' ' + d.property + ': "' + d.value + '" is not an allowed HubSpot option, left out'),
   emailLookupFailures: sel ? (sel.lookupFailures ?? 0) : 0,
   invalidEmailsIgnored: sel ? (sel.invalidEmails ?? []).length : 0,
   invalidEmailDetails: sel ? (sel.invalidEmails ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ': "' + d.email + '"') : [],

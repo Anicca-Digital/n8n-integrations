@@ -146,3 +146,6 @@ HubSpot answered a Sites sync read with HTTP 429 (`RATE_LIMITS`) because the ass
 ## Debug slice for big runs (2026-12-18)
 Runs with thousands of records store 20-40 MB, which n8n cannot display ("data too large") and the n8n API returns empty. `Build Sync Window` in the five Simpro -> HubSpot syncs has `debugSkipRecords` and `debugMaxRecords` (both 0 = off): a manual run then processes only that slice of the changed records, and Finish Run does NOT save the watermark. Walk through a big window with e.g. `debugMaxRecords: 300`, then `debugSkipRecords: 300`, and so on, until the error appears. Set both back to 0 afterwards.
 Error workflows only fire for production (scheduled) executions, NOT for manual runs, so `[SPL] Error Handler` stays silent on manual runs.
+
+## Quote vertical: unknown options are left out (2026-12-18)
+HubSpot rejects a whole batch when a pick-list value is not an allowed option (Simpro custom field 49 had "Health", HubSpot `vertical` only allows Residential, Commercial, Project, Government). `verticalOptions` in the Quotes Sync `Build Sync Window` (and Real Time `Workflow Config`) lists the allowed options (matched ignoring case/spaces); any other value is left out and counted in Finish Run (`droppedValues`, `droppedValueDetails`). To sync "Health", add it as an option on the HubSpot `vertical` property AND to `verticalOptions`.

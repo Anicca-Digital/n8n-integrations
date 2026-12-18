@@ -24,6 +24,7 @@ const CONFIG = {
     cfTenderNumber: 35, // Simpro custom field IDs
     cfTenderStatus: 36,
     cfVertical: 49,
+    verticalOptions: ['Residential', 'Commercial', 'Project', 'Government'], // the options of the HubSpot property vertical; any other Simpro value is left out (see droppedValues in Finish Run). Add an option here AND in HubSpot to sync a new one. Empty list = no check.
   },
   // --- Window ---
   overlapMinutes: 2, // re-read this far back from the last window end (clock skew / late commits). Writes are idempotent.
