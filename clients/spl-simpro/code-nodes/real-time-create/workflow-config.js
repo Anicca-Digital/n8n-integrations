@@ -28,7 +28,7 @@ const CONFIG = {
     cfTenderNumber: 35, // Simpro custom field IDs
     cfTenderStatus: 36,
     cfVertical: 49,
-    verticalOptions: ['Residential', 'Commercial', 'Project', 'Government'], // options of the HubSpot property vertical; other values are left out
+    verticalOptions: ['Residential', 'Commercial', 'Project', 'Government', 'Health'], // options of the HubSpot property vertical; other values are left out
   },
   // --- Job deals ---
   job: {
