@@ -208,7 +208,7 @@
         400
       ],
       "id": "f18176da-f7eb-528f-8675-0b59d87e410a",
-      "name": "Collect Records",
+      "name": "Fetched Records",
       "notesInFlow": true,
       "notes": "Collects the fetched Simpro contacts. Spaces and invisible characters are removed from each email; an email HubSpot would reject is ignored (the contact still syncs, without an email)."
     },
@@ -614,7 +614,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Node: Finish Run   (all five sync workflows)\n// Runs ONCE per poll: when everything is done, or straight away when there was nothing to sync.\n// Fails the run (-> error workflow) if any record failed; only advances the watermark on full success.\nconst cfg = $('Build Sync Window').first().json;\nconst get = (name) => { try { return $(name).first().json; } catch (e) { return null; } }; // null when that branch did not run\n\nconst changed = $('Build Record List').all().filter(i => i.json.hasRecords === true).length;\nconst sel = get('Collect Records');\nconst upsert = get('Check Upsert Results');\nconst assoc = get('Check Association Results');\nconst li = get('Check Line Item Results');\n\nconst failures = [...((sel && sel.failures) || []), ...((li && li.failures) || [])];\nif (failures.length > 0) {\n  const lines = failures.slice(0, 20).map(f => '- ' + f.type + ' ' + f.id + ': ' + f.error);\n  throw new Error(failures.length + ' ' + cfg.label + ' record(s) failed for window ' + cfg.windowFrom + ' to ' + cfg.windowTo\n    + '. The window is NOT advanced, so the next run re-reads it (writes are idempotent).\\n' + lines.join('\\n'));\n}\n\n// Full success: advance the watermark. Only persists on production (trigger) runs.\nconst state = $getWorkflowStaticData('global');\nstate.lastWindowEnd = cfg.windowTo;\n\nreturn [{ json: {\n  status: 'ok',\n  recordType: cfg.recordType,\n  changedInSimpro: changed,\n  syncedRecords: sel ? sel.records.length : 0,\n  skippedGone: sel ? sel.skippedGone.length : 0,\n  skippedDuplicates: sel ? (sel.skippedDuplicates ?? []).length : 0,\n  emailLookupFailures: sel ? (sel.lookupFailures ?? 0) : 0,\n  invalidEmailsIgnored: sel ? (sel.invalidEmails ?? []).length : 0,\n  invalidEmailDetails: sel ? (sel.invalidEmails ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ': \"' + d.email + '\"') : [],\n  skippedInvalid: sel ? (sel.skippedInvalid ?? []).length : 0,\n  invalidDetails: sel ? (sel.skippedInvalid ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ': ' + d.reason) : [],\n  duplicateDetails: sel ? (sel.skippedDuplicates ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ' (' + d.email + '): ' + d.reason) : [],\n  writtenToHubSpot: upsert ? (upsert.written ?? 0) : 0,\n  associations: assoc ? assoc.associations : null,\n  lineItems: li ? li.lineItems : null,\n  windowFrom: cfg.windowFrom,\n  windowTo: cfg.windowTo,\n  windowStartedFrom: cfg.fromSource,\n  watermarkSavedTo: cfg.windowTo,\n} }];\n"
+        "jsCode": "// Node: Finish Run   (all five sync workflows)\n// Runs ONCE per poll: when everything is done, or straight away when there was nothing to sync.\n// Fails the run (-> error workflow) if any record failed; only advances the watermark on full success.\nconst cfg = $('Build Sync Window').first().json;\nconst get = (name) => { try { return $(name).first().json; } catch (e) { return null; } }; // null when that branch did not run\n\nconst changed = $('Build Record List').all().filter(i => i.json.hasRecords === true).length;\nconst sel = get('Collect Records');\nconst upsert = get('Check Upsert Results');\nconst assoc = get('Check Association Results');\nconst li = get('Check Line Item Results');\n\nconst failures = [...((sel && sel.failures) || []), ...((li && li.failures) || [])];\nif (failures.length > 0) {\n  const lines = failures.slice(0, 20).map(f => '- ' + f.type + ' ' + f.id + ': ' + f.error);\n  throw new Error(failures.length + ' ' + cfg.label + ' record(s) failed for window ' + cfg.windowFrom + ' to ' + cfg.windowTo\n    + '. The window is NOT advanced, so the next run re-reads it (writes are idempotent).\\n' + lines.join('\\n'));\n}\n\n// Full success: advance the watermark. Only persists on production (trigger) runs.\nconst state = $getWorkflowStaticData('global');\nstate.lastWindowEnd = cfg.windowTo;\n\nreturn [{ json: {\n  status: 'ok',\n  recordType: cfg.recordType,\n  changedInSimpro: changed,\n  syncedRecords: sel ? sel.records.length : 0,\n  skippedGone: sel ? sel.skippedGone.length : 0,\n  skippedDuplicates: sel ? (sel.skippedDuplicates ?? []).length : 0,\n  sharedEmailContacts: sel ? (sel.sharedEmails ?? []).length : 0,\n  sharedEmailDetails: sel ? (sel.sharedEmails ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ' (' + d.email + '): ' + d.reason) : [],\n  emailLookupFailures: sel ? (sel.lookupFailures ?? 0) : 0,\n  invalidEmailsIgnored: sel ? (sel.invalidEmails ?? []).length : 0,\n  invalidEmailDetails: sel ? (sel.invalidEmails ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ': \"' + d.email + '\"') : [],\n  skippedInvalid: sel ? (sel.skippedInvalid ?? []).length : 0,\n  invalidDetails: sel ? (sel.skippedInvalid ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ': ' + d.reason) : [],\n  duplicateDetails: sel ? (sel.skippedDuplicates ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ' (' + d.email + '): ' + d.reason) : [],\n  writtenToHubSpot: upsert ? (upsert.written ?? 0) : 0,\n  associations: assoc ? assoc.associations : null,\n  lineItems: li ? li.lineItems : null,\n  windowFrom: cfg.windowFrom,\n  windowTo: cfg.windowTo,\n  windowStartedFrom: cfg.fromSource,\n  watermarkSavedTo: cfg.windowTo,\n} }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -658,6 +658,76 @@
       ],
       "id": "cf17addc-845d-50fe-949c-b5f87057012f",
       "name": "FAN-OUT note"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Build Email Lookups   ([SPL] Simpro -> HubSpot Contacts Sync)\n// HubSpot keeps ONE contact per email. Which of these emails already belong to a HubSpot contact, and to which\n// Simpro contact? One batch read per 100 emails, by the email address. A contact is only ever written\n// to a HubSpot contact that is free or already its own (see Collect Records).\nconst cfg = $('Build Sync Window').first().json;\nconst { records } = $('Fetched Records').first().json;\nconst chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));\nconst emails = [...new Set(records.map(r => String(r.Email ?? '').trim().toLowerCase()).filter(Boolean))];\n// With no email to check, still send one harmless lookup so the flow carries on to Collect Records.\nif (emails.length === 0) emails.push('no-email-to-check@invalid.invalid');\n\nreturn chunk(emails, cfg.hubspotBatchSize).map((part, n) => ({\n  json: {\n    url: cfg.objectUrl + '/batch/read',\n    body: { idProperty: 'email', properties: ['email', cfg.idProperty], inputs: part.map(id => ({ id })) },\n    meta: { kind: 'emailLookup', batch: n + 1, count: part.length },\n  },\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -30,
+        400
+      ],
+      "id": "67e3f9ad-b462-5c0d-ae7c-9a686b5d3202",
+      "name": "Build Email Lookups",
+      "notesInFlow": true,
+      "notes": "One batch read per 100 emails: which emails already belong to a HubSpot contact."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        230,
+        400
+      ],
+      "id": "47b75a68-d5e1-5949-a490-d6f7837ac645",
+      "name": "Look Up Emails",
+      "notesInFlow": true,
+      "notes": "Batch read by email: which emails already belong to a HubSpot contact, and to which Simpro contact. Not-found emails come back missing.",
+      "credentials": {
+        "hubspotAppToken": {
+          "name": "SPL Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Collect Records   ([SPL] Simpro -> HubSpot Contacts Sync)\n// Shared email addresses. HubSpot keeps ONE contact per email, while Simpro keeps one contact per customer, so one\n// address (for example accounts@company.com) can sit on many Simpro contacts. Instead of failing, ONE HubSpot contact\n// holds the address and is linked to EVERY company and site of the Simpro contacts that share it.\n//   - The contact that already holds the address in HubSpot (its simpro_contact_id) is the owner. If HubSpot has none yet,\n//     the first Simpro contact of this run with that address becomes the owner.\n//   - Every other Simpro contact with the same address is NOT written (the owner keeps its name and details);\n//     its companies and sites are added to the owner's links (add-only, nothing is ever removed).\n//   - An owner that is not part of this run is added as a link-only record ({ ID, Customers, Sites }): the later steps\n//     rewrite nothing but its own Simpro ID and add the missing links.\n// Output has the same shape as the node before it (Fetched Records) plus sharedEmails (for the run summary).\nconst cfg = $('Build Sync Window').first().json;\nconst base = $('Fetched Records').first().json;\nconst norm = (v) => String(v ?? '').trim().toLowerCase();\n\n// Which Simpro contact holds each email in HubSpot right now? email -> { simproId, hsId }\nlet lookupFailures = 0; // batches HubSpot answered with a server error (5xx) or 429: those emails are treated as unknown\nconst holder = {};\nfor (const item of $input.all()) {\n  const r = item.json ?? {};\n  if (r.statusCode === 404) continue; // none of these emails exist in HubSpot yet\n  if (r.statusCode >= 500 || r.statusCode === 429) { lookupFailures++; continue; }\n  if (r.statusCode !== 200 && r.statusCode !== 207) {\n    throw new Error('Look Up Emails failed (HTTP ' + r.statusCode + '): ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 300));\n  }\n  for (const x of ((r.body && r.body.results) || [])) {\n    const email = norm(x.properties && x.properties.email);\n    const sid = x.properties ? x.properties[cfg.idProperty] : undefined;\n    if (email && sid !== undefined && sid !== null && sid !== '') holder[email] = { simproId: String(sid), hsId: String(x.id) };\n  }\n}\n\nconst byId = {};\nfor (const rec of base.records) byId[String(rec.ID)] = rec;\n\n// Group this run's contacts by email, in the order they were fetched.\nconst groups = {};\nfor (const rec of base.records) {\n  const e = norm(rec.Email);\n  if (e) (groups[e] = groups[e] ?? []).push(rec);\n}\n\nconst union = (a, b) => {\n  const seen = new Set();\n  return [...(a ?? []), ...(b ?? [])].filter(x => {\n    const k = String(x && x.ID !== undefined ? x.ID : x);\n    if (seen.has(k)) return false;\n    seen.add(k);\n    return true;\n  });\n};\n\nconst aliasOf = {};  // simpro ID of a contact that is NOT written -> simpro ID of the owner\nconst extra = {};    // owner simpro ID -> { Customers, Sites } added from its aliases\nconst sharedEmails = [];\nfor (const [email, group] of Object.entries(groups)) {\n  const held = holder[email];\n  let ownerId;\n  if (held) ownerId = held.simproId;\n  else if (group.length > 1) ownerId = String(group[0].ID);\n  else continue;\n  const aliases = group.filter(r => String(r.ID) !== ownerId);\n  if (aliases.length === 0) continue;\n  for (const a of aliases) {\n    aliasOf[String(a.ID)] = ownerId;\n    extra[ownerId] = {\n      Customers: union(extra[ownerId] && extra[ownerId].Customers, a.Customers),\n      Sites: union(extra[ownerId] && extra[ownerId].Sites, a.Sites),\n    };\n    sharedEmails.push({ id: String(a.ID), email, owner: ownerId, reason: 'shares the email with Simpro contact ' + ownerId + ': links added to that one HubSpot contact' });\n  }\n}\n\nconst records = [];\nfor (const rec of base.records) {\n  const id = String(rec.ID);\n  if (aliasOf[id] !== undefined) continue;\n  const add = extra[id];\n  records.push(add ? { ...rec, Customers: union(rec.Customers, add.Customers), Sites: union(rec.Sites, add.Sites) } : rec);\n}\n// Owners that are not in this run: link-only records (only their Simpro ID is written; the links are added).\nfor (const [ownerId, add] of Object.entries(extra)) {\n  if (byId[ownerId] === undefined) records.push({ ID: Number(ownerId), Customers: add.Customers, Sites: add.Sites });\n}\n\nreturn [{ json: { ...base, records, sharedEmails, lookupFailures } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        490,
+        400
+      ],
+      "id": "1c748cdf-c34d-5dd4-9cdf-db2a1115c8df",
+      "name": "Collect Records",
+      "notesInFlow": true,
+      "notes": "Shared emails: ONE HubSpot contact holds the address and is linked to every company and site of the Simpro contacts that share it. The other Simpro contacts are not written (the owner keeps its name); their links are added. Counted in Finish Run (sharedEmailContacts)."
     }
   ],
   "connections": {
@@ -727,7 +797,7 @@
       "main": [
         [
           {
-            "node": "Collect Records",
+            "node": "Fetched Records",
             "type": "main",
             "index": 0
           }
@@ -929,6 +999,39 @@
         [
           {
             "node": "Any Records?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetched Records": {
+      "main": [
+        [
+          {
+            "node": "Build Email Lookups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Email Lookups": {
+      "main": [
+        [
+          {
+            "node": "Look Up Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look Up Emails": {
+      "main": [
+        [
+          {
+            "node": "Collect Records",
             "type": "main",
             "index": 0
           }
