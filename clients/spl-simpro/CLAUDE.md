@@ -138,3 +138,6 @@ Update 2026-12-18: if HubSpot answers one email-lookup batch with a 5xx/429, the
 
 ## Less data per run (Companies Sync, 2026-12-18)
 `keepFields` in the Companies Sync `Build Sync Window`: `Collect Records` keeps only those Simpro fields (lists of objects are cut to their IDs). On a 427-company run the collected records drop from 1.7 MB to 0.3 MB, and they were held three times. Add a field to `keepFields` if a mapping needs it. The raw detail fetch (`Fetch Simpro Record Details`) is still stored in full; a Simpro `columns` parameter could trim it too (not tested).
+
+## HubSpot rate limit (2026-12-18)
+HubSpot answered a Sites sync read with HTTP 429 (`RATE_LIMITS`) because the association reads were sent all at once. Every HubSpot HTTP node in the five Simpro -> HubSpot syncs (upsert, read-back, association reads/changes, contact lookups/writes, line items) now sends at most 5 requests per second (HTTP `batching` batchSize 5, interval 1000 ms).
