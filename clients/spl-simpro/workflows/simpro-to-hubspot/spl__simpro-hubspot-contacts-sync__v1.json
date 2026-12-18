@@ -25,7 +25,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Node: Build Sync Window   ([SPL] Simpro -> HubSpot Contacts Sync)\n// Sync window + config for this poller. Single source of truth: edit values HERE only.\n// The watermark lives in THIS workflow's own static data, so the five sync workflows never share a window.\nconst CONFIG = {\n  recordType: 'contact', // company | contact | site | quote | job\n  label: 'Contacts',\n  // --- Simpro ---\n  simproBaseUrl: 'https://spl.simprosuite.com/api/v1.0',\n  listPath: 'companies/0/contacts/', // changed-since list (If-Modified-Since). Quotes and Jobs use Simpro company ID 4 (confirmed with SPL).\n  detailPath: 'companies/0/contacts/', // + record ID = the full record\n  // --- HubSpot ---\n  hubspotApiBase: 'https://api.hubapi.com',\n  objectPath: 'crm/objects/2026-09/contacts',\n  assocObject: 'contacts', // object type name used by the associations API\n  idProperty: 'simpro_contact_id', // unique HubSpot property that holds the Simpro ID\n  needsReadBack: true, // read the HubSpot IDs back after the write\n  hubspotBatchSize: 100, // HubSpot batch limit\n  ignoreInvalidEmail: true, // an email HubSpot would reject is ignored: the contact still syncs, without an email\n  dedupeByEmail: true, // same email on several Simpro contacts: only the first is synced, the rest are skipped and counted\n  // --- Window ---\n  overlapMinutes: 2, // re-read this far back from the last window end (clock skew / late commits). Writes are idempotent.\n  initialLookbackMinutes: 35, // used when there is no saved watermark (first run, or any manual run)\n  windowStartOverride: '', // optional ISO date-time e.g. '2026-11-20T00:00:00Z' - forces the window start (backfill / recovery). Clear afterwards.\n};\n\nconst state = $getWorkflowStaticData('global'); // only persists on production (trigger) runs, not manual runs\nconst now = new Date();\nlet from;\nlet fromSource;\n\nif (CONFIG.windowStartOverride) {\n  from = new Date(CONFIG.windowStartOverride);\n  if (isNaN(from.getTime())) {\n    throw new Error('windowStartOverride is not a valid ISO date-time: ' + CONFIG.windowStartOverride);\n  }\n  fromSource = 'override';\n} else if (state.lastWindowEnd) {\n  from = new Date(new Date(state.lastWindowEnd).getTime() - CONFIG.overlapMinutes * 60000);\n  fromSource = 'watermark';\n} else {\n  from = new Date(now.getTime() - CONFIG.initialLookbackMinutes * 60000);\n  fromSource = 'initial lookback';\n}\nif (from.getTime() >= now.getTime()) {\n  throw new Error('Sync window starts in the future (' + from.toISOString() + '). Check windowStartOverride and the saved watermark.');\n}\n\nreturn [{ json: {\n  ...CONFIG,\n  listUrl: CONFIG.simproBaseUrl + '/' + CONFIG.listPath,\n  detailUrlPrefix: CONFIG.simproBaseUrl + '/' + CONFIG.detailPath,\n  objectUrl: CONFIG.hubspotApiBase + '/' + CONFIG.objectPath,\n  windowFrom: from.toISOString(),\n  windowTo: now.toISOString(),\n  ifModifiedSince: from.toUTCString(), // Simpro If-Modified-Since needs an HTTP-date in GMT\n  fromSource,\n} }];\n"
+        "jsCode": "// Node: Build Sync Window   ([SPL] Simpro -> HubSpot Contacts Sync)\n// Sync window + config for this poller. Single source of truth: edit values HERE only.\n// The watermark lives in THIS workflow's own static data, so the five sync workflows never share a window.\nconst CONFIG = {\n  recordType: 'contact', // company | contact | site | quote | job\n  label: 'Contacts',\n  // --- Simpro ---\n  simproBaseUrl: 'https://spl.simprosuite.com/api/v1.0',\n  listPath: 'companies/0/contacts/', // changed-since list (If-Modified-Since). Quotes and Jobs use Simpro company ID 4 (confirmed with SPL).\n  detailPath: 'companies/0/contacts/', // + record ID = the full record\n  // --- HubSpot ---\n  hubspotApiBase: 'https://api.hubapi.com',\n  objectPath: 'crm/objects/2026-09/contacts',\n  assocObject: 'contacts', // object type name used by the associations API\n  idProperty: 'simpro_contact_id', // unique HubSpot property that holds the Simpro ID\n  needsReadBack: true, // read the HubSpot IDs back after the write\n  hubspotBatchSize: 100, // HubSpot batch limit\n  ignoreInvalidEmail: true, // an email HubSpot would reject is ignored: the contact still syncs, without an email\n  // --- Window ---\n  overlapMinutes: 2, // re-read this far back from the last window end (clock skew / late commits). Writes are idempotent.\n  initialLookbackMinutes: 35, // used when there is no saved watermark (first run, or any manual run)\n  windowStartOverride: '', // optional ISO date-time e.g. '2026-11-20T00:00:00Z' - forces the window start (backfill / recovery). Clear afterwards.\n};\n\nconst state = $getWorkflowStaticData('global'); // only persists on production (trigger) runs, not manual runs\nconst now = new Date();\nlet from;\nlet fromSource;\n\nif (CONFIG.windowStartOverride) {\n  from = new Date(CONFIG.windowStartOverride);\n  if (isNaN(from.getTime())) {\n    throw new Error('windowStartOverride is not a valid ISO date-time: ' + CONFIG.windowStartOverride);\n  }\n  fromSource = 'override';\n} else if (state.lastWindowEnd) {\n  from = new Date(new Date(state.lastWindowEnd).getTime() - CONFIG.overlapMinutes * 60000);\n  fromSource = 'watermark';\n} else {\n  from = new Date(now.getTime() - CONFIG.initialLookbackMinutes * 60000);\n  fromSource = 'initial lookback';\n}\nif (from.getTime() >= now.getTime()) {\n  throw new Error('Sync window starts in the future (' + from.toISOString() + '). Check windowStartOverride and the saved watermark.');\n}\n\nreturn [{ json: {\n  ...CONFIG,\n  listUrl: CONFIG.simproBaseUrl + '/' + CONFIG.listPath,\n  detailUrlPrefix: CONFIG.simproBaseUrl + '/' + CONFIG.detailPath,\n  objectUrl: CONFIG.hubspotApiBase + '/' + CONFIG.objectPath,\n  windowFrom: from.toISOString(),\n  windowTo: now.toISOString(),\n  ifModifiedSince: from.toUTCString(), // Simpro If-Modified-Since needs an HTTP-date in GMT\n  fromSource,\n} }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -208,9 +208,9 @@
         400
       ],
       "id": "f18176da-f7eb-528f-8675-0b59d87e410a",
-      "name": "Fetched Records",
+      "name": "Collect Records",
       "notesInFlow": true,
-      "notes": "Collapses the fetched contacts to ONE item. Same email on several Simpro contacts: only the first is kept (the rest are counted as skipped duplicates)."
+      "notes": "Collects the fetched Simpro contacts. Spaces and invisible characters are removed from each email; an email HubSpot would reject is ignored (the contact still syncs, without an email)."
     },
     {
       "parameters": {
@@ -626,70 +626,6 @@
       ],
       "id": "cf17addc-845d-50fe-949c-b5f87057012f",
       "name": "FAN-OUT note"
-    },
-    {
-      "parameters": {
-        "jsCode": "// Node: Build Email Lookups   ([SPL] Simpro -> HubSpot Contacts Sync)\n// HubSpot keeps ONE contact per email. Which of these emails already belong to a HubSpot contact, and to which\n// Simpro contact? One batch read per 100 emails, by the email address. A contact is only ever written\n// to a HubSpot contact that is free or already its own (see Collect Records).\nconst cfg = $('Build Sync Window').first().json;\nconst { records } = $('Fetched Records').first().json;\nconst chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));\nconst emails = [...new Set(records.map(r => String(r.Email ?? '').trim().toLowerCase()).filter(Boolean))];\n// With no email to check, still send one harmless lookup so the flow carries on to Collect Records.\nif (emails.length === 0) emails.push('no-email-to-check@invalid.invalid');\n\nreturn chunk(emails, cfg.hubspotBatchSize).map((part, n) => ({\n  json: {\n    url: cfg.objectUrl + '/batch/read',\n    body: { idProperty: 'email', properties: ['email', cfg.idProperty], inputs: part.map(id => ({ id })) },\n    meta: { kind: 'emailLookup', batch: n + 1, count: part.length },\n  },\n}));\n"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -30,
-        400
-      ],
-      "id": "67e3f9ad-b462-5c0d-ae7c-9a686b5d3202",
-      "name": "Build Email Lookups",
-      "notesInFlow": true,
-      "notes": "One batch read per 100 emails (see code comments)."
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $json.url }}",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "hubspotAppToken",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.body) }}",
-        "options": {
-          "response": {
-            "response": {
-              "fullResponse": true,
-              "neverError": true
-            }
-          }
-        }
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        230,
-        400
-      ],
-      "id": "47b75a68-d5e1-5949-a490-d6f7837ac645",
-      "name": "Look Up Emails",
-      "notesInFlow": true,
-      "notes": "Batch read by email: which emails already belong to a HubSpot contact, and to which Simpro contact. Not-found emails come back missing.",
-      "credentials": {
-        "hubspotAppToken": {
-          "name": "SPL Account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "// Node: Collect Records   ([SPL] Simpro -> HubSpot Contacts Sync)\n// Takes the fetched Simpro contacts (node Fetched Records) and drops every contact whose email already belongs to a\n// DIFFERENT Simpro contact in HubSpot: HubSpot would reject it (the Simpro contact ID is unique) and fail the whole\n// batch. Those are skipped and counted in the run summary (skippedDuplicates). A contact whose email is free, or\n// already belongs to this same Simpro contact, goes on. Same output shape as Fetched Records.\nconst cfg = $('Build Sync Window').first().json;\nconst base = $('Fetched Records').first().json;\nlet lookupFailures = 0; // batches HubSpot answered with a server error (5xx) or 429\nconst owner = {}; // email -> Simpro contact ID of the HubSpot contact that holds it\nfor (const item of $input.all()) {\n  const r = item.json ?? {};\n  if (r.statusCode === 404) continue; // none of these emails exist in HubSpot yet\n  if (r.statusCode >= 500 || r.statusCode === 429) { lookupFailures++; continue; } // HubSpot hiccup on one batch of emails: those contacts go on unchecked (counted in the run summary)\n  if (r.statusCode !== 200 && r.statusCode !== 207) {\n    throw new Error('Look Up Emails failed (HTTP ' + r.statusCode + '): ' + String(JSON.stringify(r.body) ?? 'no body').slice(0, 300));\n  }\n  for (const x of ((r.body && r.body.results) || [])) {\n    const email = String((x.properties && x.properties.email) ?? '').trim().toLowerCase();\n    const sid = x.properties ? x.properties[cfg.idProperty] : undefined;\n    if (email && sid !== undefined && sid !== null && sid !== '') owner[email] = String(sid);\n  }\n}\nconst records = [];\nconst skippedDuplicates = [...(base.skippedDuplicates ?? [])];\nfor (const rec of base.records) {\n  const email = String(rec.Email ?? '').trim().toLowerCase();\n  if (email && owner[email] !== undefined && owner[email] !== String(rec.ID)) {\n    skippedDuplicates.push({ id: String(rec.ID), email, reason: 'email already belongs to Simpro contact ' + owner[email] + ' in HubSpot' });\n  } else {\n    records.push(rec);\n  }\n}\nreturn [{ json: { ...base, records, skippedDuplicates, lookupFailures } }];\n"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        490,
-        400
-      ],
-      "id": "1c748cdf-c34d-5dd4-9cdf-db2a1115c8df",
-      "name": "Collect Records",
-      "notesInFlow": true,
-      "notes": "Drops contacts whose email already belongs to a DIFFERENT Simpro contact in HubSpot (would be rejected). They are counted as skipped duplicates in Finish Run."
     }
   ],
   "connections": {
@@ -759,7 +695,7 @@
       "main": [
         [
           {
-            "node": "Fetched Records",
+            "node": "Collect Records",
             "type": "main",
             "index": 0
           }
@@ -956,44 +892,11 @@
         ]
       ]
     },
-    "Fetched Records": {
-      "main": [
-        [
-          {
-            "node": "Build Email Lookups",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Collect Records": {
       "main": [
         [
           {
             "node": "Any Records?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build Email Lookups": {
-      "main": [
-        [
-          {
-            "node": "Look Up Emails",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Look Up Emails": {
-      "main": [
-        [
-          {
-            "node": "Collect Records",
             "type": "main",
             "index": 0
           }
