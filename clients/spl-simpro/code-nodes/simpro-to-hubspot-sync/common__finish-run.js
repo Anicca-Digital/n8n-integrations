@@ -37,7 +37,7 @@ return [{ json: {
   sharedEmailContacts: sel ? (sel.sharedEmails ?? []).length : 0,
   sharedEmailDetails: sel ? (sel.sharedEmails ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ' (' + d.email + '): ' + d.reason) : [],
   droppedValues: droppedValues.length,
-  droppedValueDetails: droppedValues.slice(0, 25).map(d => 'Simpro ' + d.id + ' ' + d.property + ': "' + d.value + '" is not an allowed HubSpot option, left out'),
+  droppedValueDetails: droppedValues.slice(0, 25).map(d => 'Simpro ' + d.id + ' ' + d.property + ': "' + d.value + '" was left out (HubSpot would reject it)'),
   emailLookupFailures: sel ? (sel.lookupFailures ?? 0) : 0,
   invalidEmailsIgnored: sel ? (sel.invalidEmails ?? []).length : 0,
   invalidEmailDetails: sel ? (sel.invalidEmails ?? []).slice(0, 25).map(d => 'Simpro ' + d.id + ': "' + d.email + '"') : [],
