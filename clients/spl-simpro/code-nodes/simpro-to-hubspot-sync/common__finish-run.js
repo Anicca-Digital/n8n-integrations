@@ -10,8 +10,8 @@ const upsert = get('Check Upsert Results');
 const assoc = get('Check Association Results');
 const li = get('Check Line Item Results');
 
-let droppedValues = [];
-try { droppedValues = $('Build Upsert Batches').all().flatMap(i => (i.json.meta && i.json.meta.dropped) || []); } catch (e) { /* node did not run, or is called differently in this workflow */ }
+const getAll = (name) => { try { return $(name).all(); } catch (e) { return []; } }; // [] when that node is not in this workflow / did not run
+const droppedValues = getAll('Build Upsert Batches').flatMap(i => (i.json.meta && i.json.meta.dropped) || []);
 
 const failures = [...((sel && sel.failures) || []), ...((li && li.failures) || [])];
 if (failures.length > 0) {
