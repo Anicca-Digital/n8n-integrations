@@ -301,7 +301,7 @@
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 5,
+              "batchSize": 3,
               "batchInterval": 1000
             }
           }
@@ -323,8 +323,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -374,7 +374,7 @@
           },
           "batching": {
             "batch": {
-              "batchSize": 5,
+              "batchSize": 3,
               "batchInterval": 1000
             }
           }
@@ -444,7 +444,7 @@
           },
           "batching": {
             "batch": {
-              "batchSize": 5,
+              "batchSize": 3,
               "batchInterval": 1000
             }
           }
@@ -545,7 +545,7 @@
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 5,
+              "batchSize": 3,
               "batchInterval": 1000
             }
           }
@@ -567,8 +567,8 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000
+      "maxTries": 5,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -830,7 +830,7 @@
           },
           "batching": {
             "batch": {
-              "batchSize": 5,
+              "batchSize": 3,
               "batchInterval": 1000
             }
           }
@@ -931,7 +931,7 @@
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 5,
+              "batchSize": 3,
               "batchInterval": 1000
             }
           }
