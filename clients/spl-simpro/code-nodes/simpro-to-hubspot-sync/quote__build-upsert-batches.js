@@ -24,6 +24,9 @@ const dealName = (label, rec) => {
   return [label + ' ' + rec.ID, customer, String(rec.Site?.Name ?? '').trim()].filter(Boolean).join(' - ');
 };
 
+// HubSpot text properties hold at most 65536 characters (longer values reject the whole batch): only the first 65536 are sent.
+const clip = (v) => { const t = String(v); if (t.length <= 65536) return t; const c = t.slice(0, 65536); return /[\uD800-\uDBFF]$/.test(c) ? c.slice(0, -1) : c; };
+
 // HubSpot refuses a negative deal amount (and rejects the whole batch for it): a negative amount is left blank and listed in Finish Run (droppedValues).
 const dropped = [];
 const amountOf = (id, v) => {
@@ -59,7 +62,7 @@ const inputs = records.map((quote) => {
       orderno: quote.OrderNo ?? '',
       validity: quote.ValidityDays ?? '',
       estimate_net_margin: quote.Totals.NettMargin.Estimate,
-      simpro_description: quote.Description ?? '',
+      simpro_description: clip(quote.Description ?? ''),
       project_tags: (quote.Tags ?? []).map(tag => tag.ID).join(';'),
       tender_number: customField(cfg.deal.cfTenderNumber),
       tender_status: customField(cfg.deal.cfTenderStatus),
