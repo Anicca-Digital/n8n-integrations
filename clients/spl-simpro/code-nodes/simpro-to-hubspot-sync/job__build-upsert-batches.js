@@ -22,6 +22,17 @@ const dealName = (label, rec) => {
   return [label + ' ' + rec.ID, customer, String(rec.Site?.Name ?? '').trim()].filter(Boolean).join(' - ');
 };
 
+// HubSpot text properties hold at most 65536 characters (longer values reject the whole batch): only the first 65536 are sent.
+const clip = (v) => { const t = String(v); if (t.length <= 65536) return t; const c = t.slice(0, 65536); return /[\uD800-\uDBFF]$/.test(c) ? c.slice(0, -1) : c; };
+
+// HubSpot refuses a negative deal amount (and rejects the whole batch for it): a negative amount is left blank and listed in Finish Run (droppedValues).
+const dropped = [];
+const amountOf = (id, v) => {
+  const n = Number(v);
+  if (v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n < 0) { dropped.push({ id: String(id), property: 'amount', value: String(v) }); return ''; }
+  return v;
+};
+
 const stages = {
   pending: cfg.deal.stagePending,
   progress: cfg.deal.stageProgress,
@@ -39,8 +50,8 @@ const inputs = records.map((job) => {
     id: String(job.ID),
     properties: {
       dealname: dealName('Job', job),
-      amount: job.Total?.ExTax,
-      description: job.Notes ?? '',
+      amount: amountOf(job.ID, job.Total?.ExTax),
+      description: clip(job.Notes ?? ''),
       pipeline: cfg.deal.pipeline,
       dealstage,
       hubspot_owner_id: users[String(job.Salesperson?.ID)],
@@ -49,7 +60,7 @@ const inputs = records.map((job) => {
       due_date: day(job.DueDate),
       orderno: job.OrderNo ?? '',
       estimate_net_margin: job.Totals.NettMargin.Estimate,
-      simpro_description: job.Description ?? '',
+      simpro_description: clip(job.Description ?? ''),
       project_tags: (job.Tags ?? []).map(tag => tag.ID).join(';'),
       job_type: job.Type ?? '',
     },
@@ -57,5 +68,5 @@ const inputs = records.map((job) => {
 });
 
 return chunk(inputs, cfg.hubspotBatchSize).map((part, n) => ({
-  json: { url: cfg.objectUrl + '/batch/upsert', body: { inputs: part }, meta: { kind: 'upsert', batch: n + 1, count: part.length } },
+  json: { url: cfg.objectUrl + '/batch/upsert', body: { inputs: part }, meta: { kind: 'upsert', batch: n + 1, count: part.length, dropped: dropped.filter(d => part.some(p => p.id === d.id)) } },
 }));
