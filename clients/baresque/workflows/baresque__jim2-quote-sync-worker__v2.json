@@ -55,7 +55,7 @@
         "nodeCredentialType": "hubspotAppToken",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"jim2_id\",\n          \"operator\": \"EQ\",\n          \"value\": {{ $('Get Quote Jim2 Company IDs').first().json.customer_id }}\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"name\", \"jim2_id\", \"domain\" ],\n  \"limit\": 1\n}",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"hs_object_id\",\n          \"operator\": \"EQ\",\n          \"value\": \"{{ $('Find or Create HubSpot Company').first().json.HSCompanyID }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [ \"name\", \"jim2_id\", \"domain\" ],\n  \"limit\": 1\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
