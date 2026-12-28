@@ -118,7 +118,7 @@ for (const rec of records) {
       { id: cfg.customFields.tenderStatus, value: p.tender_status ?? '' },
       { id: cfg.customFields.vertical, value: p.vertical ?? '' },
     ];
-    out.lineItems = (assoc.line_items[rec.hsId] ?? []).map(t => ({ id: t.id, ...(lineItem[t.id] ?? {}) }));
+    out.lineItems = cfg.syncCostCenters === false ? [] : (assoc.line_items[rec.hsId] ?? []).map(t => ({ id: t.id, ...(lineItem[t.id] ?? {}) }));
   }
   plan.push(out);
 }

@@ -17,6 +17,7 @@ const CONFIG = {
   simproBaseUrl: 'https://spl.simprosuite.com/api/v1.0',
   simproCompanyId: 4, // quotes and jobs live under Simpro company 4 (confirmed with SPL)
   decisionMakerTypeId: 10, // HubSpot association label Decision Maker: the contact with it is the Simpro CustomerContact
+  syncCostCenters: false, // false = line items are NOT pushed to Simpro as cost centers (set true to turn it back on)
   costCenterTotalField: 'ExTax', // line item price is GST-exclusive. NOTE: confirm on the first run that Simpro accepts Total.ExTax when writing a cost center
   customFields: { tenderNumber: 35, tenderStatus: 36, vertical: 49 }, // Simpro custom field IDs
   // --- Window (use windowStartOverride for a one-off backfill, e.g. '2020-01-01T00:00:00Z', then clear it) ---

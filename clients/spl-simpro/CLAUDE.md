@@ -158,3 +158,6 @@ HubSpot refuses a negative line item price (`INVALID_PRICE`, whole batch fails).
 
 ## Description length cap (2026-12-28)
 HubSpot text properties hold at most 65536 characters and one longer value rejects the whole batch. Quotes Sync (`simpro_description`) and Jobs Sync (`simpro_description`, `description`) send only the first 65536 characters. Real Time create is not capped yet.
+
+## HubSpot -> Simpro: cost centers not pushed (2026-12-28)
+The HubSpot -> Simpro Quotes Sync and Jobs Sync no longer send line items to Simpro as cost centers. `syncCostCenters: false` in each Build Sync Window (set `true` to turn it back on): Build Association Reads does not read the deal's line items, Resolve Plan gives every deal an empty line item list, so no section/cost center reads, no cost center writes and no line item write-back happen. Deal fields, links and the quote custom fields (Tender Number / Status / Vertical) still sync. The HubSpot -> Simpro Real Time workflow never sent cost centers.
