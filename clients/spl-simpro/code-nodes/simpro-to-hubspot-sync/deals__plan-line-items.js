@@ -28,6 +28,9 @@ if (!(inputItems[0] && inputItems[0].json.skip === true)) {
   });
 }
 
+// HubSpot refuses a negative line item price (whole batch fails): a negative cost center total is sent as price 0 and the real figure is added to the line item name.
+const linePrice = (c) => { const v = Number(c.Total.ExTax); return Number.isFinite(v) && v < 0 ? '0' : c.Total.ExTax.toString(); };
+const lineName = (c) => { const n = c.Name ?? c.CostCenter.Name; const v = Number(c.Total.ExTax); return Number.isFinite(v) && v < 0 ? n + ' (Simpro total ' + v + ' ex GST)' : n; };
 const creates = {}; // dealId -> [line item inputs]
 const rewriteDealIds = [];
 for (const r of records) {
@@ -37,9 +40,9 @@ for (const r of records) {
   rewriteDealIds.push(dealId);
   creates[dealId] = costCenters[sid].map(c => ({
     properties: {
-      name: c.Name ?? c.CostCenter.Name,
+      name: lineName(c),
       quantity: '1',
-      price: c.Total.ExTax.toString(),
+      price: linePrice(c),
       cost_centre: c.CostCenter.ID.toString(),
       simpro_id: c.ID.toString(),
     },

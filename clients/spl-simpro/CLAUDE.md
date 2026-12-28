@@ -152,3 +152,6 @@ The `verticalOptions` check was added and then removed again at SPL's request (t
 
 ## Quotes: negative amount left blank (2026-12-18)
 HubSpot refuses a negative deal `amount` (the whole batch of 100 fails). The Quotes Sync leaves `amount` blank when Simpro's `Total.ExTax` is negative and counts it in Finish Run (`droppedValues`, `droppedValueDetails`). Jobs Sync and Real Time are unchanged. Line item prices and `estimate_net_margin` are not checked.
+
+## Line items: negative cost center total (2026-12-28)
+HubSpot refuses a negative line item price (`INVALID_PRICE`, whole batch fails). A cost center with a negative GST-exclusive total (credit) is now written with price 0 and its name gets " (Simpro total -110.5 ex GST)". Quotes Sync, Jobs Sync and Real Time (`deals__plan-line-items.js`, `real-time-create/build-line-items.js`). The deal `amount` still comes from Simpro `Total.ExTax` (blank when negative in the Quotes Sync only).
