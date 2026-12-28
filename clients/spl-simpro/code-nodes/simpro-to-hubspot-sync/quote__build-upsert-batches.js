@@ -24,6 +24,14 @@ const dealName = (label, rec) => {
   return [label + ' ' + rec.ID, customer, String(rec.Site?.Name ?? '').trim()].filter(Boolean).join(' - ');
 };
 
+// HubSpot refuses a negative deal amount (and rejects the whole batch for it): a negative amount is left blank and listed in Finish Run (droppedValues).
+const dropped = [];
+const amountOf = (id, v) => {
+  const n = Number(v);
+  if (v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n < 0) { dropped.push({ id: String(id), property: 'amount', value: String(v) }); return ''; }
+  return v;
+};
+
 const stages = {
   'quote to be completed': cfg.deal.stageToBeCompleted,
   'quote overdue': cfg.deal.stageToBeCompleted,
@@ -40,7 +48,7 @@ const inputs = records.map((quote) => {
     id: String(quote.ID),
     properties: {
       dealname: dealName('Quote', quote),
-      amount: quote.Total?.ExTax,
+      amount: amountOf(quote.ID, quote.Total?.ExTax),
       description: quote.Notes ?? '',
       pipeline: cfg.deal.pipeline,
       dealstage: stages[status] ?? cfg.deal.stageDefault,
@@ -62,5 +70,5 @@ const inputs = records.map((quote) => {
 });
 
 return chunk(inputs, cfg.hubspotBatchSize).map((part, n) => ({
-  json: { url: cfg.objectUrl + '/batch/upsert', body: { inputs: part }, meta: { kind: 'upsert', batch: n + 1, count: part.length } },
+  json: { url: cfg.objectUrl + '/batch/upsert', body: { inputs: part }, meta: { kind: 'upsert', batch: n + 1, count: part.length, dropped: dropped.filter(d => part.some(p => p.id === d.id)) } },
 }));

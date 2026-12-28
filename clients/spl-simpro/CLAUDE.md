@@ -149,3 +149,6 @@ Error workflows only fire for production (scheduled) executions, NOT for manual 
 
 ## Quote vertical: no check (2026-12-18)
 The `verticalOptions` check was added and then removed again at SPL's request (the HubSpot `vertical` options were fixed on their side). The Simpro value of custom field 49 is sent as-is; a value HubSpot does not allow fails the whole batch of 100 (INVALID_OPTION).
+
+## Quotes: negative amount left blank (2026-12-18)
+HubSpot refuses a negative deal `amount` (the whole batch of 100 fails). The Quotes Sync leaves `amount` blank when Simpro's `Total.ExTax` is negative and counts it in Finish Run (`droppedValues`, `droppedValueDetails`). Jobs Sync and Real Time are unchanged. Line item prices and `estimate_net_margin` are not checked.
