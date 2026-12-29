@@ -161,3 +161,6 @@ HubSpot text properties hold at most 65536 characters and one longer value rejec
 
 ## HubSpot -> Simpro: cost centers not pushed (2026-12-28)
 The HubSpot -> Simpro Quotes Sync and Jobs Sync no longer send line items to Simpro as cost centers. `syncCostCenters: false` in each Build Sync Window (set `true` to turn it back on): Build Association Reads does not read the deal's line items, Resolve Plan gives every deal an empty line item list, so no section/cost center reads, no cost center writes and no line item write-back happen. Deal fields, links and the quote custom fields (Tender Number / Status / Vertical) still sync. The HubSpot -> Simpro Real Time workflow never sent cost centers.
+
+## Line item `cost_centre` now holds the cost center NAME (2026-12-29)
+Simpro -> HubSpot line items (Quotes Sync, Jobs Sync, Real Time) write the cost center name (`CostCenter.Name`, the ID if there is no name) into `cost_centre`, so the HubSpot property must be single-line text. The HubSpot -> Simpro syncs read `cost_centre` as the Simpro ID, so they must keep `syncCostCenters: false`; turning it on would send names where IDs are expected. Existing line items keep their old value until the deal is next rewritten by a sync run.

@@ -43,7 +43,7 @@ for (const r of records) {
       name: lineName(c),
       quantity: '1',
       price: linePrice(c),
-      cost_centre: c.CostCenter.ID.toString(),
+      cost_centre: String(c.CostCenter.Name ?? c.CostCenter.ID), // the cost center NAME (falls back to the ID if Simpro sends no name)
       simpro_id: c.ID.toString(),
     },
     associations: [{ to: { id: dealId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 20 }] }],
